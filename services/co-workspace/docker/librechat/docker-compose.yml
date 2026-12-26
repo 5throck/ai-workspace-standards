@@ -36,6 +36,8 @@ services:
       WORKSPACE_SERVICE_TOKEN: ${WORKSPACE_SERVICE_TOKEN:?}
       LLM_BASE_URL: ${LLM_BASE_URL:?set the model endpoint}
       LLM_API_KEY: ${LLM_API_KEY:?set the model key}
+      # LibreChat does not read it. A change of the model makes compose recreate this container.
+      LIBRECHAT_AGENT_MODEL: ${LIBRECHAT_AGENT_MODEL:-}
     volumes:
       - ${LIBRECHAT_CONFIG_FILE:-./librechat.yaml}:/app/librechat.yaml:ro
       - uploads:/app/uploads

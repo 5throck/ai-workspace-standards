@@ -48,4 +48,15 @@ describe("planStep", () => {
     expect(body).toEndWith("data: [DONE]\n\n");
     expect(JSON.parse(lines[0])).toMatchObject({ mock: true, step: TOOLS[0] });
   });
+
+  test("the model list answers by default and 404 with MOCK_MODELS=off; chat answers in both cases", async () => {
+    for (const [models, status] of [[undefined, 200], ["", 200], ["off", 404]] as const) {
+      const mock = mockHandler(() => {}, models);
+      const list = await mock(new Request("http://m/v1/models"));
+      expect(list.status, String(models)).toBe(status);
+      if (status === 200) expect(((await list.json()) as any).data).toEqual([{ id: "mock-model", object: "model" }]);
+      const chat = await mock(new Request("http://m/v1/chat/completions", { method: "POST", body: JSON.stringify({ model: "x", messages: [user("hello")] }) }));
+      expect(chat.status).toBe(200);
+    }
+  });
 });

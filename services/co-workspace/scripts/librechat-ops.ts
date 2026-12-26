@@ -15,6 +15,16 @@
  *   bun services/co-workspace/scripts/librechat-ops.ts delete-user  <email>
  *   bun services/co-workspace/scripts/librechat-ops.ts roles        <admin email>
  *   bun services/co-workspace/scripts/librechat-ops.ts chat-rules   <admin email>
+ *   bun services/co-workspace/scripts/librechat-ops.ts render-config <model id>
+ *   bun services/co-workspace/scripts/librechat-ops.ts check-model  [<model id>]
+ *
+ * `render-config` writes <state>/librechat.generated.yaml: the shipped librechat.yaml with the
+ * model id as the fallback model list. up.sh runs it at every start.
+ *
+ * `check-model` reports what LibreChat would do with a model id (without one, the id of the stack).
+ * It reads the configuration that is mounted in the running `api` container and asks the provider
+ * for its model list from inside that container, so the key stays there. It makes no model call.
+ * Exit 0: accepted or not checked, 1: refused or the check could not run.
  *
  * `roles` needs a running stack and an administrator of the tenant. It signs in as that person and
  * sets who may create agents through the role routes of LibreChat (touch point B4), then reads the
@@ -35,9 +45,9 @@
  * Env: CO_WORKSPACE_NEXT_STATE (the folder that up.sh made), CO_WORKSPACE_NEXT_PROJECT,
  * LIBRECHAT_URL for `roles` and `chat-rules` (default: the loopback port of the stack; HTTPS, or
  * HTTP to this machine, as for the converter),
- * LIBRECHAT_CONFIG_FILE, CO_WORKSPACE_NEXT_DATA (default: as in stack.env).
+ * LIBRECHAT_CONFIG_FILE (for `roles`), CO_WORKSPACE_NEXT_DATA (default: as in stack.env).
  */
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { chmodSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -80,7 +90,87 @@ export function rolePermissions(config: string): Record<string, Permissions> {
 const EMAIL_RE = /^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+$/;
 const WORD_RE = /^[\p{L}\p{N} ._-]{1,64}$/u;
 const COMPOSE_FILE = join(import.meta.dir, "..", "docker", "librechat", "docker-compose.yml");
-const USAGE = "usage: librechat-ops.ts service-account | create-admin|create-user <email> <name> <username> | delete-user|roles|chat-rules <email>";
+const USAGE = "usage: librechat-ops.ts service-account | create-admin|create-user <email> <name> <username> | delete-user|roles|chat-rules <email> | render-config <model id> | check-model [<model id>]";
+
+/** The characters of a model id that goes into the generated configuration. */
+export const MODEL_ID_RE = /^[A-Za-z0-9_.:/@+~-]{1,256}$/;
+export const GENERATED_CONFIG = "librechat.generated.yaml";
+const FALLBACK_LINE = /^([ \t]*default: )\[mock-model\](\r?)$/gm;
+
+/** The shipped librechat.yaml with one change: the model id is the fallback model list. Throws. */
+export function renderConfig(source: string, model: string): string {
+  if (!MODEL_ID_RE.test(model)) throw new Error("a model id holds letters, digits and _ . : / @ + ~ - only, at most 256");
+  if (source.match(FALLBACK_LINE)?.length !== 1) throw new Error("librechat.yaml needs exactly one line 'default: [mock-model]'");
+  // Quoted, so that an id such as 1.0 or true stays text.
+  return source.replace(FALLBACK_LINE, (_, start: string, end: string) => `${start}[${JSON.stringify(model)}]${end}`);
+}
+
+/** What the model list of the provider gave: ids, nothing and why, or why it was not asked. */
+export type ModelList = { ids: string[] } | { nothing: string } | { skipped: string };
+
+/** Without control, format and line separator characters: ids come from the provider. */
+const printable = (text: string) => text.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, "").slice(0, 256);
+
+/** A list of the provider that has entries replaces `models.default`; they are never merged. */
+export function modelVerdict(model: string, defaults: string[], list: ModelList): { code: 0 | 1; text: string } {
+  const id = printable(model);
+  if ("skipped" in list) return { code: 0, text: `[WARN] the model ${id} is not checked: ${list.skipped}` };
+  if ("ids" in list) {
+    if (list.ids.includes(model)) return { code: 0, text: `[OK] LibreChat accepts the model ${id}: the provider lists it` };
+    const named = list.ids.slice(0, 20).map(printable).join(", ");
+    const more = list.ids.length > 20 ? ` and ${list.ids.length - 20} more` : "";
+    return { code: 1, text: `[FAIL] LibreChat refuses the model ${id}: the provider's list does not name it. The list: ${named}${more}` };
+  }
+  if (!defaults.includes(model)) {
+    return { code: 1, text: `[FAIL] LibreChat refuses the model ${id}: there is no list of the provider (${list.nothing}) and models.default does not name it` };
+  }
+  return { code: 0, text: `[WARN] no list of the provider (${list.nothing}). LibreChat accepts the model ${id} from models.default; nobody has checked that the provider knows it` };
+}
+
+/** Runs in the `api` container with node: the request of LibreChat for the model list, with its
+ * address, key and time limit. It prints one JSON line and never the key or the address. */
+export const MODEL_LIST_SCRIPT = `
+const out = (value) => console.log(JSON.stringify(value));
+(async () => {
+  const r = await fetch(process.env.LLM_BASE_URL.replace(/\\/+$/, "") + "/models", {
+    headers: { authorization: "Bearer " + process.env.LLM_API_KEY },
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!r.ok) return out({ nothing: "HTTP " + r.status });
+  const data = (await r.json().catch(() => undefined))?.data;
+  if (!Array.isArray(data)) return out({ nothing: "an answer of another form" });
+  if (!data.length) return out({ nothing: "an empty list" });
+  out({ ids: data.map((item) => String(item?.id)) });
+})().catch((e) => out({ nothing: e?.name === "TimeoutError" ? "no answer within 5 seconds" : "no connection" }));
+`;
+
+/** `inApi` runs a command in the `api` container and returns its standard output. */
+export async function checkModel(model: string, inApi: (command: string[]) => Promise<{ code: number; out: string }>): Promise<{ code: 0 | 1; text: string }> {
+  const failed = (what: string) => ({ code: 1 as const, text: `[FAIL] the model is not checked: ${what}` });
+  const file = await inApi(["cat", "/app/librechat.yaml"]);
+  if (file.code !== 0) return failed("the configuration of the api container could not be read; is the stack up?");
+  let endpoint: any;
+  try {
+    endpoint = (Bun.YAML.parse(file.out) as any)?.endpoints?.custom?.find((e: any) => e?.name === "co-workspace");
+  } catch {
+    return failed("the mounted librechat.yaml is not valid YAML");
+  }
+  const skipped = (why: string) => modelVerdict(model, [], { skipped: why });
+  if (!endpoint) return skipped("the mounted configuration has no endpoint co-workspace");
+  const defaults: string[] = (endpoint.models?.default ?? []).map((m: any) => String(m?.name ?? m));
+  if (!endpoint.models?.fetch) return modelVerdict(model, defaults, { nothing: "the configuration does not fetch it" });
+  if (endpoint.baseURL !== "${LLM_BASE_URL}" || endpoint.apiKey !== "${LLM_API_KEY}") {
+    return skipped("the mounted configuration names another address or key");
+  }
+  const asked = await inApi(["node", "-e", MODEL_LIST_SCRIPT]);
+  let list: any;
+  try {
+    list = JSON.parse(asked.out.trim());
+  } catch {
+    return failed("the request for the model list could not run in the api container");
+  }
+  return modelVerdict(model, defaults, list);
+}
 
 /** mongosh source. It reads the database credentials from the container environment. */
 export function mongoScript(body: string): string[] {
@@ -268,6 +358,32 @@ export async function main(argv: string[], env: Record<string, string | undefine
   const vendor = (script: string[]) => run(["exec", ...(process.stdin.isTTY ? [] : ["-T"]), "api", "node", ...script]);
 
   if (command === "service-account") return run(mongoScript(serviceAccountScript()));
+  if (command === "render-config" && argv.length === 2) {
+    try {
+      const target = join(state, GENERATED_CONFIG);
+      // Written in place, so that a running container keeps seeing the file it has mounted.
+      writeFileSync(target, renderConfig(readFileSync(join(COMPOSE_FILE, "..", "librechat.yaml"), "utf8"), email));
+      chmodSync(target, 0o644); // No secret, and the user of the container reads it.
+      return 0;
+    } catch (e) {
+      console.error(`[FAIL] ${(e as Error).message}`);
+      return 1;
+    }
+  }
+  if (command === "check-model" && argv.length <= 2) {
+    const model = email || stackValue(state, "LIBRECHAT_AGENT_MODEL");
+    if (!model) {
+      console.error("[FAIL] no model id: name one, or set LIBRECHAT_AGENT_MODEL with up.sh");
+      return 1;
+    }
+    const verdict = await checkModel(model, async (inside) => {
+      const proc = Bun.spawn([...compose, "exec", "-T", "api", ...inside], { stdout: "pipe", stderr: "ignore" });
+      const [out, code] = await Promise.all([new Response(proc.stdout).text(), proc.exited]);
+      return { code, out };
+    });
+    console.log(verdict.text);
+    return verdict.code;
+  }
   if ((command === "roles" || command === "chat-rules") && argv.length === 2 && EMAIL_RE.test(email)) {
     try {
       const address = webAddress(env, state);

@@ -982,7 +982,7 @@ You choose the model provider. The project names no default and recommends none.
 |---|---|---|
 | `LLM_BASE_URL` | `up.sh` at the first start, later `stack.env` | Address of an OpenAI-compatible API, as a rule ending in `/v1` |
 | `LLM_API_KEY` | The same | Your key for it |
-| `LIBRECHAT_AGENT_MODEL` | Environment of the converter | Exact model id, as the provider lists it |
+| `LIBRECHAT_AGENT_MODEL` | `up.sh` at the first start and at each change; also the environment of the converter | Exact model id, as the provider lists it |
 
 - Only OpenAI-compatible connections ship. Native connections of a vendor are not configured and not
   tested; the [design](../../../docs/designs/2026-12-24-co-workspace-librechat-adoption-design.md#connection-methods)
@@ -991,12 +991,43 @@ You choose the model provider. The project names no default and recommends none.
   both.
 - Keep `LIBRECHAT_AGENT_PROVIDER=co-workspace`. It is the name of the connection, not of a vendor.
 - Set `LIBRECHAT_MAX_CONTEXT_TOKENS` to the context size of your model. The default is 128000.
-- The model id must be in the answer of `<LLM_BASE_URL>/models`, or LibreChat refuses the chat. If your
-  provider has no such list, copy `librechat.yaml`, put the id in `models.default` of the custom
-  endpoint, set `fetch: false`, and set `LIBRECHAT_CONFIG_FILE` to the absolute path of the copy in
-  `stack.env`. This path is read from the code and was not run.
-- After a change of address or key, run `up.sh` again. After a change of model, run the converter again
-  for each team with `--apply`.
+- A model id holds letters, digits and `_ . : / @ + ~ -` only, at most 256.
+- After a change of address or key in `stack.env`, run `up.sh` again.
+
+**The model list.** LibreChat runs an agent only when its model id is in the model list of the
+connection. It takes the list from `<LLM_BASE_URL>/models`. A list with at least one entry replaces
+the fallback list of `librechat.yaml`; the two are not merged. When the request gives nothing (an
+error, no answer within 5 seconds, another form or an empty list), the fallback counts.
+
+`up.sh` writes `<state>/librechat.generated.yaml` at every start: the shipped `librechat.yaml` with
+your model id as the fallback list. It then runs `bun scripts/librechat-ops.ts check-model`, which
+asks the provider from inside the `api` container and reports:
+
+| Report | Meaning |
+|---|---|
+| `[OK]` | The list of the provider names the id |
+| `[FAIL]` | LibreChat refuses the id. `up.sh` ends with an error and the stack keeps running: correct the id and run it again |
+| `[WARN] no list of the provider` | LibreChat accepts the id from the fallback. Nobody has checked that the provider knows it |
+| `[WARN] ... not checked` | The mounted configuration is your own and uses another connection |
+
+| Case | What to do |
+|---|---|
+| Change the model | `LIBRECHAT_AGENT_MODEL=<model id> docker/librechat/up.sh`, then `check-model`, then the converter for each team with `--apply`. The ids of the agents stay |
+| Stack started before this setting existed | It starts as before, and `up.sh` prints a `[WARN]`. Run the same command once |
+| Your own configuration file | Set `LIBRECHAT_CONFIG_FILE` to its absolute path, in the shell or in `stack.env`. `up.sh` uses it unchanged and writes none; you maintain its model list |
+
+Limits:
+
+- When the provider gives no list, a wrong id is not detected. Only a real model call shows it, and
+  the setup makes none.
+- When the provider's list omits an id that works (for example a preview model), `check-model`
+  reports `[FAIL]`. Copy `librechat.yaml`, put the id in `models.default` of the custom endpoint, set
+  `fetch: false`, and use the copy as your own configuration file.
+- A provider that never answers `/models` delays each chat by 5 seconds or more. The same own file
+  avoids the wait.
+- Without a list of the provider, only one model works. Teams with different models need an own file.
+- The converter takes the model from its own environment and does not know the stack. Run
+  `check-model "$LIBRECHAT_AGENT_MODEL"` before the converter.
 
 **What is sent to the provider**: the messages of the chat and its history, files attached to a chat that
 the model reads, the instructions and skills of the team, the content of each file that an agent reads,
@@ -1017,8 +1048,9 @@ Check again when you change the provider, the plan or the model.
 
 ### First setup
 
-1. `LLM_BASE_URL=... LLM_API_KEY=... docker/librechat/up.sh`. It builds the workspace and tool
-   images and creates the password-less service account of the converter.
+1. `LLM_BASE_URL=... LLM_API_KEY=... LIBRECHAT_AGENT_MODEL=... docker/librechat/up.sh`. It builds
+   the workspace and tool images, creates the password-less service account of the converter and
+   checks the model id.
 2. `bun scripts/librechat-ops.ts create-admin ...` for the first administrator. Every person
    belongs to the one tenant `co-workspace`: the management API needs a tenant, and an
    administrator can share only objects of their own tenant. A person created another way has no
@@ -1028,7 +1060,7 @@ Check again when you change the provider, the plan or the model.
    factor. `LIBRECHAT_URL` names another address than the loopback port of the stack: HTTPS, or HTTP
    to this machine. `chat-rules` follows the same rule.
 4. `create-user` for each other person.
-5. Run the converter (README). Then share each team by hand with the steps that `--group` prints:
+5. Run `bun scripts/librechat-ops.ts check-model "$LIBRECHAT_AGENT_MODEL"`, then the converter (README). Then share each team by hand with the steps that `--group` prints:
    skills at `/skills/<id>`, agents in the Agent Builder (the general worker is one of them), the
    lead last. Put each administrator who uses the team in the group too.
 6. `bun scripts/librechat-ops.ts chat-rules <admin email>` (below).

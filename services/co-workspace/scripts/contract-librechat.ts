@@ -30,7 +30,7 @@ import { join, resolve } from "node:path";
 import { clientCredentials, CONVERTER_USER_AGENT, LibreChatClient, LibreChatError } from "../src/converter/librechat";
 import { Browser, findBrowser, type Page } from "./contract-browser";
 import { main as convert } from "./convert-team";
-import { mongoScript, roleDifferences, rolePermissions, SERVICE_ACCOUNT } from "./librechat-ops";
+import { mongoScript, renderConfig, roleDifferences, rolePermissions, SERVICE_ACCOUNT } from "./librechat-ops";
 
 const SERVICE = resolve(import.meta.dir, "..");
 const REPO = resolve(SERVICE, "../..");
@@ -40,11 +40,11 @@ const PROJECT = "co-workspace-contract";
 
 export const CHECKS = [
   "config", "converter", "real-team", "vendor", "share-user", "share-group", "identity", "approval",
-  "always-allow", "isolation", "fork", "written-script", "stop", "stop-subagent", "files", "disconnect", "restart", "agent-roles", "chat-rules", "upgrade",
+  "always-allow", "isolation", "fork", "written-script", "stop", "stop-subagent", "files", "disconnect", "restart", "agent-roles", "chat-rules", "model-list", "upgrade",
 ] as const;
 type Name = (typeof CHECKS)[number];
 /** Checks that need the web application. */
-const BROWSER_CHECKS: Name[] = ["share-user", "share-group", "identity", "approval", "always-allow", "isolation", "fork", "written-script", "stop", "stop-subagent", "files", "disconnect", "restart", "agent-roles", "chat-rules"];
+const BROWSER_CHECKS: Name[] = ["share-user", "share-group", "identity", "approval", "always-allow", "isolation", "fork", "written-script", "stop", "stop-subagent", "files", "disconnect", "restart", "agent-roles", "chat-rules", "model-list"];
 
 class NotRun extends Error {}
 
@@ -129,6 +129,7 @@ async function main(argv: string[]): Promise<number> {
     LIBRECHAT_CONFIG_FILE: join(state, "librechat.yaml"),
     LLM_BASE_URL: "http://mock:8080/v1",
     LLM_API_KEY: "mock-model-key",
+    LIBRECHAT_AGENT_MODEL: "mock-model",
     LIBRECHAT_PORT: String(ports.librechat),
     LINK_PORT: String(ports.link),
     ISSUER_PORT: String(ports.issuer),
@@ -1009,6 +1010,68 @@ async function main(argv: string[]): Promise<number> {
       note("C20 pass");
       note("C18 is the agent-roles check");
       return results.join("; ");
+    },
+
+    /** LibreChat runs an agent only when its model id is in the model list of the endpoint. */
+    async "model-list"() {
+      const UNLISTED = "unlisted-model";
+      const file = join(state, "librechat.yaml");
+      const request = { agent_id: agentId("pm") };
+      await setChatRules();
+      const admin = await page("admin");
+      const api = async () => (await compose(["ps", "-q", "api"])).trim();
+      /** Starts what changed, as `up.sh` does, and waits for the server. */
+      const apply = async () => {
+        await compose(["up", "-d", "--wait"]);
+        // LibreChat may answer 503 SERVER_NOT_READY for a short time after /health is OK.
+        await until("the server", async () => (await fetch(`${base}/api/config`, { headers: { "user-agent": UA } })).ok, 60_000);
+        await Bun.sleep(3000);
+      };
+      /** v0.8.9 accepts the request and refuses the model in its stream. */
+      const refusedModel = async (what: string) => {
+        const r = await ask(admin, request);
+        ensure(r.accepted, `${what}: ${r.status} ${r.text}`);
+        await Bun.sleep(3000);
+        const [stream] = await asPerson(admin, [["GET", `/api/agents/chat/stream/${r.conversation}`]]);
+        ensure(stream.text.includes("illegal_model_request") && stream.text.includes(UNLISTED), `${what}: no refusal of the model: ${stream.status} ${stream.text}`);
+        ensure(!(await calledFor(r.marker)).length, `${what}: the model was called`);
+      };
+      const check = async (what: string, code: number, report: RegExp) => {
+        const r = await sh(["bun", join(SERVICE, "scripts/librechat-ops.ts"), "check-model", UNLISTED], env);
+        ensure(r.code === code && report.test(r.out), `${what}: check-model exit ${r.code}: ${r.out.slice(-400)}`);
+        ensure(!r.out.includes(env.LLM_API_KEY), `${what}: check-model printed the key`);
+      };
+      const convertFor = async (model: string) => {
+        const applied = await run(["co-consult", "--apply"], { LIBRECHAT_AGENT_MODEL: model });
+        ensure(applied.code === 0, `converter: ${applied.out.slice(-300)}`);
+      };
+
+      await answered(admin, "control on mock-model", request);
+      // 1: no list and the shipped fallback.
+      await convertFor(UNLISTED);
+      env.MOCK_MODELS = "off";
+      await apply();
+      await refusedModel("no list, shipped fallback");
+      // 2: the fallback list of the generated file names the model.
+      const first = await api();
+      writeFileSync(file, renderConfig(config, UNLISTED), { mode: 0o644 });
+      env.LIBRECHAT_AGENT_MODEL = UNLISTED;
+      await apply();
+      ensure((await api()) !== first, "a change of LIBRECHAT_AGENT_MODEL did not recreate api");
+      await answered(admin, "no list, generated file", request);
+      await check("no list, generated file", 0, /^\[WARN\] no list of the provider \(HTTP 404\)/m);
+      // 3: the provider has a list, which lacks the model.
+      env.MOCK_MODELS = "";
+      await apply();
+      await refusedModel("a list without the model");
+      await check("a list without the model", 1, /^\[FAIL\] LibreChat refuses the model unlisted-model: the provider's list does not name it\. The list: mock-model/m);
+      // 4: model and agents back.
+      writeFileSync(file, config, { mode: 0o644 });
+      env.LIBRECHAT_AGENT_MODEL = "mock-model";
+      await apply();
+      await convertFor("mock-model");
+      await answered(admin, "a list that names the model", request);
+      return "no list: refused with the shipped fallback, answered with the generated file after api was recreated; a list without the model refuses; check-model reports both";
     },
 
     async upgrade() {

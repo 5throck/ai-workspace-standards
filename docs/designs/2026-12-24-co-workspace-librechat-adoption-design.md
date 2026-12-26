@@ -1,6 +1,6 @@
 # co-workspace on LibreChat: native agents plus a workspace server
 
-- **Status**: approved by the owner on 2026-12-24 ([DEC-20261224-01](../decisions/DEC-20261224-01.md)). Extended the same day by the owner's direction to move everything to LibreChat and to connect it as an external dependency ([DEC-20261224-02](../decisions/DEC-20261224-02.md)). The new parts are sections 4 (boundary, UI), 8 (targets), 10 (external dependency, upgrades) and 13. The owner confirmed O8 to O14 with the recommended defaults the same day ([DEC-20261224-03](../decisions/DEC-20261224-03.md)). Stage 1 plan: [2026-12-24-co-workspace-librechat-stage1-plan.md](2026-12-24-co-workspace-librechat-stage1-plan.md). The owner confirmed the section 12 gates on 2026-12-25 ([DEC-20261225-02](../decisions/DEC-20261225-02.md)). The owner limited agent creation on 2026-12-26 ([DEC-20261226-01](../decisions/DEC-20261226-01.md)); see [Who may create agents](#who-may-create-agents). The owner limited ordinary users to the PM agents the same day ([DEC-20261226-02](../decisions/DEC-20261226-02.md)) and chose a general worker for run-time roles ([DEC-20261226-03](../decisions/DEC-20261226-03.md)); see [Who may chat with which agent](#who-may-chat-with-which-agent), implemented the same day. The owner made the model provider the installer's choice the same day ([DEC-20261226-05](../decisions/DEC-20261226-05.md)); section 9 has the findings on connection methods and a proposal that is not decided.
+- **Status**: approved by the owner on 2026-12-24 ([DEC-20261224-01](../decisions/DEC-20261224-01.md)). Extended the same day by the owner's direction to move everything to LibreChat and to connect it as an external dependency ([DEC-20261224-02](../decisions/DEC-20261224-02.md)). The new parts are sections 4 (boundary, UI), 8 (targets), 10 (external dependency, upgrades) and 13. The owner confirmed O8 to O14 with the recommended defaults the same day ([DEC-20261224-03](../decisions/DEC-20261224-03.md)). Stage 1 plan: [2026-12-24-co-workspace-librechat-stage1-plan.md](2026-12-24-co-workspace-librechat-stage1-plan.md). The owner confirmed the section 12 gates on 2026-12-25 ([DEC-20261225-02](../decisions/DEC-20261225-02.md)). The owner limited agent creation on 2026-12-26 ([DEC-20261226-01](../decisions/DEC-20261226-01.md)); see [Who may create agents](#who-may-create-agents). The owner limited ordinary users to the PM agents the same day ([DEC-20261226-02](../decisions/DEC-20261226-02.md)) and chose a general worker for run-time roles ([DEC-20261226-03](../decisions/DEC-20261226-03.md)); see [Who may chat with which agent](#who-may-chat-with-which-agent), implemented the same day. The owner made the model provider the installer's choice the same day ([DEC-20261226-05](../decisions/DEC-20261226-05.md)); section 9 has the findings on connection methods and a proposal. The owner approved phase A of it the same day ([DEC-20261226-06](../decisions/DEC-20261226-06.md)); see [Phase A](#phase-a-the-model-list), implemented the same day. The other phases are not decided.
 - **Date**: 2026-12-24
 - **Spec id**: `2026-12-24-co-workspace-librechat-adoption-design`
 - **Scope**: `services/co-workspace` (user interface, conversation layer, agent runtime). `templates/` content stays the source of truth.
@@ -643,7 +643,7 @@ Individuals and companies download co-workspace, install it and set up their own
 | User agent | The trial's provider asks clients to identify themselves **[D]**. The trial configured `co-workspace-trial/0.1`. Never imitate another client |
 | Context size | LibreChat did not know the custom model and compacted a conversation early **[T]**. Set `maxContextTokens` for every model. The trial used 120,000, which is not a confirmed model limit |
 | Data sent | Messages, instructions, skills, file content read by an agent, and tool output all go to the provider. So do an internal user id and the conversation id **[D]**. The installer decides which data may go there and tells the users. The [operator runbook](../../services/co-workspace/docs/operator-runbook.md#choose-the-model-provider-installer) has a checklist. The project's own tests use fictional data only |
-| Model id | LibreChat runs an agent only when its model id is in the model list of the endpoint **[D]**. The shipped list comes from `<LLM_BASE_URL>/models`. When that call gives nothing, the list is `mock-model` **[C]**, and every chat with a real model is refused |
+| Model id | LibreChat runs an agent only when its model id is in the model list of the endpoint **[D]**. The shipped list comes from `<LLM_BASE_URL>/models`. When that call gives nothing, the list is `mock-model` **[C]**, and every chat with a real model is refused. [Phase A](#phase-a-the-model-list) repairs this |
 
 ### Connection methods
 
@@ -686,13 +686,13 @@ Only the first method ships.
 
 ### Proposal: opt-in connection methods
 
-A proposal of the architect. The owner decides on it later, and nothing is built.
+A proposal of the architect. The owner approved phase A on 2026-12-26 ([DEC-20261226-06](../decisions/DEC-20261226-06.md)); it is specified [below](#phase-a-the-model-list) and was built the same day. Phases B to D are not decided.
 
 Keep the OpenAI-compatible connection as the only default. Add one setting, `LLM_CONNECTION`, with `openai-compatible` as its default value. For another value, `up.sh` writes a `librechat.yaml` with that one provider block into the state folder and adds a small compose file with the variables of that method. The compose file already accepts another configuration file (`LIBRECHAT_CONFIG_FILE`). One stack has one provider.
 
 | Phase | Tasks | Result |
 |---|---|---|
-| A. Repair the default path | 1: `up.sh` takes `LIBRECHAT_AGENT_MODEL` and puts it into the model list, and a check reports a model id that LibreChat would refuse | A provider without a model list works, and a wrong id is reported at setup |
+| A. Repair the default path (approved) | 1: `up.sh` takes `LIBRECHAT_AGENT_MODEL` and puts it into the fallback model list, and a check reports a model id that LibreChat would refuse | A provider without a model list works. A wrong id is reported at setup when the provider has a list |
 | B. The selection and the first method | 3: the setting with the generated file and its unit tests; Anthropic Messages through the custom endpoint; its mock protocol and a contract subset | The second method needs no new variable and no converter change |
 | C. Azure OpenAI, native OpenAI | 1 each, on request: the block, its variables, a contract subset | Models that need the Responses API. The mock model covers only Chat Completions, so that path also needs a mock or a manual run |
 | D. Google, AWS Bedrock | 2 each, on request: the block with its variables, and a mock for its protocol | Without the mock, only a manual run with the installer's own account can test it |
@@ -705,7 +705,7 @@ Native Anthropic is not proposed, because the custom endpoint reaches the same p
 | **Default plus opt-in methods, in phases** | Small steps, each with a test | Each method adds a contract subset to every LibreChat upgrade |
 | All native endpoints at once | Widest choice | Three new mock protocols at once, and every method is tested again at each LibreChat upgrade |
 
-**Acceptance criteria**
+**Acceptance criteria of phases B to D**
 
 - [ ] Without `LLM_CONNECTION`, the generated stack is the same as today, apart from the model list.
 - [ ] A method is documented as supported only when its contract subset passes: answer, tool call, approval, delegation, Stop, context size, no title call.
@@ -713,6 +713,125 @@ Native Anthropic is not proposed, because the custom endpoint reaches the same p
 - [ ] No text of the project recommends a provider.
 
 **Platform impact**: none for Claude Code, Antigravity and `templates/common`. The change stays inside `services/co-workspace`, which no platform file and no template contains.
+
+### Phase A: the model list
+
+Approved by the owner on 2026-12-26 ([DEC-20261226-06](../decisions/DEC-20261226-06.md)). Implemented the same day.
+
+**Reproduction on the unchanged code [T]**: on v0.8.9, with a mock that answers `/models` with 404 and an agent on `unlisted-model`, the chat request answered HTTP 200 with a `streamId`, the stream then held `event: error` with `{ "type": "illegal_model_request", "info": "co-workspace|unlisted-model" }`, and the mock got no chat call. The same request on `mock-model` was answered just before. A client must read the stream to see this refusal.
+
+**How v0.8.9 builds the list of a custom endpoint [D]**
+
+| Question | Answer |
+|---|---|
+| Can an entry of `models.default` come from a variable? | No. LibreChat resolves variables in `apiKey`, `baseURL` and `headers`, and nowhere in `models`. The entry `${NAME}` stays that text |
+| How do `fetch: true` and `default` combine? | They do not merge. A fetched list with at least one entry replaces `default`. `default` counts only when the fetch gives nothing |
+| When does the fetch give nothing? | An HTTP error, no connection, no answer within 5 seconds, an answer of another form, or an empty list |
+| How often does it fetch? | At least once for each chat request. Our endpoint sends a header, and LibreChat does not cache the list of an endpoint with headers |
+| What does the check compare? | The model id of the agent with the list, letter by letter. The check covers the PM and each subagent |
+| When does a changed file count? | After a restart of `api`, or a reload by an administrator. Compose does not recreate a container when only the content of a mounted file changes |
+
+Two results follow. The fault also reaches a provider that has a list: one failed fetch refuses that chat. And no value of `default` helps when the provider returns a list without the id.
+
+**Mechanism**
+
+1. **The value.** `stack.env` holds `LIBRECHAT_AGENT_MODEL`. `up.sh` requires it at the first start, as it requires the address and the key. When the shell sets it at a later start, `up.sh` stores the new value and prints the old and the new one. The id is not a secret, so this differs from the rule for keys on purpose.
+2. **The list.** `up.sh` writes `<state>/librechat.generated.yaml` at every start. It is the shipped `librechat.yaml` with one change: the id replaces `mock-model` in `models.default`. `fetch: true` stays. The file holds no secret and has mode 0644, because the user of the container must read it.
+3. **The mount.** `up.sh` exports `LIBRECHAT_CONFIG_FILE` with that path for its own compose calls and stores no path. A restored or moved state folder therefore needs no edit. If the installer sets `LIBRECHAT_CONFIG_FILE`, in the shell or in `stack.env`, `up.sh` uses that file unchanged and writes none.
+4. **The restart.** `api` receives `LIBRECHAT_AGENT_MODEL` as a variable. LibreChat does not read it. It makes Compose recreate `api` when the model changes.
+5. **The check.** `librechat-ops.ts check-model [<id>]` reports what LibreChat would do with the id. Without an argument it uses the id of the stack. `up.sh` runs it as its last step.
+
+The check runs one request to `<LLM_BASE_URL>/models` inside the `api` container, with the same address, key and 5 second limit as LibreChat. It reads the configuration file that is mounted there. The key stays in the container: it is not an argument and is not printed.
+
+| Fetched list | Id | Report | Exit |
+|---|---|---|---|
+| Has entries | In the list | `[OK]` | 0 |
+| Has entries | Not in the list | `[FAIL]` LibreChat refuses this model. Up to 20 ids of the provider, without control characters | 1 |
+| Nothing | In `models.default` | `[WARN]` The provider gave no list, with the reason. LibreChat accepts the id. Nobody has checked that the provider knows it | 0 |
+| Nothing | Not in `models.default` | `[FAIL]` LibreChat refuses this model | 1 |
+| Not asked: the mounted file has no endpoint `co-workspace`, or it names another address or key | Any | `[WARN]` Not checked | 0 |
+
+When the mounted file does not set `fetch`, LibreChat does not ask for a list. `check-model` then reports the two `Nothing` rows. When the check cannot run (the `api` container is down or the file is not valid YAML), it reports `[FAIL]` with exit 1.
+
+After a `[FAIL]`, `up.sh` ends with an error and leaves the stack running, so that the installer can correct the id and run it again.
+
+**Allowed characters of an id**: letters, digits and `_ . : / @ + ~ -`, at most 256. `up.sh` refuses any other id before it writes a file. An installer with such an id uses an own configuration file.
+
+**Existing installations and later changes**
+
+| Case | Behavior |
+|---|---|
+| `stack.env` without the value | The stack starts as today, with `mock-model` as the fallback. `up.sh` prints a `[WARN]` with the command that sets the value, and runs no check |
+| Set the value once | `LIBRECHAT_AGENT_MODEL=<id> docker/librechat/up.sh` |
+| Change the model | The same command, then the converter for each team with `--apply`. The ids of the agents stay |
+| Own configuration file | Unchanged. The installer maintains its model list. The check reads that file |
+
+**What phase A cannot do**
+
+- It cannot detect a wrong id when the provider gives no list. Only a real model call shows that, and the setup makes none, because it costs money.
+- It does not repair a list that omits a working id, for example a preview model. The check reports it. The installer then uses an own file with `fetch: false`.
+- A provider that never answers `/models` delays each chat by 5 seconds or more. An own file with `fetch: false` avoids the wait.
+- The converter takes the model from its own environment and does not know the stack. With no list from the provider, it must use the same id. The runbook puts `check-model "$LIBRECHAT_AGENT_MODEL"` before the converter.
+- Without a list, only one model works. Teams with different models then need an own file.
+
+**Options**
+
+| Option | For | Against |
+|---|---|---|
+| **Write the file at start, keep `fetch: true`** | A working provider sees no change. No database write and no change inside the image | One generated file. A list that omits the id still refuses |
+| A variable in `models.default` | One line | Does not work in v0.8.9 |
+| The same with `fetch: false` | Works for every provider, with no wait and no list request | Administrators lose the other models in direct chat, and teams cannot use different models without an own file. This changes what works today |
+| Store the list through the configuration routes, as `chat-rules` does | No file | Needs an administrator, who does not exist at the first start. The database then hides the file |
+| Change the file inside the container at start | No file on the host | Replaces the start command of the vendor image |
+| Check in `chat-rules`, with LibreChat's own list | The exact answer of LibreChat, and it covers the agents | It needs a password, comes last in the setup, and nobody runs it after a change of model |
+
+**Files**
+
+| File | Action | Change |
+|---|---|---|
+| `services/co-workspace/docker/librechat/up.sh` | modify | Value, generated file, export, check |
+| `services/co-workspace/docker/librechat/docker-compose.yml` | modify | `LIBRECHAT_AGENT_MODEL: ${LIBRECHAT_AGENT_MODEL:-}` for `api` |
+| `services/co-workspace/docker/librechat/librechat.yaml` | modify | Comment at `models` only |
+| `services/co-workspace/docker/librechat/.env.sample` | modify | The new variable |
+| `services/co-workspace/scripts/librechat-ops.ts` | modify | `renderConfig` and the verdict as exported pure functions; commands `render-config` and `check-model` |
+| `services/co-workspace/scripts/contract-librechat.ts` | modify | Give the model to `up.sh`; new check `model-list` |
+| `tests/fixtures/librechat/mock-plan.ts`, `docker-compose.mock.yml` | modify | `MOCK_MODELS=off` answers `/models` with 404. The default stays |
+| `tests/unit/co-workspace-librechat-stack.test.ts`, `co-workspace-contract-plan.test.ts` | modify | Tests below |
+| `services/co-workspace/README.md`, `services/co-workspace/docs/operator-runbook.md` | modify | First start, change of model, existing installations, the limits above. The runbook text on a provider without a list becomes the case of an own file |
+
+`convert-team.ts` and `src/converter/` do not change.
+
+**Acceptance criteria**
+
+- [x] A1. The report shows the refused chat on the unchanged code, with the answer of LibreChat and no call at the mock model.
+- [x] A2. With the same mock and the id in `stack.env`, the chat gets an answer.
+- [x] A3. The generated file differs from the shipped file in one line. `fetch: true` stays.
+- [x] A4. A provider with a list that names the id behaves as before.
+- [x] A5. `check-model` gives the report and the exit code of each row of the table above.
+- [x] A6. A `stack.env` without the value still starts and prints the `[WARN]`.
+- [x] A7. After a change of the value, `up.sh` recreates `api` and the new list applies.
+- [x] A8. `up.sh` neither changes nor replaces a configuration file of the installer.
+- [x] A9. No output and no process argument holds the key.
+- [x] A10. The existing unit tests and contract checks pass. A failure from the [known card fault](#a-subagent-approval-card-can-stay-hidden-librechat-v089) is reported as such.
+
+**Test plan**
+
+| Level | Test |
+|---|---|
+| Unit, `renderConfig` | One line changes. Ids such as `vendor/model:free`, `@cf/x/y`, `1.0` and `true` stay text after parsing. A refused character throws. A source without exactly one `default: [mock-model]` line throws, so a later edit of the file cannot pass unseen |
+| Unit, verdict | Each row of the report table; ids with control characters; more than 20 ids |
+| Unit, `up.sh` with a stub `docker` (not on Windows) | First start without the model fails before it writes `stack.env`. First start with it stores the value, writes the file and passes its path to compose. An old `stack.env` starts with a `[WARN]`. A new value in the shell replaces the stored one. An own `LIBRECHAT_CONFIG_FILE` in the shell or in `stack.env` stays untouched and in use. A failed check gives an error exit without `down` |
+| Unit, compose and sample | `api` has the variable; the sample lists it; no new secret name and no new mount |
+| Unit, mock | `/models` answers the list by default and 404 with `MOCK_MODELS=off`; `/chat/completions` answers in both cases |
+| Contract, `model-list` (mock model, no provider call) | 1: agents on the id `unlisted-model`, no list, shipped fallback: refused, and the mock gets no chat call. 2: the file from `renderConfig` with that id and `docker compose up`: `api` is recreated and the chat is answered; `check-model` exits 0 with the `[WARN]`. 3: the mock returns its list, which lacks the id: refused, and `check-model` exits 1. 4: put model and agents back |
+
+**Result [T]** (2026-12-26, v0.8.9, mock model only): the whole contract run had 0 failed checks and 1 not run (`upgrade`). The known hidden-card fault did not occur in that run. A manual run of `up.sh` on a throwaway stack covered A6 to A9. The chat of A2 was answered with the model in the environment of `compose`, not through `up.sh`.
+
+Step 1 of the contract check is the reproduction. Run it alone on the unchanged code first and keep the output for the report. A refusal can be HTTP 200 with an error event, so check the body and the log of the mock. The contract run needs Docker and the pinned image of 4.4 GB.
+
+**Platform impact**: none for Claude Code, Antigravity and `templates/common`. No platform file and no template contains `services/co-workspace`.
+
+**Rollback**: go back to the previous commit and run `up.sh`. The old script ignores the extra line in `stack.env` and mounts the shipped file. The generated file can be deleted.
 
 ## 10. Operations
 
@@ -947,7 +1066,7 @@ The owner decided O1 to O7 on 2026-12-24: opencode-go as the provider, and the r
 | Item | Rule until decided | Needed before |
 |---|---|---|
 | May client data go to the model provider? | Answered: the installer decides for its own installation ([DEC-20261226-05](../decisions/DEC-20261226-05.md)). The project's own tests use fictional data only | Closed |
-| Which connection methods besides the OpenAI-compatible one? ([Proposal](#proposal-opt-in-connection-methods)) | Only the OpenAI-compatible one ships | An installer needs another one |
+| Which connection methods besides the OpenAI-compatible one? ([Proposal](#proposal-opt-in-connection-methods), phases B to D) | Only the OpenAI-compatible one ships | An installer needs another one |
 | May ordinary users create skills? In v0.8.9 they may by default, for themselves. Sharing is off by default | Vendor default | Stage 3 |
 | May ordinary users create prompts and presets? A preset holds personal instructions for a chat. Both are allowed by default. In a PM chat, the settings of the PM apply **[D]** | Vendor default | Stage 3 |
 | A subagent approval card can stay hidden until a reload ([LibreChat fault](#a-subagent-approval-card-can-stay-hidden-librechat-v089)). Report it to the LibreChat project, and may the contract run reload for it and count the reload? | Users reload the page. The contract run does not work around it | Stage 2 |
