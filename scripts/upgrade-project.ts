@@ -1,5 +1,8 @@
 #!/usr/bin/env bun
-// @version 1.153.0
+// @version 1.153.1
+// v1.153.1 (2026-12-27, design docs/designs/2026-12-27-former-source-gate-workspace-claim-design.md):
+//          the former-source baseline gate skips WORKSPACE (seed-only) files, which delivery never
+//          overwrites. Skill records stay gated: the skills pass may rewrite them.
 // v1.153.0 (2026-12-26, design docs/designs/2026-12-26-ai-governance-legal-delegation-design.md): the AI GOVERNANCE SEED carries the obligations the variant template delegated; an existing assessment is left unchanged and gets a notice per delegated row that is still open or missing.
 // v1.152.0 (2026-12-26, design docs/designs/2026-12-26-project-disclaimer-delivery-design.md):
 //          DISCLAIMER pass writes the marked common block into README.md / README_ko.md.
@@ -3360,6 +3363,8 @@ if (
     if (source !== "variant" || rel === "variant.json" || priorBaselines[rel]) continue;
     const { policy } = resolveClaim(rel, variant, delivery);
     if (["PROJECT_STATE", "TEMPLATE_ONLY", "ADD_IF_MISSING", "PRESERVE"].includes(policy)) continue;
+    // WORKSPACE is seed-only too, except the skill records reconcileSkillLifecycleRecord rewrites.
+    if (policy === "WORKSPACE" && !rel.startsWith("docs/lifecycle/skills/")) continue;
     const dest = join(projectDir, rel);
     if (existsSync(dest) && normalized(dest) !== normalized(abs)) unbaselined.push(rel);
   }

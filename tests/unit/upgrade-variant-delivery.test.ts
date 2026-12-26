@@ -409,6 +409,33 @@ describe('template source role, populated delivery table', () => {
   }, SPAWN_TIMEOUT);
 });
 
+describe('former template source: seed-only files need no delivery baseline', () => {
+  const seeded = 'docs/lifecycle/agents/fixture-specialist.md';
+  const skillRecord = 'docs/lifecycle/skills/fixture-skill.md';
+
+  function run(rel: string): { dry: ReturnType<typeof upgrade>; project: string } {
+    const own = makeWorkspace();
+    write(own, `templates/${VARIANT}/${rel}`, '# Template record\n');
+    const project = makeProject({ name: VARIANT, template_role: 'source' }, [[rel, '# Project record\n']]);
+    write(project, 'variant.json', `${JSON.stringify({ name: VARIANT })}\n`);
+    git(project, 'commit', '-qam', 'remove role');
+    return { dry: upgrade(own, project, '--dry-run'), project };
+  }
+
+  test('a differing workspace record is not reported', () => {
+    const { dry, project } = run(seeded);
+    // The fixture's managed script is unbaselined too, so the gate itself still speaks.
+    expect(dry.out).toContain(`- ${MANAGED}`);
+    expect(dry.out).not.toContain(`- ${seeded}`);
+    expect(read(project, seeded)).toBe('# Project record\n');
+  }, SPAWN_TIMEOUT);
+
+  test('a differing skill record is still reported', () => {
+    const { dry } = run(skillRecord);
+    expect(dry.out).toContain(`- ${skillRecord}`);
+  }, SPAWN_TIMEOUT);
+});
+
 describe('backport-diff: a template source is compared with templates/common only', () => {
   test('a variant-only counterpart is not used while the role is set', () => {
     const parent = realpathSync.native(mkdtempSync(join(tmpdir(), 'variant-delivery-source-')));
