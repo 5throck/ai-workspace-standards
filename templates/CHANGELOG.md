@@ -5,6 +5,8 @@ All notable changes to the template variants are documented here.
 > Release-cut rule (T-20261129-010): when `templates/VERSION` bumps, the corresponding section must be cut from [Unreleased] in the same train.
 
 ## [Unreleased]
+
+## [0.37.0] - 2026-12-27
 ### Added
 - **[2026-12-26]**: feat(templates): `org-readiness-assessment` 2.0.0 is a common skill with consulting, HR and new-business profiles. It replaces the copies of co-consult, co-hr and co-newbiz and reaches every variant; an upgrade replaces an existing project copy.
 - **[2026-12-24]**: feat(co-newbiz): new variant template for new business review, with a web service and Docker files (beta).
