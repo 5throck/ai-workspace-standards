@@ -12,6 +12,7 @@ import { gateLocalizationReadiness } from "../../../../../lib/localization/gate-
 import { authenticate } from "../../../../../lib/auth.ts";
 import { visibleProject } from "../../../../../lib/project-visibility.ts";
 import { route } from "../../../../../lib/route.ts";
+import { humanSessionDenied } from "../../../../../lib/gate-integrity.ts";
 import { resolveClientIdentity } from "../../../../../lib/client-identity.ts";
 import { gateGoPrerequisiteGaps, latestGateDecisions, type GateId } from "../../../../../lib/process-flow.ts";
 import { badRequest, fail, forbidden, notFound, ok, unprocessable } from "../../../../../lib/envelope.ts";
@@ -174,9 +175,14 @@ function parseAcks(raw: string | null): Array<{ key: string; kind: string; reaso
 
 // ADR-0186: wrapped in route() so a fault inside the decision transaction answers with the standard 500 envelope (the transaction has unwound).
 export const POST = route(async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
+  // A gate verdict is a human act: web session only (no bearer token, agent identity or delegated MCP principal).
+  const early = humanSessionDenied(request, null);
+  if (early) return early;
   const auth = authenticate(request);
   if (!auth.ok) return auth.response;
   const ctx = auth.auth;
+  const human = humanSessionDenied(request, ctx);
+  if (human) return human;
   if (ctx.role === "viewer")
     return withRouteRefusalAudit(auth.auth, { code: "role_required", detail: "analyst_role_required" }, () =>
       forbidden("role_required", "Recording gate decisions requires the analyst role or higher."),

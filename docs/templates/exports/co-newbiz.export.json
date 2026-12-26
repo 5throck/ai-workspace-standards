@@ -76,6 +76,10 @@
   ],
   "exclude": [
     {
+      "paths": ["app/web-next/app/favicon.ico"],
+      "reason": "Binary not yet reviewed by the owner; the template ships without a favicon"
+    },
+    {
       "paths": [
         "app/web-next/public/mockups/bms-v2.html",
         "scripts/co-newbiz/{backfill-*-report,seed-*-matrix,register-*-assumptions,fix-*-link}.ts"

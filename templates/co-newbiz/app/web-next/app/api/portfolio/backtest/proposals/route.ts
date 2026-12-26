@@ -10,7 +10,7 @@
 import { getDb } from "../../../../../../../db/client.ts";
 import { appendAudit } from "../../../../../../../db/lib/access-control.ts";
 import { ulid } from "../../../../../../../db/lib/ulid.ts";
-import { authenticate, requireBusinessActor } from "../../../../../lib/auth.ts";
+import { authenticate, humanOnlyDenied, requireBusinessActor } from "../../../../../lib/auth.ts";
 import { runBacktest } from "../../../../../lib/backtest.ts";
 import { badRequest, notFound, ok } from "../../../../../lib/envelope.ts";
 import { route } from "../../../../../lib/route.ts";
@@ -57,6 +57,10 @@ export const POST = route(async (request: Request) => {
   if (denied) return denied;
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   const action = body?.action;
+  if (action !== "propose") {
+    const denied = humanOnlyDenied(auth.auth, "Deciding a grade adjustment is a human act in a web session.");
+    if (denied) return denied;
+  }
   const db = getDb();
   const now = new Date().toISOString();
 

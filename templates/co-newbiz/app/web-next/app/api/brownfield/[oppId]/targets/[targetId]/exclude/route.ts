@@ -1,7 +1,7 @@
 // S7 — 제외 (Exclusion Reasons 기록).
 import { getDb } from "../../../../../../../../../db/client.ts";
 import { appendAudit } from "../../../../../../../../../db/lib/access-control.ts";
-import { authenticate, requireBusinessActor } from "../../../../../../../lib/auth.ts";
+import { authenticate, humanOnlyDenied, requireBusinessActor } from "../../../../../../../lib/auth.ts";
 import { badRequest, notFound, ok } from "../../../../../../../lib/envelope.ts";
 import { notSelectedResponse } from "../../../../../../../lib/selected-guard.ts";
 import { resolveRequestLocale } from "../../../../../../../lib/request-locale.ts";
@@ -36,9 +36,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ opp
     );
   }
   const existing = db
-    .query("SELECT id FROM brownfield_target WHERE id = ? AND opportunity_id = ?")
-    .get(targetId, oppId) as { id: string } | undefined;
+    .query("SELECT id, status FROM brownfield_target WHERE id = ? AND opportunity_id = ?")
+    .get(targetId, oppId) as { id: string; status: string } | undefined;
   if (!existing) return notFound();
+  // Short List promotion is a person's decision; only a web session may undo it by excluding.
+  if (existing.status === "shortlisted") {
+    const denied = humanOnlyDenied(auth.auth, "Excluding a Short List candidate is a human act in a web session.");
+    if (denied) return denied;
+  }
   // N2 (owner decision 2026-11-17): S6 writes presuppose a selected opportunity.
   const selectionDenied = notSelectedResponse(db, oppId);
   if (selectionDenied) return selectionDenied;

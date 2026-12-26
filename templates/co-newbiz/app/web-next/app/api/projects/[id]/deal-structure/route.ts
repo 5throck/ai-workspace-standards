@@ -7,7 +7,7 @@
 // setter and demands an artifact reference — the route just forwards to it.
 import { withRouteRefusalAudit } from "../../../../../lib/auth-refusal-audit.ts";
 import { getDb } from "../../../../../../../db/client.ts";
-import { authenticate } from "../../../../../lib/auth.ts";
+import { authenticate, humanOnlyDenied } from "../../../../../lib/auth.ts";
 import {
   completeFourAxisReview,
   getHypotheses,
@@ -72,6 +72,10 @@ export const POST = route(async (request: Request, { params }: { params: Promise
   const db = getDb();
   const ip = resolveClientIdentity(request).ip;
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  if (body?.action === "complete_four_axis") {
+    const denied = humanOnlyDenied(ctx, "Four-axis completion is a human act in a web session.");
+    if (denied) return denied;
+  }
   const action = body?.action;
   const contentLocale = await resolveRequestLocale(request, ctx, {
     db,

@@ -1,4 +1,4 @@
-// @version 1.0.0
+// @version 1.0.1
 /**
  * Optional per-target DD — ADR-0157 regression, against the REAL route handlers
  * and the real scratch SQLite.
@@ -214,7 +214,7 @@ describe("ADR-0157 open route — human only, rationale, shortlist", () => {
       body: JSON.stringify({ target_id: targetB, rationale: "비교" }),
     });
     expect(viaBearer.status).toBe(403);
-    expect(((await viaBearer.json()) as { error: { code: string } }).error.code).toBe("session_required");
+    expect(((await viaBearer.json()) as { error: { code: string } }).error.code).toBe("human_only");
 
     const viaAgent = await post(path, { target_id: targetB, rationale: "비교" }, agentCookie);
     expect(viaAgent.status).toBe(403);

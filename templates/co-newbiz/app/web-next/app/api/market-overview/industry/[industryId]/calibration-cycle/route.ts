@@ -1,7 +1,7 @@
 // 보정 사이클 오케스트레이터 — 제안 수용(사람 확인) → 병렬 실행 계층에 재분석
 // 작업 제출까지를 하나의 진입점으로 (design §5 3단계, 경계 #2: 수용은 사람,
 // 계층은 실행만). 워커(job-worker)가 작업을 소화한다.
-import { authenticate, requireBusinessActor } from "../../../../../../lib/auth.ts";
+import { authenticate, humanOnlyDenied, requireBusinessActor } from "../../../../../../lib/auth.ts";
 import { fail, notFound, ok } from "../../../../../../lib/envelope.ts";
 import { resolveRequestLocale } from "../../../../../../lib/request-locale.ts";
 import { getDb } from "../../../../../../../../db/client.ts";
@@ -18,6 +18,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ ind
   const { industryId } = await params;
   const outputLocale = await resolveRequestLocale(request, auth.auth);
   const body = (await request.json().catch(() => null)) as { acceptProposals?: boolean } | null;
+  if (body?.acceptProposals) {
+    const denied = humanOnlyDenied(auth.auth, "Accepting calibration proposals is a human act in a web session.");
+    if (denied) return denied;
+  }
   const db = getDb();
   if (!db.query("SELECT id FROM md_industry WHERE id = ?").get(industryId)) return notFound();
 
