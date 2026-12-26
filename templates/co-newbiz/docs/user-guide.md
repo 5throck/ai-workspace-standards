@@ -24,6 +24,8 @@ docker compose up -d
 curl http://127.0.0.1:7749/api/health
 ```
 
+The template ships no database. The first start creates a new database for this project and applies the migrations in `db/migrations/`. Docker keeps it in the project's own `co-newbiz-data` volume. A development server run from the source keeps it at `db/data/co-newbiz.sqlite`.
+
 The health check proves that the server runs. It does not prove that the database migrations applied. Check the log for `database bootstrap failed`.
 
 ### First login

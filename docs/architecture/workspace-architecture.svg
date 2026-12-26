@@ -96,8 +96,8 @@
 <rect x="902" y="524" width="128" height="28" rx="14" fill="#ffffff" stroke="#cf222e" stroke-width="1.6" stroke-dasharray="6 3"/>
 <text x="911" y="543" font-size="14" fill="#1f2328">L0 전문가 비전파</text>
 <rect x="1400" y="410" width="470" height="260" rx="14" fill="#eaf3ff" stroke="#1f6feb" stroke-width="3"/>
-<text x="1418" y="444" font-size="21" fill="#0550ae" font-weight="700">L2 · templates/co-* 16종</text>
-<text x="1418" y="468" font-size="14" fill="#424a53">stable 8 (실선) · beta 8 (점선)</text>
+<text x="1418" y="444" font-size="21" fill="#0550ae" font-weight="700">L2 · templates/co-* 17종</text>
+<text x="1418" y="468" font-size="14" fill="#424a53">stable 12 (실선) · beta 5 (점선)</text>
 <rect x="1418" y="488" width="74" height="28" rx="14" fill="#d6e8ff" stroke="#57606a" stroke-width="1.6"/>
 <text x="1427" y="507" font-size="14" fill="#1f2328">co-abap</text>
 <rect x="1500" y="488" width="95" height="28" rx="14" fill="#d6e8ff" stroke="#57606a" stroke-width="1.6"/>
@@ -116,20 +116,22 @@
 <text x="1727" y="539" font-size="14" fill="#1f2328">co-work</text>
 <rect  x="1418" y="552" width="115" height="28" rx="14" fill="#fff0d1" stroke="#8a5a00" stroke-width="1.6" stroke-dasharray="6 3"/>
 <text x="1427" y="571" font-size="14" fill="#1f2328">co-architect</text>
-<rect  x="1541" y="552" width="90" height="28" rx="14" fill="#fff0d1" stroke="#8a5a00" stroke-width="1.6" stroke-dasharray="6 3"/>
+<rect x="1541" y="552" width="90" height="28" rx="14" fill="#d6e8ff" stroke="#57606a" stroke-width="1.6"/>
 <text x="1550" y="571" font-size="14" fill="#1f2328">co-export</text>
-<rect  x="1639" y="552" width="61" height="28" rx="14" fill="#fff0d1" stroke="#8a5a00" stroke-width="1.6" stroke-dasharray="6 3"/>
+<rect x="1639" y="552" width="61" height="28" rx="14" fill="#d6e8ff" stroke="#57606a" stroke-width="1.6"/>
 <text x="1648" y="571" font-size="14" fill="#1f2328">co-hr</text>
 <rect  x="1708" y="552" width="111" height="28" rx="14" fill="#fff0d1" stroke="#8a5a00" stroke-width="1.6" stroke-dasharray="6 3"/>
 <text x="1717" y="571" font-size="14" fill="#1f2328">co-learning</text>
-<rect  x="1418" y="584" width="87" height="28" rx="14" fill="#fff0d1" stroke="#8a5a00" stroke-width="1.6" stroke-dasharray="6 3"/>
+<rect x="1418" y="584" width="87" height="28" rx="14" fill="#d6e8ff" stroke="#57606a" stroke-width="1.6"/>
 <text x="1427" y="603" font-size="14" fill="#1f2328">co-news</text>
 <rect  x="1513" y="584" width="79" height="28" rx="14" fill="#fff0d1" stroke="#8a5a00" stroke-width="1.6" stroke-dasharray="6 3"/>
 <text x="1522" y="603" font-size="14" fill="#1f2328">co-price</text>
-<rect  x="1600" y="584" width="90" height="28" rx="14" fill="#fff0d1" stroke="#8a5a00" stroke-width="1.6" stroke-dasharray="6 3"/>
+<rect x="1600" y="584" width="90" height="28" rx="14" fill="#d6e8ff" stroke="#57606a" stroke-width="1.6"/>
 <text x="1609" y="603" font-size="14" fill="#1f2328">co-safety</text>
 <rect x="1698" y="584" width="88" height="28" rx="14" fill="#fff0d1" stroke="#8a5a00" stroke-width="1.6" stroke-dasharray="6 3"/>
 <text x="1707" y="603" font-size="14" fill="#1f2328">co-utility</text>
+<rect x="1418" y="616" width="95" height="28" rx="14" fill="#fff0d1" stroke="#8a5a00" stroke-width="1.6" stroke-dasharray="6 3"/>
+<text x="1427" y="635" font-size="14" fill="#1f2328">co-newbiz</text>
 <rect x="2070" y="410" width="470" height="260" rx="14" fill="#eaf3ff" stroke="#1f6feb" stroke-width="3"/>
 <text x="2088" y="444" font-size="21" fill="#0550ae" font-weight="700">L3 · Projects/co-* 10개</text>
 <text x="2088" y="468" font-size="14" fill="#424a53">templates/VERSION 0.30.0 기준 · fleet SSOT 10개</text>
@@ -147,10 +149,8 @@
 <text x="2274" y="539" font-size="14" fill="#1f2328">co-develop</text>
 <rect x="2368" y="520" width="90" height="28" rx="14" fill="#d8f3df" stroke="#57606a" stroke-width="1.6"/>
 <text x="2377" y="539" font-size="14" fill="#1f2328">co-export</text>
-<rect x="2088" y="552" width="201" height="28" rx="14" fill="#d8f3df" stroke="#57606a" stroke-width="1.6"/>
+<rect x="2088" y="552" width="95" height="28" rx="14" fill="#d8f3df" stroke="#57606a" stroke-width="1.6"/>
 <text x="2097" y="571" font-size="14" fill="#1f2328">co-newbiz</text>
-<rect x="2191" y="555" width="87" height="22" rx="6" fill="#ffffff" stroke="#cf222e" stroke-width="1.5"/>
-<text x="2195" y="571" font-size="14" fill="#a40e26" font-weight="700">템플릿 없음</text>
 <rect x="2088" y="584" width="90" height="28" rx="14" fill="#d8f3df" stroke="#57606a" stroke-width="1.6"/>
 <text x="2097" y="603" font-size="14" fill="#1f2328">co-safety</text>
 <rect x="2186" y="584" width="103" height="28" rx="14" fill="#d8f3df" stroke="#57606a" stroke-width="1.6"/>
@@ -461,7 +461,7 @@
 <rect x="682" y="1781" width="600" height="68" rx="12" fill="#ffffff" stroke="#57606a" stroke-width="1.8"/>
 <circle cx="716" cy="1815" r="16" fill="#24292f" stroke="#ffffff" stroke-width="2.5"/>
 <text x="716" y="1821" font-size="16" fill="#ffffff" font-weight="700" text-anchor="middle">6</text>
-<text x="748" y="1822" font-size="17" fill="#1f2328" font-weight="700">프로젝트 없는 변형 7 · 변형 없는 프로젝트 1</text>
+<text x="748" y="1822" font-size="17" fill="#1f2328" font-weight="700">프로젝트 없는 변형 7</text>
 <rect x="1304" y="1781" width="600" height="68" rx="12" fill="#ffffff" stroke="#57606a" stroke-width="1.8"/>
 <circle cx="1338" cy="1815" r="16" fill="#24292f" stroke="#ffffff" stroke-width="2.5"/>
 <text x="1338" y="1821" font-size="16" fill="#ffffff" font-weight="700" text-anchor="middle">7</text>
