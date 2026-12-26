@@ -1072,6 +1072,10 @@ the owner creates, and new accounts must receive the tenant id.
 - LibreChat v0.8.9 can ignore the confirm button of an approval question without a message, on the
   first turn of a new chat: its page still holds no saved conversation id, so no request is sent.
   Reloading the page ends it. The contract run reports each time it had to do so.
+- LibreChat v0.8.9 can fail to show the approval question of a specialist or the worker. The chat
+  stays at "Running agent", with no card and no error, and the tool has not run. Reloading the page
+  shows the question. The contract checks `approval`, `stop-subagent` and `chat-rules` can fail for this
+  reason.
 - The people picker of the share dialog can show "No results found" without having searched. Typing
   one more character, or deleting and retyping the last one, starts the search.
 - The workspace limits, on size (`WORKSPACE_QUOTA_BYTES`) and on the number of files, folders and
