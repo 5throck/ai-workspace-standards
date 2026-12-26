@@ -962,7 +962,9 @@ ticket, chat, or PR.
 ## 11. LibreChat stack (stage 1, not deployed)
 
 The compose project `co-workspace-next` in `docker/librechat/` runs beside the current service and
-shares no network or volume with it. Use fictional or non-client data only.
+shares no network or volume with it. The project tests it with fictional data only. Which data your
+installation may use is your decision; read
+[Choose the model provider](#choose-the-model-provider-installer) first.
 
 | Part | Where |
 |---|---|
@@ -971,6 +973,47 @@ shares no network or volume with it. Use fictional or non-client data only.
 | Workspaces, team bundles, audit database | `CO_WORKSPACE_NEXT_DATA` (default `<state>/data`) |
 | Database, cache, uploads | Volumes `co-workspace-next_*` |
 | Published ports, loopback only | 9045 web, 9046 file links, 9455 local token issuer |
+
+### Choose the model provider (installer)
+
+You choose the model provider. The project names no default and recommends none.
+
+| Setting | Where | Value |
+|---|---|---|
+| `LLM_BASE_URL` | `up.sh` at the first start, later `stack.env` | Address of an OpenAI-compatible API, as a rule ending in `/v1` |
+| `LLM_API_KEY` | The same | Your key for it |
+| `LIBRECHAT_AGENT_MODEL` | Environment of the converter | Exact model id, as the provider lists it |
+
+- Only OpenAI-compatible connections ship. Native connections of a vendor are not configured and not
+  tested; the [design](../../../docs/designs/2026-12-24-co-workspace-librechat-adoption-design.md#connection-methods)
+  lists what they would need.
+- The connection uses the Chat Completions form with streaming and tool calls. The model must support
+  both.
+- Keep `LIBRECHAT_AGENT_PROVIDER=co-workspace`. It is the name of the connection, not of a vendor.
+- Set `LIBRECHAT_MAX_CONTEXT_TOKENS` to the context size of your model. The default is 128000.
+- The model id must be in the answer of `<LLM_BASE_URL>/models`, or LibreChat refuses the chat. If your
+  provider has no such list, copy `librechat.yaml`, put the id in `models.default` of the custom
+  endpoint, set `fetch: false`, and set `LIBRECHAT_CONFIG_FILE` to the absolute path of the copy in
+  `stack.env`. This path is read from the code and was not run.
+- After a change of address or key, run `up.sh` again. After a change of model, run the converter again
+  for each team with `--apply`.
+
+**What is sent to the provider**: the messages of the chat and its history, files attached to a chat that
+the model reads, the instructions and skills of the team, the content of each file that an agent reads,
+the output of tools, scripts and code, an internal user id and the conversation id. A long chat sends its
+history again with each step.
+
+**Check before you use real data.** You are responsible for which data goes to your provider:
+
+- [ ] Training: may the provider use your input or output to train models, and can you turn that off?
+- [ ] Retention: how long does it keep requests and answers, and who can read them?
+- [ ] Region: where are they processed and stored?
+- [ ] Contract: do you need a data processing agreement, and is it signed?
+- [ ] Work for others: do your contracts allow you to send data of clients or partners there?
+- [ ] Intermediaries: if a gateway forwards requests, do the same answers hold for each service behind it?
+- [ ] Users: do they know what is sent and what they must not enter?
+
+Check again when you change the provider, the plan or the model.
 
 ### First setup
 
