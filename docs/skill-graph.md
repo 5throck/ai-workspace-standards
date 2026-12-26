@@ -625,6 +625,7 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `dec:DEC-20261226-03` | decision | `common/decision-record` | — | — |
 | `dec:DEC-20261226-04` | decision | `common/decision-record` | — | — |
 | `dec:DEC-20261226-05` | decision | `common/decision-record` | — | — |
+| `dec:DEC-20261226-06` | decision | `common/decision-record` | — | — |
 | `doc:AGENTS.md` | doc | `common/decision-record`, `common/evidence-ledger`, `common/handbook`, `common/handbook-sync-audit`, `common/i18n-audit`, `common/i18n-formatting`, `common/i18n-layout`, `common/i18n-locale-config`, `root/agent-lifecycle-manager`, `root/create-variant`, `root/delegate-to-hub`, `root/explain-me`, `root/meeting-facilitation`, `root/project-review`, `root/promote-variant`, `root/security-scan`, `root/simulate-pipeline`, `root/skill-graph-analytics`, `root/skill-lifecycle-manager`, `root/sync` | — | — |
 | `doc:CLAUDE.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:CODEX.md` | doc | `root/meeting-facilitation` | — | — |
@@ -1198,7 +1199,7 @@ Inferred from procedure steps that cite the skill and are owned via `step_by_age
 
 ## Skill Usage (E3)
 
-Joined from memory `## Skills Used` sections (names resolve via capability); reference date = newest memory log (2026-12-26), window 90 days. Skill nodes with usage: 7.
+Joined from memory `## Skills Used` sections (names resolve via capability); reference date = newest memory log (2026-12-27), window 90 days. Skill nodes with usage: 7.
 
 - **used-but-unlinked** (usage > 0, no `used_by`) (4): co-safety/sync, root/gateguard, root/sync, root/trail
 - **unused** (0 sessions in 90 days) (317): co-abap/abap-code-review, co-abap/abap-dev, co-abap/desktop-app-fallback, co-abap/dump-monitor, co-abap/fiori-rap-dev, co-abap/performance-tuning, co-abap/post-write-chain, co-abap/sap-co, co-abap/sap-fi, co-abap/sap-le, co-abap/sap-mm, co-abap/sap-pp, co-abap/sap-sd, co-abap/source-command-celebrate, co-architect/cad-server-manager, co-architect/cad-space-recognition, co-architect/cad-svg-preview, co-architect/generate-room-elevation, co-architect/zwcad-ai-drawing, co-consult/change-impact-assessment, co-consult/company-intelligence, co-consult/competitive-intelligence, co-consult/consulting-report-writing, co-consult/executive-presentation, co-consult/financial-modeling, co-consult/financial-statement-analysis, co-consult/gtm-strategy, co-consult/industry-research-pack, co-consult/insight-synthesis, co-consult/investment-feasibility-review, co-consult/mece-logic-auditor, co-consult/narrative-framework, co-consult/project-delivery, co-consult/sample-driven-report-writing, co-consult/site-selection, co-consult/solution-design, co-consult/stakeholder-alignment, co-consult/stakeholder-review-management, co-consult/technical-feasibility, co-deck/design … and 277 more

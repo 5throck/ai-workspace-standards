@@ -17,7 +17,7 @@ description: >-
   grant) or revoke, then re-run the wave. No --disposition passed; project
   copies preserved. (co-design recurrence of T-20261223-003 after the template
   moved.)
-status: done
+status: waiting
 attempts: 0
 created_at: '2026-12-25T03:27:54.394+09:00'
 history:
@@ -33,19 +33,14 @@ history:
   - at: '2026-12-26T22:14:52.354+09:00'
     from: review
     to: done
+  - at: '2026-12-27T00:36:34.359+09:00'
+    from: done
+    to: waiting
 result: >-
-  Resolved: stale keeps re-reviewed against template 0.36.0 — co-design accepts
-  keep-project with review hashes
-  tokens.json=cdbc6eae48d0e322862ac55b9e6c7896b09f5d63dc63c09356ff76f52e9932b9
-  and
-  playground/bun.lock=28ce65fce09776ea398c90929767fa07a11b23ee4f6fbd38444bab1da37c86c8;
-  co-safety accepts keep-project
-  docs/_shared/domain-onboarding-guide.md=44c7fdb22893da1d7de2e9265ccc59b1d7242daf395d0585eecaafc7d6d63856.
-  co-develop, co-learning and co-security dry-runs now exit 0.
+  Reopened 2026-12-27: closed early in PR #2765. Not met: co-design and
+  co-safety are still on template 0.35.1, and their upgrade dry runs without
+  grants exit 1 (PROJECT_KEEP_STALE). The exit 0 cited at closure needed
+  --keep-review grants that were never applied. co-develop, co-learning and
+  co-security pass.
 error: null
 fingerprint: sha256:dc6cd785f36fe8e48a7d65b6f4d033fd5e9b134bdbf0ea5d7bfc48b418d1f061
-evidence:
-  - >-
-    co-design dry-run with both keep-project grants -> exit 0; co-safety dry-run
-    with keep-project grant -> exit 0; co-develop/co-learning/co-security
-    upgrade-project --dry-run --prune-removed --yes -> exit 0

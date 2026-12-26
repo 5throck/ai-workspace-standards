@@ -14,7 +14,7 @@ description: >-
   (project-evolved since last delivery AND template changed). Project copy
   preserved. Resolve template-side or adjudicated-port, then re-run wave. No
   --disposition passed.
-status: done
+status: backlog
 attempts: 0
 created_at: '2026-12-26T03:23:26.985+09:00'
 history:
@@ -30,16 +30,13 @@ history:
   - at: '2026-12-26T22:14:52.371+09:00'
     from: review
     to: done
+  - at: '2026-12-27T00:36:34.449+09:00'
+    from: done
+    to: backlog
 result: >-
-  Resolved: project copy scripts/helpers/audit-hook-sweep.ts is the unmodified
-  1.0.0 baseline against template 1.1.0; disposition
-  adopt-template=scripts/helpers/audit-hook-sweep.ts supersedes it (no
-  project-specific hunk). Combined co-newbiz upgrade dry-run exits 0 with this
-  grant.
+  Reopened 2026-12-27: closed early in PR #2765. Not met: co-newbiz is still on
+  template 0.35.1; its dry run still reports the CONFLICT row for
+  scripts/helpers/audit-hook-sweep.ts. The adopt-template grant was only
+  dry-run.
 error: null
 fingerprint: sha256:6ca2f508d329dc26b464d449d6fb687c6c74ae41a159c8dfae6ebfc266028d21
-evidence:
-  - >-
-    diff project 1.0.0 vs template 1.1.0 adds only template-side checkHookLoads;
-    co-newbiz upgrade-project --dry-run --prune-removed --yes --disposition
-    adopt-template=scripts/helpers/audit-hook-sweep.ts -> exit 0

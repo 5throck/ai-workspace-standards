@@ -806,13 +806,21 @@ model then sends code to `run_code`, which always asks the user.
 ### LibreChat stack (`docker/librechat/`)
 
 ```bash
-LLM_BASE_URL=<openai-compatible url> LLM_API_KEY=<key> docker/librechat/up.sh   # first start
+LLM_BASE_URL=<openai-compatible url> LLM_API_KEY=<key> LIBRECHAT_AGENT_MODEL=<model id> docker/librechat/up.sh   # first start
+LIBRECHAT_AGENT_MODEL=<model id> docker/librechat/up.sh                         # change the model
 docker/librechat/up.sh down                                                     # stop (-v removes data)
 bun scripts/librechat-ops.ts create-admin <email> <name> <username>             # password is asked
 bun scripts/librechat-ops.ts roles        <admin email>                         # who may create agents
 bun scripts/librechat-ops.ts create-user  <email> <name> <username>
 bun scripts/librechat-ops.ts chat-rules   <admin email>                         # after the converter and the shares
+bun scripts/librechat-ops.ts check-model  [<model id>]                          # would LibreChat accept this model?
 ```
+
+LibreChat runs an agent only when its model id is in the model list of the connection. `up.sh`
+writes `<state>/librechat.generated.yaml` with your model id as the fallback list and ends with
+`check-model`, which asks your provider for its list and makes no model call. See
+[Choose the model provider](docs/operator-runbook.md#choose-the-model-provider-installer) for the
+limits.
 
 Keep this order: the first administrator, `roles`, the other people, the converter, the group shares,
 then `chat-rules`.

@@ -15,7 +15,7 @@ description: >-
   upgrades skipped. Adjudicate each by porting the project change template-side
   (adjudicated-port procedure) or granting adopt-template explicitly, then
   re-run the wave.
-status: done
+status: waiting
 attempts: 0
 created_at: '2026-12-25T03:27:56.118+09:00'
 history:
@@ -31,18 +31,12 @@ history:
   - at: '2026-12-26T22:14:52.316+09:00'
     from: review
     to: done
+  - at: '2026-12-27T00:36:34.389+09:00'
+    from: done
+    to: waiting
 result: >-
-  Resolved: co-work dry-run exits 0. co-architect adjudication: 15
-  .claude/agents mirrors (byte-equal to template) adopt-template;
-  docs/skill-graph.md adopt-template (generated artifact regenerated
-  post-upgrade); .claude/agents/pm.md keep-project (project mirror parity clean
-  with project expanded PM, review_hash
-  1932202a752a66f26c6cfc65858c468a9462dddabce8f58f286001b0183b9ea5). Dry-run
-  with those dispositions exits 0.
+  Reopened 2026-12-27: closed early in PR #2765. Not met: co-architect upgrade
+  dry run without grants exits 1 with CONFLICT rows; the exit 0 cited at closure
+  needed explicit dispositions that were never applied. co-work passes.
 error: null
 fingerprint: sha256:2d829e26fb22ee1b1042c3cbf793ac2151b07243522ab4141364a5dc3c617133
-evidence:
-  - >-
-    co-work upgrade-project --dry-run --prune-removed --yes -> exit 0;
-    co-architect dry-run with explicit dispositions -> exit 0, 0 conflicts;
-    sync-agent-mirrors --check 24 agents parity 0 differing

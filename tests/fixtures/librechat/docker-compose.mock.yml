@@ -11,6 +11,8 @@ services:
   mock:
     image: ${WORKSPACE_IMAGE:?}
     command: ["bun", "/mock/mock-plan.ts"]
+    environment:
+      MOCK_MODELS: ${MOCK_MODELS:-}
     volumes: ["${MOCK_PLAN_FILE:?}:/mock/mock-plan.ts:ro"]
     read_only: true
     cap_drop: [ALL]
