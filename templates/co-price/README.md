@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: 378a6831d8273653d60b3172285fac190ef5f9a3d455e95c3d8ee4f4cdeb39df
+content_hash: 132babace1398bbdd1080b8cf55df683617bb116b5e16a11dcf1907c0e11d48e
 ---
 
 # co-price
@@ -147,3 +147,19 @@ Our daily operations are driven by slash commands (registered as Skills by Claud
 ## Variant Type
 
 **Type**: consulting
+
+<!-- COMMON-DISCLAIMER:START sha256=e6f3ca246d9f -->
+### Responsibility and Disclaimer
+
+The workspace template used here is a tool. Its outputs support decisions. They are not professional advice.
+
+The individual or company that adopts the template is responsible for:
+
+- how the template and its outputs are used
+- how data is collected, stored, processed and shared
+- compliance with applicable laws and regulations
+- the permits and licenses that its activities need
+- every decision made with or without its outputs
+
+Warranty and liability terms are in the LICENSE file.
+<!-- COMMON-DISCLAIMER:END -->

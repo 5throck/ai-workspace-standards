@@ -1,7 +1,7 @@
 # Project Upgrade Guide
 
-**Version**: 1.1.0
-**Last Updated**: 2026-09-11
+**Version**: 1.2.0
+**Last Updated**: 2026-12-26
 **Scope**: Upgrading existing L2/L3 projects created from variant templates when templates are updated
 
 ---
@@ -230,6 +230,18 @@ These files are always preserved — local modifications are safe:
 > Note: `docs/context.md` is **not** preserve-classified — it is version-synced through
 > TEMPLATE TREE SYNC (see the variant context section in
 > [skills/upgrade-project/SKILL.md](../../skills/upgrade-project/SKILL.md)).
+
+#### Variant Delivery Classes (co-newbiz)
+
+A variant can limit what an upgrade delivers. `scripts/lib/variant-delivery.ts` is the SSOT for these classes. It currently declares classes for `co-newbiz` only, the variant that ships a runnable application.
+
+| Class | Upgrade behavior | co-newbiz paths (summary) |
+|-------|------------------|---------------------------|
+| `scaffold-only` | Never delivered. The project receives the path once, at creation | Application code (`app/`, `db/`, `mcp/`, `packages/`, `python/`, `docker/`, `tests/` and others), company content (`policies/`, `checklists/`, `templates/`, `legal-signoff/`), application documents (`docs/manuals/`, `docs/runbooks/` and others) |
+| `add-if-missing` | Seeds an absent file. Never overwrites one | `industry-profiles/` |
+| `upgrade-managed` | The categories above apply | `docs/governance/agents/`, `process/_template/`, and every path with no entry |
+
+Port an application fix by hand. An upgrade that changes `agents/` prints the refresh commands for the generated files. Run those commands after the upgrade.
 
 #### 📋 OVERWRITE Files (Governance)
 

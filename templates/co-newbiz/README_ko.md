@@ -1,7 +1,7 @@
 ---
 lang: ko
 lang_reason: source-material
-translated_from_hash: fd7e60195e71a7ac1d1a60073dd609f7f453cdbb004030f442dc14c7d1bdb8d9
+translated_from_hash: 81b463e3adaa42b8d5ccf446219601484b1df0b03f975291e7bbf89d94b8a5ee
 ---
 
 
@@ -149,3 +149,19 @@ Bun으로 실행합니다. 앱 스크립트는 `scripts/co-newbiz/`에 있고 [s
 ### 라이선스
 
 GNU Affero General Public License v3. [LICENSE](LICENSE)를 보세요. 함께 담긴 글꼴은 각 폴더의 SIL Open Font License를 따릅니다.
+
+<!-- COMMON-DISCLAIMER:START sha256=f8cbf02cb27e -->
+### 책임과 면책 안내
+
+여기에서 사용하는 워크스페이스 템플릿은 도구입니다. 결과물은 의사 결정을 돕는 자료이며, 전문 자문이 아닙니다.
+
+다음 사항의 책임은 템플릿을 도입한 개인이나 회사에 있습니다.
+
+- 템플릿과 결과물을 사용하는 방식
+- 데이터의 수집, 보관, 처리, 공유
+- 적용되는 법령과 규정의 준수
+- 활동에 필요한 인허가
+- 결과물을 참고했는지와 관계없이 내리는 모든 결정
+
+보증과 책임 조건은 LICENSE 파일에 있습니다.
+<!-- COMMON-DISCLAIMER:END -->

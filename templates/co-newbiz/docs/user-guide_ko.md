@@ -1,7 +1,7 @@
 ---
 lang: ko
 lang_reason: source-material
-translated_from_hash: f7dda26cafd69638a0171dc339ae35ab5481cf91447005cad86938aa08e93323
+translated_from_hash: 45ad0d17b87540b5aa75f6c5071da047f6233db45a92d92104296c187d06a904
 ---
 
 # co-newbiz 사용 안내
@@ -29,6 +29,8 @@ docker compose build
 docker compose up -d
 curl http://127.0.0.1:7749/api/health
 ```
+
+템플릿에는 데이터베이스가 들어 있지 않습니다. 첫 실행 때 이 프로젝트의 새 데이터베이스를 만들고 `db/migrations/`의 마이그레이션을 적용합니다. Docker에서는 프로젝트의 `co-newbiz-data` 볼륨에 둡니다. 소스에서 바로 띄운 개발 서버는 `db/data/co-newbiz.sqlite`에 둡니다.
 
 상태 점검은 서버가 떠 있다는 것만 보여 줍니다. 데이터베이스 마이그레이션이 적용됐다는 증거는 아닙니다. 로그에 `database bootstrap failed`가 있는지 확인하세요.
 

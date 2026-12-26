@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: e412c6343063d501b12cc35aaddb906b10154dc3e1522272f4bdd271f718860b
+content_hash: 8d9313a42aa6bbd4205c18485cf6ebacad7a73fe17373855e84f9bd9bfe0c5ee
 ---
 
 # co-news
@@ -130,6 +130,22 @@ This variant focuses on General work, research, documentation, and project coord
 
 Promoted from beta on 2026-11-30. See `variant.json` for lifecycle history.
 
+<!-- COMMON-DISCLAIMER:START sha256=e6f3ca246d9f -->
+### Responsibility and Disclaimer
+
+The workspace template used here is a tool. Its outputs support decisions. They are not professional advice.
+
+The individual or company that adopts the template is responsible for:
+
+- how the template and its outputs are used
+- how data is collected, stored, processed and shared
+- compliance with applicable laws and regulations
+- the permits and licenses that its activities need
+- every decision made with or without its outputs
+
+Warranty and liability terms are in the LICENSE file.
+<!-- COMMON-DISCLAIMER:END -->
+
 ---
 
-*Last Updated: 2026-12-09*
+*Last Updated: 2026-12-26*

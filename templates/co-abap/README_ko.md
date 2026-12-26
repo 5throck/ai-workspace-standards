@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-translated_from_hash: abedb37365765256b105c7269f4a3dd82f6134cdf8d2a53e71df55598f4f1150
+translated_from_hash: 7b15dcbea5cbc5c2c0c2b93bad3e43bb1e0c18d0aefc02144f1fc276a52ef0b8
 lang: ko
 lang_reason: source-material
 ---
@@ -161,6 +161,22 @@ _(변형별 문서 경로 — 이 표를 확장하세요.)_
 
 이 변형은 vsp MCP 서버를 사용한 AI 지원 SAP ABAP 개발에 중점을 둡니다. PM 주도의 멀티 에이전트 오케스트레이션, 6개 SAP 모듈 애널리스트(SD, MM, FI, CO, PP, LE), 기술 실행 에이전트, 자동화된 QA 체인을 포함합니다.
 
+<!-- COMMON-DISCLAIMER:START sha256=f8cbf02cb27e -->
+### 책임과 면책 안내
+
+여기에서 사용하는 워크스페이스 템플릿은 도구입니다. 결과물은 의사 결정을 돕는 자료이며, 전문 자문이 아닙니다.
+
+다음 사항의 책임은 템플릿을 도입한 개인이나 회사에 있습니다.
+
+- 템플릿과 결과물을 사용하는 방식
+- 데이터의 수집, 보관, 처리, 공유
+- 적용되는 법령과 규정의 준수
+- 활동에 필요한 인허가
+- 결과물을 참고했는지와 관계없이 내리는 모든 결정
+
+보증과 책임 조건은 LICENSE 파일에 있습니다.
+<!-- COMMON-DISCLAIMER:END -->
+
 ---
 
-*최근 갱신: 2026-11-29*
+*최근 갱신: 2026-12-26*

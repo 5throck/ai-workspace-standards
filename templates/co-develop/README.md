@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: 934d72f161f79d7f8f39a426e67ae2c1112fbd05d644121e0a8d2e2315f72bdd
+content_hash: f75a3bbd6393aecf1eed0a0d737831daa74328cdc3363fad98c2eef1fe8a6280
 ---
 
 # co-develop
@@ -127,6 +127,22 @@ Our daily operations are driven by slash commands (registered as Skills by Claud
 **Type**: development
 
 This variant focuses on software development workflows, feature implementation, and integration testing.
+
+<!-- COMMON-DISCLAIMER:START sha256=e6f3ca246d9f -->
+### Responsibility and Disclaimer
+
+The workspace template used here is a tool. Its outputs support decisions. They are not professional advice.
+
+The individual or company that adopts the template is responsible for:
+
+- how the template and its outputs are used
+- how data is collected, stored, processed and shared
+- compliance with applicable laws and regulations
+- the permits and licenses that its activities need
+- every decision made with or without its outputs
+
+Warranty and liability terms are in the LICENSE file.
+<!-- COMMON-DISCLAIMER:END -->
 
 ---
 

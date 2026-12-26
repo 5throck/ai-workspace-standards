@@ -7,6 +7,8 @@ All notable changes to the template variants are documented here.
 ## [Unreleased]
 ### Added
 - **[2026-12-24]**: feat(co-newbiz): new variant template for new business review, with a web service and Docker files (beta).
+- **[2026-12-26]**: docs(templates): every variant README, the common README and the README skeleton carry a responsibility and disclaimer notice; new projects receive it, existing projects do not change.
+- **[2026-12-26]**: docs(co-newbiz): the user guide states that the template ships no database and that a new project creates its own on first start.
 
 ### Fixed
 - **[2026-12-25]**: fix(co-consult): `financial-statement-analysis` 1.3.3 declares the `composes_with` relation to the common `research-analysis` skill, matching the copy projects keep, so an upgrade can update the skill again.

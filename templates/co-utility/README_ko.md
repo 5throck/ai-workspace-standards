@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-translated_from_hash: 56ebbff789207abce79df26e596d78e2b349b90c5b10851a663706dcaaf409b6
+translated_from_hash: 5e8890adaf64d58e693678413d9ae403a90aa99a48379414c6ccef926354642d
 lang: ko
 lang_reason: source-material
 ---
@@ -136,6 +136,22 @@ _(변형별 문서 경로 — 이 표를 확장하세요.)_
 
 승급 기준은 `scripts/helpers/variant-governance-rules.ts`를 참조하세요.
 
+<!-- COMMON-DISCLAIMER:START sha256=f8cbf02cb27e -->
+### 책임과 면책 안내
+
+여기에서 사용하는 워크스페이스 템플릿은 도구입니다. 결과물은 의사 결정을 돕는 자료이며, 전문 자문이 아닙니다.
+
+다음 사항의 책임은 템플릿을 도입한 개인이나 회사에 있습니다.
+
+- 템플릿과 결과물을 사용하는 방식
+- 데이터의 수집, 보관, 처리, 공유
+- 적용되는 법령과 규정의 준수
+- 활동에 필요한 인허가
+- 결과물을 참고했는지와 관계없이 내리는 모든 결정
+
+보증과 책임 조건은 LICENSE 파일에 있습니다.
+<!-- COMMON-DISCLAIMER:END -->
+
 ---
 
-*최근 갱신: 2026-11-29*
+*최근 갱신: 2026-12-26*
