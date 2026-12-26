@@ -1,4 +1,5 @@
-// @version 1.71.0
+// @version 1.71.1
+// v1.71.1 (2026-12-26): comment only — the README pair's one exception to PRESERVE (DISCLAIMER pass).
 // v1.71.0 (design 2026-12-23-co-newbiz-variant-template §9.2): templateSourceError — a variant.json that cannot say reliably whether the project is a template source is an error, never silently 'not a source'.
 // v1.70.0 (2026-12-23, design docs/designs/2026-12-23-co-newbiz-variant-template-design.md §4/§9): resolveClaim consults lib/variant-delivery.ts first (scaffold-only / add-if-missing classes per variant; empty table = no change); deliveryClassFor, isScaffoldOnly, isScaffoldOnlyDir and isTemplateSourceProject added; claimAllowsScriptDelivery also refuses ADD_IF_MISSING scripts.
 // v1.69.0 (2026-12-23, design docs/designs/2026-12-23-variant-upgrade-tool-defects-design.md): LOCAL_PATCH_MARKER_RE matches real markers only; claimAllowsScriptDelivery added.
@@ -800,6 +801,9 @@ const REGENERATED_FILES = new Set([
   ".tool-versions",
 ]);
 
+// README.md / README_ko.md stay project-owned. One exception (design
+// 2026-12-26-project-disclaimer-delivery): upgrade-project's DISCLAIMER pass writes
+// the marked COMMON-DISCLAIMER block into them; no pass delivers a whole README.
 const PRESERVE_FILES = new Set(["README.md", "README_ko.md", "CHANGELOG.md", "docs/README.md", "docs/README_ko.md"]);
 
 // v1.52.0 (2026-11-25, T-20261124-007 — design

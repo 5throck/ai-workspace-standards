@@ -1,5 +1,7 @@
 #!/usr/bin/env bun
-// @version 1.150.0
+// @version 1.151.0
+// v1.151.0 (2026-12-26, design docs/designs/2026-12-26-project-disclaimer-delivery-design.md):
+//          DISCLAIMER pass writes the marked common block into README.md / README_ko.md.
 // v1.150.0 (2026-12-25, design docs/designs/2026-12-25-upgrade-project-name-and-script-registry-design.md):
 //          a linked worktree takes the project name from the main checkout folder, and
 //          the existing main-registry row of a scripts/<variant>/ file follows its @version.
@@ -1764,6 +1766,8 @@ import {
   scaffoldChangelogEntry,
 } from "./helpers/upgrade-versions.ts";
 import { LOCAL_PATCH_RE, scanLocalPatches } from "./helpers/local-patch-scan.ts";
+import { deliverDisclaimer, type DisclaimerResult } from "./sync-disclaimer.ts";
+import { localDateISO } from "./lib/local-date.ts";
 import {
   declaredSkillNames,
   isAdoptionIdentityFlipped,
@@ -7089,12 +7093,21 @@ for (const cmdDir of COMMANDS_DIRS) {
 console.log("");
 
 // ── PRESERVE files ─────────────────────────────────────────────────────────────
-console.log("--- PRESERVE files (listed only, not modified) ---");
+// One exception (design docs/designs/2026-12-26-project-disclaimer-delivery-design.md):
+// the DISCLAIMER pass writes one marked block into the README pair. No pass ever
+// delivers a whole README.
+console.log("--- PRESERVE files (listed only; README.md/README_ko.md get the marked disclaimer block) ---");
 const PRESERVE_FILES = ["README.md", "README_ko.md"];
 for (const rel of PRESERVE_FILES) {
   if (existsSync(join(projectDir, rel))) {
     console.log(`  PRESERVE: ${rel}`);
-    recordDecision(rel, "PRESERVE", "PRESERVE", "SKIP", "preserve-listed — never modified by the upgrade");
+    recordDecision(
+      rel,
+      "PRESERVE",
+      "PRESERVE",
+      "SKIP",
+      "preserve-listed — project-owned; only the marked disclaimer block is written (DISCLAIMER pass)",
+    );
     preserveListed++;
   }
 }
@@ -9535,6 +9548,33 @@ for (const fileName of GOVERNANCE_FILES) {
   console.log(`  ${dryTag}COPIED: ${fileName}`);
   govFilesCopied++;
   syncChanged++;
+}
+console.log("");
+
+// ── DISCLAIMER: the one marked block an upgrade writes into the README pair ──
+// Source: templates/common README pair. Project text outside the block, the
+// Last Updated date and a previously valid hash field is never changed. An
+// edited block, a project's own notice or a broken marker pair is held.
+console.log("--- DISCLAIMER (marked block in README.md / README_ko.md) ---");
+const DISCLAIMER_REASON: Record<DisclaimerResult, string> = {
+  inserted: "common disclaimer block appended",
+  updated: "common disclaimer block updated to the template text",
+  current: "block already matches the template",
+  "held-edited": "block edited by the project — left alone",
+  "held-own-notice": "project has its own disclaimer heading — left alone",
+  "held-malformed": "missing, duplicated or misordered marker (or an unclosed code fence) — not written",
+  "held-pair": "not written because the paired README is held",
+};
+for (const row of deliverDisclaimer(projectDir, commonDir, { write: !dryRun, today: localDateISO() })) {
+  const verdict: DecisionVerdict = !row.changed ? "SKIP" : row.result === "inserted" ? "NEW" : "UPDATE";
+  const reason = `${row.result}: ${DISCLAIMER_REASON[row.result]}`;
+  const malformed = row.result === "held-malformed";
+  console.log(`  ${malformed ? "⚠️ " : ""}${dryTag}${verdict.padEnd(6)} ${row.file}  (${reason})`);
+  recordDecision(row.file, "MARKED_BLOCK", "DISCLAIMER", verdict, reason, undefined, malformed ? "WARN" : undefined);
+  if (row.changed) {
+    noteDelivered(row.file);
+    syncChanged++;
+  }
 }
 console.log("");
 

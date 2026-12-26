@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// @version 1.53.0
+// @version 1.54.0
+// v1.54.0 (2026-12-26, design 2026-12-26-project-disclaimer-delivery-design): the common disclaimer block is ensured in the README pair before §5a hashes.
 // v1.53.0 (2026-12-24, design 2026-12-23-co-newbiz-variant-template-design §8.4): runs the install and
 // generator steps a variant declares (VARIANT_SCAFFOLD_STEPS) before the first audit.
 // v1.52.0 (2026-12-23, design 2026-12-23-co-newbiz-variant-template-design): §2.6b keeps files a variant declares with a delivery class.
@@ -315,6 +316,7 @@ import { isDeniedSourcePath } from "./lib/source-files.ts";
 import { spawnSync } from "node:child_process";
 import { applyContextTemplate, DEFAULT_PM_ROLE_DESCRIPTIONS } from "./helpers/template-utils.ts";
 import { computeContentHash } from "./verify-readme-sync.ts";
+import { deliverDisclaimer } from "./sync-disclaimer.ts";
 import { localDateISO } from "./lib/local-date.ts";
 import { rollbackPartialProject } from "./helpers/rollback-partial-project.ts";
 import { blankL0Refs } from "./helpers/l0-ref-policy.ts";
@@ -1860,6 +1862,16 @@ if (existsSync(gitattributes)) {
   }
 } else {
   writeFileSync(gitattributes, "docs/context.md merge=ours\n");
+}
+
+// The variant README already carries the common disclaimer block, so this is
+// normally a no-op; it covers a variant whose copy is missing. It runs before
+// §5a so the hashes below include the block.
+for (const row of deliverDisclaimer(projectDir, join(workspaceRoot, "templates", "common"), {
+  write: true,
+  today: localDateISO(),
+})) {
+  if (row.result !== "current") console.log(`  ℹ️  disclaimer: ${row.file} ${row.result}`);
 }
 
 // ── 5a. Refresh README hashes (v1.24.0, T-20260921-002; v1.33.0 T-20260929-002) ──

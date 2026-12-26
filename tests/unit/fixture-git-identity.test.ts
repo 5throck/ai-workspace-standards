@@ -58,6 +58,7 @@
  *          the fail-closed direction (a differently-styled leak still refuses), and the
  *          both-sides seam wiring of both probes.
  *
+ * @version 1.14.0 (2026-12-26: registry gains upgrade-project-disclaimer.test.ts)
  * @version 1.13.0 (2026-12-25: registry gains upgrade-project-registry-rows.test.ts and upgrade-project-wrong-title.test.ts — split from the name-and-registry suite for the windows per-file CI budget)
  * @version 1.12.0 (2026-12-25: registry gains upgrade-project-name-and-registry.test.ts — project name in a linked worktree and main-registry rows)
  * @version 1.11.0 (2026-12-23: registry gains variant-export.test.ts — manifest export and source delivery baseline)
@@ -136,6 +137,7 @@ const FIXTURE_GIT_ADOPTED_SUITES: string[] = [
   "upgrade-project-adoption-gate.test.ts",
   "upgrade-project-disposition-grants.test.ts",
   "upgrade-project-keep-disposition.test.ts",
+  "upgrade-project-disclaimer.test.ts",
   "upgrade-project-name-and-registry.test.ts",
   "upgrade-project-placeholder-render.test.ts",
   "upgrade-project-registry-rows.test.ts",

@@ -4,9 +4,9 @@
 
 - **Script**: upgrade-project
 - **Status**: active
-- **Version**: 1.150.0
+- **Version**: 1.151.0
 - **Owner**: automation-engineer
-- **Last Updated**: 2026-12-25 (v1.150.0)
+- **Last Updated**: 2026-12-26 (v1.151.0)
 
 ## Description
 
@@ -65,6 +65,7 @@ with v1/v2 compatibility), preflight, and post-upgrade regenerations. SSOT:
 
 | Date | From | To | Change | Actor |
 |------|------|----|--------|-------|
+| 2026-12-26 | production | production | v1.151.0: DISCLAIMER pass writes the marked common block into the README pair (design docs/designs/2026-12-26-project-disclaimer-delivery-design.md). | automation-engineer |
 | 2026-12-23 | production | production | v1.142.0 → v1.143.0 (design docs/designs/2026-12-23-variant-upgrade-tool-defects-design.md): clean tree required; rollback restores delivered paths; prune needs a baseline | automation-engineer |
 | 2026-12-09 | production | production | v1.139.0 → v1.140.0 (ADR-0115 invariant 1 / F5, design docs/designs/2026-12-09-adr-0115-0116-enforcement-design.md §2): BASE_SECTION_SEEDED honesty comparison extracted to helpers/seed-claim-honesty.ts v1.0.0 verifySeedClaims() — behavior unchanged, claimed-but-absent FAIL path unit-tested. | automation-engineer |
 | 2026-12-07 | production | production | v1.136.0 → v1.137.0 (T-20261207-023, spec docs/designs/2026-12-07-country-scoped-skill-record-gating-design.md): country-scoped skill lifecycle records gated with their skill — WORKSPACE claim withholds the record before the tombstone guard, INFO SKIP + loud line, manifest KEEP preserved; registry read hoisted. | automation-engineer |
