@@ -1,7 +1,11 @@
 #!/usr/bin/env bun
 /**
  * pre-push.ts — TS-based pre-push hook.
- * @version 1.10.0
+ * @version 1.11.0
+ * v1.11.0 (2026-12-26, T-20261225-003): the changed-path test spawn passes
+ *          `--isolate` so each changed test file runs in its own process — leaked
+ *          env/module state between files failed pushes that touch many files;
+ *          CI and the unit runner already isolate.
  * v1.10.0 (2026-12-07, T-20261207-014 — spec
  *          docs/designs/2026-12-07-ticket-id-reservation-design.md): ticket id
  *          reservations are pushed as `refs/ticket-reservations/<ID>`. Each push carries a
@@ -515,7 +519,9 @@ async function main() {
       // incident (10 rogue `Test <test@example.com>` commits, ~393 files, three
       // L1 core scripts deleted). Never spawn a test runner here without it. The
       // payload must be a FULL env: Bun Shell's `.env()` replaces the child env.
-      await $`bun test ${changedTestFiles}`.env(gitCleanEnvForShell());
+      // `--isolate`: without it every changed test file shares one process and leaked
+      // env/module state fails pushes that touch many files. CI and the unit runner isolate.
+      await $`bun test --isolate ${changedTestFiles}`.env(gitCleanEnvForShell());
     } catch {
       console.error("\n\x1b[31m❌ Changed-path tests failed — push blocked. Fix test failures before pushing.\x1b[0m");
       process.exit(1);

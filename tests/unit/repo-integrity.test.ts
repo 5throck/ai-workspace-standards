@@ -587,7 +587,7 @@ describe("pre-push repository-config guard placement (design §11 structural pin
 
   test("the hook snapshots the config around its changed-path test run", async () => {
     const src = await hook;
-    const spawnIdx = src.indexOf("await $`bun test ${changedTestFiles}`");
+    const spawnIdx = src.indexOf("await $`bun test --isolate ${changedTestFiles}`");
     const beforeIdx = src.indexOf('snapshotRepoConfigOrAbort(\n      "before"');
     const afterIdx = src.indexOf('snapshotRepoConfigOrAbort(\n      "after"');
     expect(spawnIdx).toBeGreaterThan(-1);

@@ -11,7 +11,7 @@ description: >-
   reports 114 script-manifest-reverse WARNs for undeclared top-level
   scripts/co-newbiz/* (affects Check V tracking and scaffold registration).
   Declare all top-level namespace scripts in the manifest.
-status: review
+status: done
 attempts: 0
 created_at: '2026-12-26T03:17:23.278+09:00'
 history:
@@ -27,6 +27,16 @@ history:
   - at: '2026-12-26T07:58:01.684+09:00'
     from: running
     to: review
-result: null
+  - at: '2026-12-26T22:14:32.516+09:00'
+    from: review
+    to: done
+result: >-
+  Done: templates/co-newbiz/variant.json script_manifest.local declares all 115
+  top-level scripts/co-newbiz/* entries (ea506ec8a); validate-templates no
+  longer reports script-manifest-reverse warnings for co-newbiz.
 error: null
 fingerprint: sha256:07526de9bb777e2df782895eea669a434eccec34d2fb870e72c1ea867823d9b7
+evidence:
+  - >-
+    validate-templates --variant co-newbiz --json -> 0 errors;
+    script_manifest.local entries = 115
