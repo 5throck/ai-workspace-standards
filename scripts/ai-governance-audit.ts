@@ -342,7 +342,8 @@ export function runAudit(opts: { root: string; scopes: AuditScope[]; mode: Audit
   const delegated: DelegatedSubject[] = [];
   const scopes = opts.scopes;
   if (scopes.includes("workspace")) findings.push(...auditWorkspace(root, opts.mode, schema, opts.asOf, seen));
-  if (scopes.includes("templates")) findings.push(...auditTemplates(root, opts.mode, schema, opts.asOf, seen, delegated));
+  if (scopes.includes("templates"))
+    findings.push(...auditTemplates(root, opts.mode, schema, opts.asOf, seen, delegated));
   if (scopes.includes("fleet")) findings.push(...auditFleet(root, opts.mode, schema, opts.asOf, seen));
 
   const subjects = new Map<string, AuditFinding[]>();
