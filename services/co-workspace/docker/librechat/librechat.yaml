@@ -38,6 +38,18 @@ interface:
           rgb-surface-submit: '31 111 235'
           rgb-surface-submit-hover: '9 105 218'
 
+# Who may chat with which agent. The file starts closed: a chat request must name an entry, and
+# this one names no real agent. `librechat-ops.ts chat-rules` enters the PM agent of each team for
+# the tenant and lifts the rule for administrators. Set no addedEndpoints.
+modelSpecs:
+  enforce: true
+  prioritize: true
+  list:
+    - name: not-ready
+      label: Not ready
+      showInMenu: false
+      preset: { endpoint: agents, agent_id: agent_not_ready }
+
 mcpSettings:
   allowedDomains: ['http://workspace:9040']
   allowedAddresses: ['workspace:9040']

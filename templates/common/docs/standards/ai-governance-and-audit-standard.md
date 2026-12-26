@@ -1,7 +1,7 @@
 # AI Governance, Legal Compliance & IT Audit Assurance Standard
 
 **Status:** Adopted
-**Version:** 1.2.0 (2026-12-26: delegation of legal rows and the meaning of the promotion check, design `docs/designs/2026-12-26-ai-governance-legal-delegation-design.md`, DEC-20261226-02, ADR-0099 Amendment 3; 1.1.0 2026-12-19: Phase 2 enforce per DEC-20261219-01; design `docs/designs/2026-12-19-ai-governance-and-audit-design.md`; ADR-0099 Amendment 2)
+**Version:** 1.2.0 (2026-12-26: delegation of legal rows and the meaning of the promotion check, design `docs/designs/2026-12-26-ai-governance-legal-delegation-design.md`, DEC-20261226-04, ADR-0099 Amendment 3; 1.1.0 2026-12-19: Phase 2 enforce per DEC-20261219-01; design `docs/designs/2026-12-19-ai-governance-and-audit-design.md`; ADR-0099 Amendment 2)
 **Scope:** Every layer of this workspace: L0 workspace root, L1 `templates/common`, L2 variant templates (`templates/co-*`), and L3 projects (`Projects/co-*` and scaffolded/adopted projects).
 **Normative artifact:** `docs/standards/ai-governance/assessment.schema.json` (L0) and its byte-identical L1 copy `templates/common/docs/ai-governance/assessment.schema.json` are the machine SSOT for required IDs, enums, risk triggers, and required fields.
 

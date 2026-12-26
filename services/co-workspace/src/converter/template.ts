@@ -37,6 +37,11 @@ export const MAX_DESCRIPTION = 1024;
 export const WARN_DESCRIPTION = 250;
 const MAX_SKILL_BODY = 100_000;
 const MAX_SKILL_FILE_BYTES = 10 * 1024 * 1024;
+/** `endpoints.agents.maxSubagents` of docker/librechat/librechat.yaml. */
+export const MAX_SUBAGENTS = 30;
+/** The one agent of a team that no template names: the lead gives it a role at run time. */
+const WORKER = "worker";
+const WORKER_DESCRIPTION = "General worker for a task that no specialist fits. Give it the role, the goal, the limits and the expected output.";
 
 /** Level-2 sections that only make sense inside the repository. Reviewed list. */
 export const REMOVED_SECTIONS = [
@@ -176,6 +181,21 @@ export async function readTeam(templatesDir: string, variant: string): Promise<T
         lead,
       };
     });
+
+  if (agents.some((a) => a.name === WORKER)) {
+    throw new Error(`${variant}: a template agent is named "${WORKER}", which the converter needs for the general worker; rename that agent`);
+  }
+  agents.push({
+    source: `${variant}/${WORKER}`,
+    name: WORKER,
+    description: WORKER_DESCRIPTION,
+    instructions: [preamble("specialist.md"), preamble("worker.md")].join("\n\n"),
+    skills: [],
+    lead: false,
+  });
+  if (agents.length - 1 > MAX_SUBAGENTS) {
+    throw new Error(`${variant}: ${agents.length - 1} subagents with the general worker, above maxSubagents (${MAX_SUBAGENTS}); raise it in librechat.yaml and in this converter`);
+  }
 
   const lead = agents.find((a) => a.lead)!;
   const roster = agents.filter((a) => !a.lead).map((a) => `- \`${a.name}\`: ${a.description}`);

@@ -139,7 +139,7 @@ that refuses, or (since ADR-0092) a shipped web app with no runbook, backup poli
 
 ## Amendment 3 (2026-12-26) — delegation of legal rows, and what the promotion check verifies
 
-**Deciders**: user rulings 2026-12-26 (DEC-20261226-02); design
+**Deciders**: user rulings 2026-12-26 (DEC-20261226-04); design
 `docs/designs/2026-12-26-ai-governance-legal-delegation-design.md`.
 
 ### Decision

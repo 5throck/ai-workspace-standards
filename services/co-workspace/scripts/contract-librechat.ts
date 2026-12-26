@@ -15,6 +15,9 @@
  * Every client names itself honestly. Agents and skills go through the management API; what exists
  * only in the web application (sharing, approval cards, stop, reconnect) is driven in an
  * installed Chrome with its own User-Agent. Without a browser those checks read NOT RUN.
+ * Ordinary users open the team by its entry (`?spec=<team>`); `chat-rules` sends requests from
+ * their signed-in page. A refusal can be HTTP 200 with an `event: error` body, so it counts only
+ * when the body says so and the mock model got no call.
  * Passwords are generated for this run and are written nowhere.
  *
  * With CONTRACT_ARTIFACTS=<folder>, a failed check leaves a screenshot of each open page there.
@@ -27,7 +30,7 @@ import { join, resolve } from "node:path";
 import { clientCredentials, CONVERTER_USER_AGENT, LibreChatClient, LibreChatError } from "../src/converter/librechat";
 import { Browser, findBrowser, type Page } from "./contract-browser";
 import { main as convert } from "./convert-team";
-import { mongoScript, roleDifferences, ROLE_PERMISSIONS, SERVICE_ACCOUNT } from "./librechat-ops";
+import { mongoScript, roleDifferences, rolePermissions, SERVICE_ACCOUNT } from "./librechat-ops";
 
 const SERVICE = resolve(import.meta.dir, "..");
 const REPO = resolve(SERVICE, "../..");
@@ -37,11 +40,11 @@ const PROJECT = "co-workspace-contract";
 
 export const CHECKS = [
   "config", "converter", "real-team", "vendor", "share-user", "share-group", "identity", "approval",
-  "always-allow", "isolation", "fork", "written-script", "stop", "stop-subagent", "files", "disconnect", "restart", "agent-roles", "upgrade",
+  "always-allow", "isolation", "fork", "written-script", "stop", "stop-subagent", "files", "disconnect", "restart", "agent-roles", "chat-rules", "upgrade",
 ] as const;
 type Name = (typeof CHECKS)[number];
 /** Checks that need the web application. */
-const BROWSER_CHECKS: Name[] = ["share-user", "share-group", "identity", "approval", "always-allow", "isolation", "fork", "written-script", "stop", "stop-subagent", "files", "disconnect", "restart", "agent-roles"];
+const BROWSER_CHECKS: Name[] = ["share-user", "share-group", "identity", "approval", "always-allow", "isolation", "fork", "written-script", "stop", "stop-subagent", "files", "disconnect", "restart", "agent-roles", "chat-rules"];
 
 class NotRun extends Error {}
 
@@ -118,6 +121,9 @@ async function main(argv: string[]): Promise<number> {
     ...(process.env as Record<string, string>),
     CO_WORKSPACE_NEXT_STATE: state,
     CO_WORKSPACE_NEXT_PROJECT: PROJECT,
+    // up.sh sets this; the compose calls of this script must too, or a later `up` recreates the
+    // workspace services under the instance name of the default stack.
+    CO_WORKSPACE_NEXT_INSTANCE: PROJECT,
     CO_WORKSPACE_NEXT_OVERRIDE: join(FIXTURES, "docker-compose.mock.yml"),
     MOCK_PLAN_FILE: join(FIXTURES, "mock-plan.ts"),
     LIBRECHAT_CONFIG_FILE: join(state, "librechat.yaml"),
@@ -198,7 +204,7 @@ async function main(argv: string[]): Promise<number> {
   const client = () =>
     new LibreChatClient(base, clientCredentials({ tokenUrl: convertEnv().LIBRECHAT_TOKEN_URL, clientId: "co-workspace-converter", clientSecret: convertEnv().LIBRECHAT_CLIENT_SECRET }));
   const sync = () => JSON.parse(readFileSync(join(data, "teams/co-consult/sync-state.json"), "utf8"));
-  const agentId = (file: string): string => sync().objects[`co-consult/agents/${file}.md`].id;
+  const agentId = (file: string): string => sync().objects[file === "worker" ? "co-consult/worker" : `co-consult/agents/${file}.md`].id;
 
   const password = Buffer.from(crypto.getRandomValues(new Uint8Array(18))).toString("base64url");
   const users = ["admin", "member", "second", "outsider", "grouped"];
@@ -209,6 +215,7 @@ async function main(argv: string[]): Promise<number> {
   const tenantRole = async (name: string) =>
     JSON.parse(await mongo(`print(JSON.stringify(db.roles.findOne({ name: "${name}", tenantId: "${SERVICE_ACCOUNT.tenantId}" })?.permissions ?? null))`));
   const setRoles = () => ops(["roles", email("admin")], `${password}\n`);
+  const setChatRules = () => ops(["chat-rules", email("admin")], `${password}\n`);
 
   let browser: Browser | undefined;
   const pages = new Map<string, Page>();
@@ -226,11 +233,13 @@ async function main(argv: string[]): Promise<number> {
   };
 
   // ── web application steps ──────────────────────────────────────────────────────────────
-  const openChat = async (who: string, agent = "pm"): Promise<Page> => {
+  const openChat = async (who: string, agent: "pm" = "pm"): Promise<Page> => {
     const p = await page(who);
     await p.send("Page.bringToFront");
-    await p.goto(`${base}/c/new?agent_id=${agentId(agent)}`);
-    await p.waitFor(`document.body.innerText.includes("co-consult-${agent}") && !!document.querySelector("#prompt-textarea")`, 30_000, `the agent for ${who}`);
+    // Only administrators may name an agent in the address; everyone else gets the team's entry.
+    await p.goto(who === "admin" ? `${base}/c/new?agent_id=${agentId(agent)}` : `${base}/c/new?spec=co-consult`);
+    const name = who === "admin" ? `co-consult-${agent}` : "co-consult";
+    await p.waitFor(`document.body.innerText.includes("${name}") && !!document.querySelector("#prompt-textarea")`, 30_000, `the agent for ${who}`);
     await Bun.sleep(500);
     return p;
   };
@@ -320,7 +329,7 @@ async function main(argv: string[]): Promise<number> {
     await p.goto(`${base}/skills/${sync().objects["co-consult/skills/brief"].id}`);
     await p.click("^Share$");
     await shareDialog(p, emails);
-    for (const agent of ["analyst", "pm"]) {
+    for (const agent of ["analyst", "worker", "pm"]) {
       await p.goto(`${base}/c/new?agent_id=${agentId(agent)}`);
       await p.waitFor(`document.body.innerText.includes("co-consult-${agent}")`, 30_000);
       await Bun.sleep(1000);
@@ -331,6 +340,65 @@ async function main(argv: string[]): Promise<number> {
       await shareDialog(p, emails);
     }
   };
+
+  // ── requests of a signed-in person ──────────────────────────────────────────────────────
+  /** The calls of the web application, made by the signed-in page itself. */
+  const asPerson = (p: Page, calls: Array<[method: string, path: string, body?: unknown]>): Promise<Array<{ status: number; body: any; text: string }>> =>
+    p.eval(`(async () => {
+      const { token } = await (await fetch("/api/auth/refresh", { method: "POST" })).json();
+      const out = [];
+      for (const [method, path, body] of ${JSON.stringify(calls)}) {
+        const r = await fetch(path, { method, headers: { authorization: "Bearer " + token, "content-type": "application/json" }, body: body && JSON.stringify(body) });
+        const text = await r.text();
+        let parsed = null;
+        try { parsed = JSON.parse(text); } catch {}
+        out.push({ status: r.status, body: parsed, text: text.slice(0, 300) });
+      }
+      return out;
+    })()`);
+  let probes = 0;
+  /** One chat request as the web application sends it. `marker` starts its text, so that the
+   * log of the mock model shows whether a model was called for it. */
+  const ask = async (p: Page, request: Record<string, any>, script = "hello") => {
+    const marker = `probe-${++probes}`;
+    const text = script === "hello" ? `${marker} hello` : script.replaceAll("MARKER", marker);
+    const endpoint = request.endpoint ?? "agents";
+    const [r] = await asPerson(p, [["POST", `/api/agents/chat/${endpoint}`, {
+      text, messageId: crypto.randomUUID(), parentMessageId: "00000000-0000-0000-0000-000000000000",
+      conversationId: null, isContinued: false, endpoint, ...request,
+    }]]);
+    return { ...r, marker, accepted: r.status === 200 && !!r.body?.streamId, conversation: r.body?.conversationId as string };
+  };
+  /** A chat with a model and no agent, as the web application sends it. */
+  const MODEL_ONLY = { endpoint: "co-workspace", endpointType: "custom", model: "mock-model" };
+  /** The errors with which the chat route refuses a request for its entry. Another error, for
+   * example of a malformed request, does not count as a refusal. */
+  const NO_ENTRY = /"(No model spec selected|Invalid model spec|Model spec mismatch)"/;
+  /** Restarts `api`, as an operator does after a change of librechat.yaml. */
+  const restartApi = async () => {
+    await compose(["restart", "api"]);
+    await compose(["up", "-d", "--wait"]);
+    // LibreChat may answer 503 SERVER_NOT_READY for a short time after /health is OK.
+    await until("the server", async () => (await fetch(`${base}/api/config`, { headers: { "user-agent": UA } })).ok, 60_000);
+    await Bun.sleep(3000);
+  };
+  const calledFor = async (marker: string) => (await mockLog()).filter((e: any) => String(e.user).includes(marker));
+  const refused = async (p: Page, what: string, request: Record<string, any>, status = 200) => {
+    const r = await ask(p, request);
+    ensure(!r.accepted && r.status === status, `${what}: expected a refusal with ${status}, got ${r.status} ${r.text}`);
+    ensure(status !== 200 || (r.text.startsWith("event: error") && NO_ENTRY.test(r.text)), `${what}: HTTP 200 without the error event of a refused entry: ${r.text}`);
+    await Bun.sleep(1500);
+    ensure(!(await calledFor(r.marker)).length, `${what}: the model was called`);
+  };
+  /** An accepted request; returns the model call of the agent that answered. */
+  const answered = async (p: Page, what: string, request: Record<string, any>) => {
+    const r = await ask(p, request);
+    ensure(r.accepted, `${what}: ${r.status} ${r.text}`);
+    return until(`the model call of ${what}`, async () => (await calledFor(r.marker))[0], 60_000);
+  };
+  const isLead = (e: Entry) => e.tools.includes("subagent");
+  /** What C1 found, before the chat rules were written. */
+  let closedAtFirst = "";
 
   /** A conversation on the previous release. It has no team: that release has no skill API for
    * the converter. */
@@ -414,6 +482,22 @@ async function main(argv: string[]): Promise<number> {
     async "share-user"() {
       // The people of the other browser checks get their access here.
       await shareTeam([email("member"), email("second")]);
+      // C1: until `chat-rules` has run, librechat.yaml refuses every chat of an ordinary user.
+      const early = await page("member");
+      await early.goto(`${base}/c/new`);
+      for (const [what, request] of [
+        ["the lead before chat-rules", { agent_id: agentId("pm") }],
+        ["the team entry before chat-rules", { agent_id: agentId("pm"), spec: "co-consult" }],
+        ["the placeholder entry", { agent_id: agentId("pm"), spec: "not-ready" }],
+      ] as const) {
+        const r = await ask(early, request);
+        ensure(!r.accepted, `${what} was accepted: ${r.text}`);
+        ensure(r.status !== 200 || NO_ENTRY.test(r.text), `${what}: another error: ${r.text}`);
+        await Bun.sleep(1000);
+        ensure(!(await calledFor(r.marker)).length, `${what}: the model was called`);
+        closedAtFirst += `${closedAtFirst ? ", " : ""}${r.status}${r.text.match(NO_ENTRY)?.[0] ? ` ${r.text.match(NO_ENTRY)![0]}` : ""}`;
+      }
+      await setChatRules();
       const p = await openChat("member");
       const conversation = await send(p, `SUB ${agentId("analyst")} ${toolCall("write_file", { path: "output/shared-check.txt", content: "x" })}`);
       ensure((await answer(conversation)).includes("wrote 1 bytes"), "the specialist did not run for the member");
@@ -658,23 +742,12 @@ async function main(argv: string[]): Promise<number> {
 
     async "agent-roles"() {
       const lead = agentId("pm");
-      /** The calls of the web application, made by the signed-in page itself. */
-      const asPerson = (p: Page, calls: Array<[method: string, path: string, body?: unknown]>): Promise<Array<{ status: number; body: any }>> =>
-        p.eval(`(async () => {
-          const { token } = await (await fetch("/api/auth/refresh", { method: "POST" })).json();
-          const out = [];
-          for (const [method, path, body] of ${JSON.stringify(calls)}) {
-            const r = await fetch(path, { method, headers: { authorization: "Bearer " + token, "content-type": "application/json" }, body: body && JSON.stringify(body) });
-            out.push({ status: r.status, body: await r.json().catch(() => null) });
-          }
-          return out;
-        })()`);
       const BUILDER = `[...document.querySelectorAll('button, [role="button"], a')].some((e) => /^Agent Builder$/i.test((e.getAttribute("aria-label") || e.innerText || "").trim()))`;
       const agentDoc = (id: string) => mongo(`print(db.agents.findOne({ id: "${id}" })._id.toString())`);
       const own = { name: "contract-own", provider: "co-workspace", model: "mock-model" };
 
       const verify = async () => {
-        for (const [name, permissions] of Object.entries(ROLE_PERMISSIONS)) {
+        for (const [name, permissions] of Object.entries(rolePermissions(config))) {
           const wrong = roleDifferences(name, permissions, await tenantRole(name));
           ensure(!wrong.length, wrong.join("; "));
         }
@@ -737,6 +810,207 @@ async function main(argv: string[]): Promise<number> {
       return "an ordinary user is refused create, copy, change, delete and share, sees no builder and uses the shared team; an administrator creates and shares; the converter creates, changes and deletes; the same after a restart";
     },
 
+    async "chat-rules"() {
+      const id = { pm: agentId("pm"), analyst: agentId("analyst"), worker: agentId("worker") };
+      const spec = "co-consult";
+      const write = (path: string) => toolCall("write_file", { path, content: "x" });
+      const results: string[] = [];
+      /** Keeps a result and prints it at once, so that a later failure shows how far the run came. */
+      const note = (line: string) => {
+        results.push(line);
+        console.log(`        chat-rules: ${line}`);
+      };
+      /** The answer of the lead to one delegation script, in a chat of its own. */
+      const delegate = async (p: Page, script: string, request: Record<string, any> = { spec }) => {
+        const r = await ask(p, { agent_id: id.pm, ...request }, script);
+        ensure(r.accepted, `the lead: ${r.status} ${r.text}`);
+        return { ...r, answer: await answer(r.conversation) };
+      };
+
+      /** C2 to C8, C11 and C13; C19 runs them again after a restart. */
+      const rules = async (round: string) => {
+        const member = await openChat("member");
+        // C2: a model without an agent.
+        await refused(member, "C2 model", MODEL_ONLY);
+        await refused(member, "C2 model with the team entry", { ...MODEL_ONLY, spec });
+        // C3: a specialist or the worker by id, without an entry and with an unknown one.
+        for (const agent_id of [id.analyst, id.worker]) {
+          await refused(member, "C3 without an entry", { agent_id });
+          await refused(member, "C3 unknown entry", { agent_id, spec: "co-nothing" });
+          await refused(member, "C3 placeholder entry", { agent_id, spec: "not-ready" });
+        }
+        // C4: the team entry wins over the id that is sent with it.
+        for (const agent_id of [id.analyst, id.worker]) ensure(isLead(await answered(member, "C4", { agent_id, spec })), "C4: a specialist answered through the team entry");
+        // C5: a second model or agent in the same chat.
+        await refused(member, "C5 second model", { agent_id: id.pm, spec, addedConvo: MODEL_ONLY }, 403);
+        await refused(member, "C5 second agent", { agent_id: id.pm, spec, addedConvo: { endpoint: "agents", agent_id: id.analyst } }, 403);
+        // C6: the remote agent API. A key is made while the permission is lent for this case only,
+        // so that the refusal is that of the permission and not of a missing key.
+        const [noKey] = await asPerson(member, [["POST", "/api/api-keys", { name: `contract-${round}` }]]);
+        ensure(noKey.status === 403, `C6 key: ${noKey.status}`);
+        const admin = await openChat("admin");
+        const [lent] = await asPerson(admin, [["PATCH", "/api/admin/roles/USER/permissions", { permissions: { REMOTE_AGENTS: { USE: true, CREATE: true } } }]]);
+        ensure(lent.status === 200, `C6 setup: ${lent.status}`);
+        const [made] = await asPerson(member, [["POST", "/api/api-keys", { name: `contract-${round}` }]]);
+        await setRoles();
+        ensure(made.status === 201 && made.body.key, `C6 setup key: ${made.status} ${made.text}`);
+        const remote = await fetch(`${base}/api/agents/v1/chat/completions`, {
+          method: "POST",
+          headers: { "user-agent": UA, "content-type": "application/json", authorization: `Bearer ${made.body.key}` },
+          body: JSON.stringify({ model: id.analyst, messages: [{ role: "user", content: `probe-remote-${round} hello` }] }),
+        });
+        ensure(remote.status === 403, `C6 remote API: ${remote.status} ${(await remote.text()).slice(0, 200)}`);
+        ensure(!(await calledFor(`probe-remote-${round}`)).length, "C6: the model was called");
+        // C7: a member of the group; the lead delegates to a specialist and to the worker.
+        const grouped = await openChat("grouped");
+        for (const agent of [id.analyst, id.worker]) {
+          const got = await delegate(grouped, `SUB ${agent} ${write(`output/c7-MARKER.txt`)}`);
+          ensure(got.answer.includes("wrote 1 bytes"), `C7: ${got.answer.slice(0, 200)}`);
+        }
+        // C8: a person outside the group.
+        const outsider = await page("outsider");
+        await refused(outsider, "C8", { agent_id: id.pm, spec }, 403);
+        // C11: an administrator, a model without an agent and a specialist.
+        const model = await answered(admin, "C11 model", MODEL_ONLY);
+        ensure(!model.tools.length, `C11 model: it came with tools ${model.tools.join(",")}`);
+        const direct = await answered(admin, "C11 specialist", { agent_id: id.analyst });
+        ensure(!isLead(direct) && direct.tools.some((t: string) => t.startsWith("write_file")), "C11: the specialist did not answer");
+        // C13: the role records of the tenant.
+        for (const [name, permissions] of Object.entries(rolePermissions(config))) {
+          const wrong = roleDifferences(name, permissions, await tenantRole(name));
+          ensure(!wrong.length, `C13: ${wrong.join("; ")}`);
+        }
+      };
+
+      ensure(closedAtFirst, "C1 did not run");
+      note(`C1 refused (${closedAtFirst})`);
+      await rules("first");
+      note("C2-C8, C11, C13 pass");
+
+      // C9: a scheduled turn and an import that name a specialist. LibreChat has scheduled chats
+      // off unless librechat.yaml turns them on, which ours does not. They are turned on for this
+      // case only, so that the rule is also seen where a schedule can fire.
+      const schedule = async (p: Page, agent_id: string, marker: string) => {
+        const [made] = await asPerson(p, [["POST", "/api/schedules", {
+          name: marker, prompt: `${marker} hello`, agent_id, timezone: "UTC", cadence: { frequency: "daily", hour: 3, minute: 0 }, clientRequestId: crypto.randomUUID(),
+        }]]);
+        const scheduleId = made.body?.id ?? made.body?._id ?? made.body?.schedule?.id;
+        if (!scheduleId) return `not created (${made.status} ${made.text})`;
+        const [ran] = await asPerson(p, [["POST", `/api/schedules/${scheduleId}/run`]]);
+        return `created, run ${ran.status}`;
+      };
+      const off = await schedule(await openChat("member"), id.analyst, "schedule-off");
+      ensure(off.startsWith("not created (403"), `C9: with scheduled chats off, the schedule was ${off}`);
+      writeFileSync(join(state, "librechat.yaml"), config.replace("interface:\n", "interface:\n  schedules: true\n"), { mode: 0o644 });
+      await restartApi();
+      const scheduling = await openChat("member");
+      const forLead = await schedule(scheduling, id.pm, "schedule-lead");
+      ensure(forLead.startsWith("created"), `C9: the schedule of the lead was ${forLead}`);
+      const leadRun = await until("the scheduled turn of the lead", async () => (await calledFor("schedule-lead"))[0], 90_000);
+      ensure(isLead(leadRun), "C9: the scheduled turn of the lead was not run by the lead");
+      const forSpecialist = await schedule(scheduling, id.analyst, "schedule-specialist");
+      await Bun.sleep(20_000);
+      const ran = await calledFor("schedule-specialist");
+      ensure(ran.every(isLead), "C9: a scheduled turn ran a specialist");
+      writeFileSync(join(state, "librechat.yaml"), config, { mode: 0o644 });
+      await restartApi();
+      const member = await openChat("member");
+      const imported = {
+        conversationId: crypto.randomUUID(), title: "contract-import", endpoint: "agents", options: { endpoint: "agents", agent_id: id.analyst },
+        messages: [{ messageId: crypto.randomUUID(), parentMessageId: "00000000-0000-0000-0000-000000000000", text: "old", sender: "User", isCreatedByUser: true }],
+      };
+      const importStatus = await member.eval(`(async () => {
+        const { token } = await (await fetch("/api/auth/refresh", { method: "POST" })).json();
+        const form = new FormData();
+        form.append("file", new Blob([${JSON.stringify(JSON.stringify(imported))}], { type: "application/json" }), "contract.json");
+        return (await fetch("/api/convos/import", { method: "POST", headers: { authorization: "Bearer " + token }, body: form })).status;
+      })()`);
+      ensure(importStatus < 300, `C9 import: ${importStatus}`);
+      const conversationId = await until("the imported conversation", async () => {
+        const found = await mongo(`const c = db.conversations.findOne({ title: "contract-import" }); print(c ? c.conversationId + " " + c.agent_id : "")`);
+        return found || undefined;
+      });
+      const [importedId, importedAgent] = conversationId.split(" ");
+      ensure(importedAgent === id.analyst, `C9 import: the conversation names ${importedAgent}`);
+      await refused(member, "C9 imported conversation", { agent_id: id.analyst, conversationId: importedId });
+      ensure(isLead(await answered(member, "C9 imported conversation with the entry", { agent_id: id.analyst, conversationId: importedId, spec })), "C9: the specialist answered in the imported conversation");
+      note(`C9 pass (scheduled chats off as shipped: 403; turned on: the lead's schedule ran, the specialist's was ${forSpecialist}, ${ran.length} model call(s), none by a specialist; an imported conversation that names a specialist is refused without the entry and answered by the lead with it)`);
+      note("C10 is the approval, always-allow, stop, stop-subagent and restart checks, which now run through the team entry");
+
+      // C12: an administrator outside every group of the team, then inside one.
+      const admin = await openChat("admin");
+      // Outside the group LibreChat drops every specialist, so the lead may have no delegation
+      // tool at all; the first model call of the lead shows it.
+      const outside = await answered(admin, "C12 outside the group", { agent_id: id.pm });
+      const groupId = await mongo(`print(db.groups.findOne({ name: "contract-group" })._id.toString())`);
+      const [joined] = await asPerson(admin, [["POST", `/api/admin/groups/${groupId}/members`, { userId: await userId("admin") }]]);
+      ensure(joined.status < 300, `C12 setup: ${joined.status}`);
+      const inside = await delegate(admin, `SUB ${id.analyst} ${write("output/c12-MARKER.txt")}`, {});
+      ensure(inside.answer.includes("wrote 1 bytes"), `C12: ${inside.answer.slice(0, 200)}`);
+      note(`C12: in the group delegation works; outside it the lead ${isLead(outside) ? "has the delegation tool" : "has no delegation tool and works alone"}`);
+
+      // C14: two roles in one chat.
+      const agents = await mongo("print(db.agents.countDocuments({}))");
+      const grouped = await openChat("grouped");
+      const roles = await delegate(grouped, `PAR ${id.worker} ROLE critic-MARKER: find the weak point ||| ROLE planner-MARKER: order the steps`);
+      ensure(roles.answer.includes(`ROLE critic-${roles.marker}`) && roles.answer.includes(`ROLE planner-${roles.marker}`), `C14: ${roles.answer.slice(0, 300)}`);
+      ensure((await mongo("print(db.agents.countDocuments({}))")) === agents, "C14: the number of agents changed");
+      // C16: the worker has no way to delegate.
+      const workerCalls = await calledFor(`ROLE critic-${roles.marker}`);
+      const child = workerCalls.filter((e: any) => String(e.user).startsWith("ROLE "));
+      ensure(child.length && child.every((e: Entry) => !isLead(e) && e.tools.length), "C16: the worker has a delegation tool, or no call of it was seen");
+      note("C14, C16 pass");
+
+      // C15: code of the worker asks first; Reject and Stop work.
+      const before = (await audit()).length;
+      const rejecting = await openChat("member");
+      const rejected = await send(rejecting, `SUB ${id.worker} ${toolCall("run_code", { language: "bun", code: 'console.log("in-worker")' })}`);
+      await approvalCard(rejecting);
+      ensure(await rejecting.has("in-worker"), "C15: the card does not show the code");
+      await decide(rejecting, "Reject");
+      await answer(rejected);
+      ensure((await audit()).length === before, "C15: a rejected call reached the workspace");
+      const stopping = await openChat("member");
+      await send(stopping, `SUB ${id.worker} ${toolCall("run_code", { language: "bun", code: "await Bun.sleep(120000)" })}`);
+      await decide(stopping, "Approve");
+      await until("the tool container of the worker", toolContainers, 30_000);
+      await stopping.click("^Stop generating$");
+      await until("the container to stop", async () => !(await toolContainers()), 15_000);
+      note("C15 pass");
+
+      // C17: many workers at once. No expectation; the numbers are for a later limit.
+      const memory = async () => (await sh(["docker", "stats", "--no-stream", "--format", "{{.MemUsage}}", `${PROJECT}-api-1`], env)).out.split("/")[0].trim();
+      const idle = await memory();
+      const slowBefore = (await mockLog()).filter((e: any) => e.user === "SLOW 8").length;
+      const started = Date.now();
+      const many = await ask(grouped, { agent_id: id.pm, spec }, `PAR ${id.worker} ${Array(10).fill("SLOW 8").join(" ||| ")}`);
+      ensure(many.accepted, `C17: ${many.status} ${many.text}`);
+      const samples: string[] = [];
+      const done = await until("C17", async () => {
+        samples.push(await memory());
+        return (await answers(many.conversation))[0];
+      }, 180_000).catch((e) => `no answer: ${e.message}`);
+      const workers = (await mockLog()).filter((e: any) => e.user === "SLOW 8").length - slowBefore;
+      const mib = (v: string) => parseFloat(v) * (v.endsWith("GiB") ? 1024 : 1);
+      note(`C17 recorded: ${workers} of 10 workers called the model, ${done.startsWith("DONE") ? "the run answered" : done} after ${Math.round((Date.now() - started) / 1000)} s; api memory ${idle} before, peak sample ${samples.sort((a, b) => mib(b) - mib(a))[0]}`);
+
+      // C19: the rules after a restart of api.
+      await restartApi();
+      await rules("restarted");
+      note("C19 pass");
+
+      // C20: a second run of the converter and of chat-rules changes nothing.
+      const stored = () => mongo(`print(JSON.stringify(db.configs.find({}, { _id: 0, principalId: 1, overrides: 1, priority: 1 }).sort({ principalId: 1 }).toArray()))`);
+      const configs = await stored();
+      const again = await run(["co-consult", "--apply"]);
+      ensure(again.code === 0 && again.out.includes("0 change(s)"), `C20 converter: ${again.out.slice(-300)}`);
+      await setChatRules();
+      ensure((await stored()) === configs, "C20: the stored configuration changed");
+      note("C20 pass");
+      note("C18 is the agent-roles check");
+      return results.join("; ");
+    },
+
     async upgrade() {
       if (!opts.upgradeFrom) throw new NotRun("pass --upgrade-from <image of the previous release>");
       if (!oldChat) throw new NotRun("no installed Chrome or Chromium");
@@ -759,6 +1033,8 @@ async function main(argv: string[]): Promise<number> {
     const noBrowser = findBrowser() ? "" : "no installed Chrome or Chromium";
     if (!noBrowser) browser = await Browser.launch();
 
+    // The previous release of an upgrade run starts without the chat rules, which it has not got.
+    if (opts.upgradeFrom) writeFileSync(join(state, "librechat.yaml"), config.replace("enforce: true", "enforce: false"), { mode: 0o644 });
     await start(opts.upgradeFrom);
     for (const who of users) {
       await ops([who === "admin" ? "create-admin" : "create-user", email(who), `Contract ${who}`, `contract-${who}`], `${password}\n`);
@@ -796,6 +1072,7 @@ async function main(argv: string[]): Promise<number> {
       const down = await sh([up, "down"], env);
       ensure(down.code === 0, `down failed: ${down.out.slice(-600)}`);
       pages.clear();
+      writeFileSync(join(state, "librechat.yaml"), config, { mode: 0o644 });
       await start("");
     }
     if (opts.upgradeFrom) await setRoles();
@@ -803,8 +1080,8 @@ async function main(argv: string[]): Promise<number> {
     ensure(applied.code === 0, applied.out.slice(-600));
 
     for (const name of CHECKS) {
-      // Later browser checks need the sharing that share-user sets up.
-      const needed = !opts.only || name === opts.only || (name === "share-user" && BROWSER_CHECKS.includes(opts.only));
+      // Later browser checks need the sharing that share-user sets up; chat-rules also that of share-group.
+      const needed = !opts.only || name === opts.only || (name === "share-user" && BROWSER_CHECKS.includes(opts.only)) || (name === "share-group" && opts.only === "chat-rules");
       if (!needed) continue;
       try {
         if (noBrowser && BROWSER_CHECKS.includes(name)) throw new NotRun(noBrowser);

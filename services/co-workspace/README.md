@@ -811,13 +811,20 @@ docker/librechat/up.sh down                                                     
 bun scripts/librechat-ops.ts create-admin <email> <name> <username>             # password is asked
 bun scripts/librechat-ops.ts roles        <admin email>                         # who may create agents
 bun scripts/librechat-ops.ts create-user  <email> <name> <username>
+bun scripts/librechat-ops.ts chat-rules   <admin email>                         # after the converter and the shares
 ```
 
-Keep this order: the first administrator, then `roles`, then the other people, then the converter.
+Keep this order: the first administrator, `roles`, the other people, the converter, the group shares,
+then `chat-rules`.
 Ordinary users use the shared team agents; they cannot create, copy or share agents. Administrators
 can, and the converter's service account has a role of its own, `co-workspace-converter`. `roles`
 signs in as the administrator, sets the role permissions of the tenant and reads them back; it fails
 if a value differs. Until it has run, the converter is refused. It is safe to run again.
+
+Ordinary users chat only with the PM agent of a team, and only the PM gives work to the specialists
+and to the team's general worker. Administrators may also chat with a model or a specialist, and
+join the group of each team that they use. `librechat.yaml` starts closed: until `chat-rules` has
+entered the teams, nobody can chat. A link to a team is `/c/new?spec=<variant>`.
 
 `up.sh` writes the generated secrets to `~/.co-workspace-next/stack.env` (mode 0600, outside
 git), takes the image digests from `external-deps.json`, and publishes loopback ports only: 9045

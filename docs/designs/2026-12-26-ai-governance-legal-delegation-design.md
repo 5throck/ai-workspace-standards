@@ -1,6 +1,6 @@
 # AI Governance: Delegation of Legal Rows to the Adopting Project
 
-- **Status**: accepted (DEC-20261226-02)
+- **Status**: accepted (DEC-20261226-04)
 - **Date**: 2026-12-26
 - **Follows**: `docs/designs/2026-12-19-ai-governance-and-audit-design.md`; ADR-0099 Amendment 2
 - **Risk**: high. The change touches more than three template files.
