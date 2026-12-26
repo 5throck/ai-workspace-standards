@@ -1,5 +1,9 @@
 # co-workspace LibreChat Stage 1 (Secure Base) Implementation Plan
 
+> **WITHDRAWN** (2026-12-26): the owner stopped the LibreChat-based co-workspace
+> ([DEC-20261226-07](../decisions/DEC-20261226-07.md)). Do not build from this document. The code is removed under the
+> [removal design](2026-12-26-co-workspace-librechat-removal-design.md). The text below is kept as history.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build the isolated workspace server, the team converter and the hardened LibreChat stack that stage 2 needs to run co-consult.
@@ -10,7 +14,7 @@
 
 **Spec:** [2026-12-24-co-workspace-librechat-adoption-design.md](2026-12-24-co-workspace-librechat-adoption-design.md) · [ADR-0118](../adr/0118-co-workspace-librechat-native-agents.md) · [DEC-20261224-01](../decisions/DEC-20261224-01.md) · [DEC-20261224-02](../decisions/DEC-20261224-02.md) · [DEC-20261224-03](../decisions/DEC-20261224-03.md)
 
-**Status:** tasks 1 to 15 are built and delivered; a second pull request closed the open checks and the review points. Stage 1 is complete in these terms: the ten exit criteria are met on a test stack, criterion 1 with the limits named in the [stage report](../reports/2026-12-co-workspace-librechat-stage1-report.md) (the logo of the configuration check is not configurable in the pinned release). The owner confirmed the design section 12 gates on 2026-12-25 ([DEC-20261225-02](../decisions/DEC-20261225-02.md)). The S3 condition of the architect's ruling is not met; it is accepted for stage 1 and moved to the stage 2 exit. Nothing is deployed and stage 2 has not started.
+**Status:** superseded, withdrawn on 2026-12-26 ([DEC-20261226-07](../decisions/DEC-20261226-07.md)). History: tasks 1 to 15 are built and delivered; a second pull request closed the open checks and the review points. Stage 1 is complete in these terms: the ten exit criteria are met on a test stack, criterion 1 with the limits named in the [stage report](../reports/2026-12-co-workspace-librechat-stage1-report.md) (the logo of the configuration check is not configurable in the pinned release). The owner confirmed the design section 12 gates on 2026-12-25 ([DEC-20261225-02](../decisions/DEC-20261225-02.md)). The S3 condition of the architect's ruling is not met; it is accepted for stage 1 and moved to the stage 2 exit. Nothing is deployed and stage 2 has not started.
 
 ## Global Constraints
 

@@ -1,4 +1,6 @@
-// @version 1.12.1
+// @version 1.12.2
+// v1.12.2 (2026-12-26): SSPL-1.0 images are denied again; the DEC-20261224-03 exception ended
+//          (DEC-20261226-07).
 // v1.12.1 (2026-12-26): a verified download that is a program gets the executable bit; the install
 //          success line names the pin when there is no commit or digest.
 // v1.12.0 (2026-12-24): image update detection from the registry tag list (listImageTags, newestStable,
@@ -1239,9 +1241,6 @@ const IMAGE_REVIEW_STANDALONE = new Set([
   "gpl-2.0-or-later",
   "gpl-3.0-only",
   "gpl-3.0-or-later",
-  // DEC-20261224-03: an unmodified, private, internal-only image. Offering it to
-  // outside customers is not covered and needs a legal review first.
-  "sspl-1.0",
 ]);
 
 export function evaluateLicensePolicy(
@@ -1299,14 +1298,14 @@ export function evaluateLicensePolicy(
             license: entry.license,
             class: cls,
             severity: "pass",
-            message: `${entry.id}: ${entry.license} — ${entry.type === "image" ? "separate-service AGPL/GPL/SSPL" : "standalone-process GPL"}, admitted by ${entry.license_decision}`,
+            message: `${entry.id}: ${entry.license} — ${entry.type === "image" ? "separate-service AGPL/GPL" : "standalone-process GPL"}, admitted by ${entry.license_decision}`,
           }
         : {
             id: entry.id,
             license: entry.license,
             class: cls,
             severity: "fail",
-            message: `${entry.id}: ${entry.license} — ${entry.type === "image" ? "AGPL/GPL/SSPL image" : "GPL"} without a license_decision attesting ${entry.type === "image" ? "separate-service use" : "separate-process use"} is treated as linking (deny; R2, DEC-20261107-02)`,
+            message: `${entry.id}: ${entry.license} — ${entry.type === "image" ? "AGPL/GPL image" : "GPL"} without a license_decision attesting ${entry.type === "image" ? "separate-service use" : "separate-process use"} is treated as linking (deny; R2, DEC-20261107-02)`,
           };
     default:
       return {
@@ -1314,7 +1313,7 @@ export function evaluateLicensePolicy(
         license: entry.license,
         class: "deny",
         severity: "fail",
-        message: `${entry.id}: ${entry.license} — deny class (AGPL / linking GPL / SSPL source / BUSL / NOASSERTION / unknown id); no manifest override — only a reviewed change to EXTERNAL_DEP_LICENSE_POLICY can admit it`,
+        message: `${entry.id}: ${entry.license} — deny class (AGPL / linking GPL / SSPL / BUSL / NOASSERTION / unknown id); no manifest override — only a reviewed change to EXTERNAL_DEP_LICENSE_POLICY can admit it`,
       };
   }
 }
