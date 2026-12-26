@@ -4,9 +4,9 @@
 
 This guide documents the folder structure convention adopted on 2026-06-17 (per meeting `memory/meeting-2026-06-17-folder-structure-redesign.md`), updated for the 2-tier `functional/`/`industry/` split adopted 2026-06-20 (per `docs/_shared/domain-classification-guide.md` §6 Phase 2).
 
-> **Automation available**: `bun scripts/co-safety/new-domain.ts <name> <tier:functional|industry> [profile]` scaffolds Steps 1-2-3-4-5-6-9 below automatically (directory structure, agent/profile/workflow/evidence-model/scope templates with TODO placeholders). Steps 7, 8, 10, 11 (skills, regulations, audit, changelog) are still manual. Prefer running the script over doing Steps 1-6/9 by hand.
+> **Automation available**: `bun scripts/co-safety/new-domain.ts <name> <tier:functional|industry> [profile] --skill-layout flat` scaffolds Steps 1-2-3-4-5-6-9 below automatically (directory structure, agent/profile/workflow/evidence-model/scope templates with TODO placeholders). Steps 7, 8, 10, 11 (skills, regulations, audit, changelog) are still manual. Prefer running the script over doing Steps 1-6/9 by hand.
 
-The default skill layout is nested. Projects that have adopted a flat layout must pass `--skill-layout flat` on every invocation; in flat mode, author domain skills separately at `skills/<skill-name>/`. The flag does not change other domain artifacts. Use `--skill-layout nested` to select the default explicitly.
+The skill layout is flat: every skill lives at `skills/<skill-name>/SKILL.md`. Pass `--skill-layout flat` on every invocation of the script; its default is `nested`. The flag does not change other domain artifacts.
 
 ---
 
@@ -30,7 +30,7 @@ Use this guide when introducing a new regulatory or operational domain to Safety
 
 ## 3. Folder Structure Per Top-Level Directory
 
-Every domain touches these top-level directories with a consistent `<top-level>/domains/<tier>/<name>/` pattern, where `<tier>` is `functional` or `industry` (see `docs/_shared/domain-classification-guide.md` for which tier a new domain belongs in):
+Domain artifacts use the `<top-level>/domains/<tier>/<name>/` pattern except for flat skills, where `<tier>` is `functional` or `industry` (see `docs/_shared/domain-classification-guide.md` for which tier a new domain belongs in):
 
 ```
 agents/
@@ -60,20 +60,7 @@ evidence-models/
         └── <name>-*-record.json
 
 skills/
-├── _meta/                         # SKILLS.md, README files (tracks L0+L1 common skills only —
-│                                   #   domain-specific skills below are tracked in AGENTS.md instead)
-├── <governance-skill>/SKILL.md    # Governance/build skills (flat)
-├── daily/                         # Routine EHS operations
-│   └── <skill>/SKILL.md
-├── investigation/                 # Hazard/incident analysis (HAZOP, RCA)
-│   └── <skill>/SKILL.md
-├── emergency/                     # Emergency response
-│   └── <skill>/SKILL.md
-└── domains/
-    ├── functional/<name>/
-    │   └── <skill>/SKILL.md       # Domain-specific skills
-    └── industry/<name>/
-        └── <skill>/SKILL.md
+└── <skill-name>/SKILL.md          # Governance and domain-specific skills (flat)
 
 workflows/
 ├── _shared/                       # _template/, data-seeding.yaml
@@ -106,17 +93,16 @@ industry-profiles/                 # Flat structure (industry ≈ domain but not
 Confirm the domain name is not already in use. Add an entry to this guide's "Active Domains" table (Section 5).
 
 ### Step 2: Create Standard Substructure
-For each top-level directory, create the `domains/<tier>/<name>/` subdirectory (`<tier>` = `functional` or `industry`):
+For each top-level directory except `skills/`, create the `domains/<tier>/<name>/` subdirectory (`<tier>` = `functional` or `industry`):
 
 ```bash
 mkdir -p agents/domains/<tier>/<name>
 mkdir -p docs/domains/<tier>/<name>
 mkdir -p evidence-models/domains/<tier>/<name>
-mkdir -p skills/domains/<tier>/<name> # nested layout only
 mkdir -p workflows/domains/<tier>/<name>
 ```
 
-Or automate this and Steps 3-6/9 in one command: `bun scripts/co-safety/new-domain.ts <name> <tier> [profile]`.
+Or automate this and Steps 3-6/9 in one command: `bun scripts/co-safety/new-domain.ts <name> <tier> [profile] --skill-layout flat`.
 
 ### Step 3: Author the Agent
 Create `agents/domains/<tier>/<name>/<name>-agent.md` following the template in the flat core agents (`agents/pm.md`, `agents/safety-governance-manager.md`, `agents/safety-workflow-manager.md`). Required sections:
@@ -142,7 +128,7 @@ For each evidence type, create `evidence-models/domains/<tier>/<name>/<name>-*-r
 - `legal_basis` (multi-source array, min 3 entries with description and examples)
 
 ### Step 7: Author Skills (Optional)
-If the domain has cross-cutting methodology skills (like `gmp-qrm`), create `skills/domains/<tier>/<name>/<skill>/SKILL.md` in nested layout, or `skills/<skill>/SKILL.md` in flat layout.
+If the domain has cross-cutting methodology skills (like `gmp-qrm`), create `skills/<skill-name>/SKILL.md`.
 
 ### Step 8: Author Regulations Reference
 Create `regulations/<jurisdiction>/<Regulator>-<Framework>.{yaml,md}` with `source_mcp` field for audit compliance.
@@ -199,7 +185,7 @@ Must pass with 0 errors. The audit auto-recognizes new domains via recursive wal
 
 ## 6. Migration Notes (for Existing Domains)
 
-When migrating an existing flat-structured domain to the new pattern:
+When migrating existing domain artifacts to the new pattern, keep skills flat under `skills/<skill-name>/`:
 
 1. **PSM-style `.md` → hierarchical**: Split YAML frontmatter into `schema.yaml`, body into `README.md`. Add `status: active` and `applicability: mandatory` to schema.yaml (audit requirement).
 2. **Evidence models**: Move from `evidence-models/<prefix>-*.json` to `evidence-models/domains/<tier>/<name>/<prefix>-*.json`. Update `$ref` paths from `base/X.schema.json` to `../../../_shared/base/X.schema.json` (note the extra `../` for the tier level).
@@ -208,7 +194,7 @@ When migrating an existing flat-structured domain to the new pattern:
 
 ## 7. Verification Checklist
 
-- [ ] All domain files under `<top-level>/domains/<tier>/<name>/`
+- [ ] Domain artifacts use `<top-level>/domains/<tier>/<name>/`; skills remain flat under `skills/<skill-name>/`
 - [ ] `_shared/`, `_meta/` underscore prefix consistently applied
 - [ ] `schema.yaml` files have `legal_basis`, `status: active`, `applicability: mandatory`
 - [ ] Evidence models have valid `$ref` paths (relative)

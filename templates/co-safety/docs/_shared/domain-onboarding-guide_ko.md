@@ -9,7 +9,9 @@ lang_reason: source-material
 
 본 가이드는 2026-06-17에 채택된 폴더 구조 규칙(회의 `memory/meeting-2026-06-17-folder-structure-redesign.md` 기준)을 문서화하며, 2026-06-20에 채택된 `functional/`/`industry/` 2-tier 분리(`docs/_shared/domain-classification-guide_ko.md` §6 Phase 2 참조)를 반영해 갱신되었습니다.
 
-> **자동화 사용 가능**: `bun scripts/co-safety/new-domain.ts <name> <tier:functional|industry> [profile]`가 아래 Step 1-2-3-4-5-6-9를 자동으로 스캐폴딩합니다 (디렉터리 구조, agent/profile/workflow/evidence-model/scope 템플릿에 TODO 플레이스홀더 포함). Step 7, 8, 10, 11(스킬, 규제, 감사, 체인지로그)은 여전히 수동입니다. Step 1-6/9를 수동으로 하기보다 스크립트 실행을 우선하세요.
+> **자동화 사용 가능**: `bun scripts/co-safety/new-domain.ts <name> <tier:functional|industry> [profile] --skill-layout flat`가 아래 Step 1-2-3-4-5-6-9를 자동으로 스캐폴딩합니다 (디렉터리 구조, agent/profile/workflow/evidence-model/scope 템플릿에 TODO 플레이스홀더 포함). Step 7, 8, 10, 11(스킬, 규제, 감사, 체인지로그)은 여전히 수동입니다. Step 1-6/9를 수동으로 하기보다 스크립트 실행을 우선하세요.
+
+스킬 구조는 평면입니다. 모든 스킬은 `skills/<skill-name>/SKILL.md`에 둡니다. 스크립트의 기본값은 `nested`이므로 실행할 때마다 `--skill-layout flat`을 붙이세요. 이 옵션은 다른 도메인 산출물에는 영향을 주지 않습니다.
 
 ---
 
@@ -33,7 +35,7 @@ Safety OS에 신규 규제 또는 운영 도메인을 도입할 때 본 가이�
 
 ## 3. 최상위 디렉토리별 폴더 구조
 
-모든 도메인은 일관된 `<top-level>/domains/<tier>/<name>/` 패턴으로 다음 최상위 디렉토리에 접합니다 (`<tier>`는 `functional` 또는 `industry` — 신규 도메인이 어느 tier에 속하는지는 `docs/_shared/domain-classification-guide_ko.md` 참조):
+평면 구조인 스킬을 제외한 도메인 산출물은 `<top-level>/domains/<tier>/<name>/` 패턴을 사용합니다 (`<tier>`는 `functional` 또는 `industry` — 신규 도메인이 어느 tier에 속하는지는 `docs/_shared/domain-classification-guide_ko.md` 참조):
 
 ```
 agents/
@@ -63,20 +65,7 @@ evidence-models/
         └── <name>-*-record.json
 
 skills/
-├── _meta/                         # SKILLS.md, README 파일 (L0+L1 공통 스킬만 추적 —
-│                                   #   아래 도메인별 스킬은 AGENTS.md에서 추적)
-├── <governance-skill>/SKILL.md    # 거버넌스/빌드 스킬 (평면)
-├── daily/                         # 일상 EHS 운영
-│   └── <skill>/SKILL.md
-├── investigation/                 # 위해/사고 분석 (HAZOP, RCA)
-│   └── <skill>/SKILL.md
-├── emergency/                     # 비상 대응
-│   └── <skill>/SKILL.md
-└── domains/
-    ├── functional/<name>/
-    │   └── <skill>/SKILL.md       # 도메인별 스킬
-    └── industry/<name>/
-        └── <skill>/SKILL.md
+└── <skill-name>/SKILL.md          # 거버넌스 및 도메인별 스킬 (평면)
 
 workflows/
 ├── _shared/                       # _template/, data-seeding.yaml
@@ -109,17 +98,16 @@ industry-profiles/                 # 평면 구조 (산업 ≈ 도메인이나 1
 도메인명이 이미 사용 중이 아닌지 확인하세요. 본 가이드의 "활성 도메인" 표(Section 5)에 항목을 추가합니다.
 
 ### Step 2: 표준 하위 구조 생성
-각 최상위 디렉토리에 대해 `domains/<tier>/<name>/` 하위 디렉토리를 생성합니다 (`<tier>` = `functional` 또는 `industry`):
+`skills/`를 제외한 각 최상위 디렉토리에 대해 `domains/<tier>/<name>/` 하위 디렉토리를 생성합니다 (`<tier>` = `functional` 또는 `industry`):
 
 ```bash
 mkdir -p agents/domains/<tier>/<name>
 mkdir -p docs/domains/<tier>/<name>
 mkdir -p evidence-models/domains/<tier>/<name>
-mkdir -p skills/domains/<tier>/<name>
 mkdir -p workflows/domains/<tier>/<name>
 ```
 
-또는 위 Step 2와 3-6/9를 한 번에 자동화: `bun scripts/co-safety/new-domain.ts <name> <tier> [profile]`.
+또는 위 Step 2와 3-6/9를 한 번에 자동화: `bun scripts/co-safety/new-domain.ts <name> <tier> [profile] --skill-layout flat`.
 
 ### Step 3: 에이전트 작성
 flat core 에이전트(`agents/pm.md`, `agents/safety-governance-manager.md`, `agents/safety-workflow-manager.md`)의 템플릿에 따라 `agents/domains/<tier>/<name>/<name>-agent.md`를 작성합니다. 필수 섹션:
@@ -145,7 +133,7 @@ flat core 에이전트(`agents/pm.md`, `agents/safety-governance-manager.md`, `a
 - `legal_basis` (다중 출처 배열, 최소 3개 항목)
 
 ### Step 7: 스킬 작성 (선택)
-도메인이 횡단적 방법론 스킬(예: `gmp-qrm`)을 가진 경우 `skills/domains/<tier>/<name>/<skill>/SKILL.md`를 작성합니다.
+도메인이 횡단적 방법론 스킬(예: `gmp-qrm`)을 가진 경우 `skills/<skill-name>/SKILL.md`를 작성합니다.
 
 ### Step 8: 규제 참조 작성
 감사 준수를 위해 `source_mcp` 필드를 포함하여 `regulations/<jurisdiction>/<Regulator>-<Framework>.{yaml,md}`를 작성합니다.
@@ -202,7 +190,7 @@ bun scripts/co-safety/safety-audit.ts
 
 ## 6. 마이그레이션 참고사항 (기존 도메인 대상)
 
-기존 평면 구조 도메인을 신규 패턴으로 마이그레이션할 때:
+기존 도메인 산출물을 신규 패턴으로 마이그레이션할 때는 스킬을 `skills/<skill-name>/` 아래 평면으로 유지합니다:
 
 1. **PSM 방식 `.md` → 계층형**: YAML 프론트매터를 `schema.yaml`로, 본문은 `README.md`로 분리. `schema.yaml`에 `status: active` 및 `applicability: mandatory` 추가 (감사 요건).
 2. **증거 모델**: `evidence-models/<prefix>-*.json`에서 `evidence-models/domains/<tier>/<name>/<prefix>-*.json`로 이동. `$ref` 경로를 `base/X.schema.json`에서 `../../../_shared/base/X.schema.json`로 갱신 (tier 단계만큼 `../` 하나 추가).
@@ -211,7 +199,7 @@ bun scripts/co-safety/safety-audit.ts
 
 ## 7. 검증 체크리스트
 
-- [ ] 모든 도메인 파일이 `<top-level>/domains/<tier>/<name>/` 하위에 위치
+- [ ] 도메인 산출물은 `<top-level>/domains/<tier>/<name>/`를 사용하고, 스킬은 `skills/<skill-name>/` 아래 평면으로 유지
 - [ ] `_shared/`, `_meta/` 언더스코어 접두어 일관적 적용
 - [ ] `schema.yaml` 파일에 `legal_basis`, `status: active`, `applicability: mandatory` 포함
 - [ ] 증거 모델이 유효한 `$ref` 경로(상대 경로) 보유
