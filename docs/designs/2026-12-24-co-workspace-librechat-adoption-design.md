@@ -1,6 +1,6 @@
 # co-workspace on LibreChat: native agents plus a workspace server
 
-- **Status**: approved by the owner on 2026-12-24 ([DEC-20261224-01](../decisions/DEC-20261224-01.md)). Extended the same day by the owner's direction to move everything to LibreChat and to connect it as an external dependency ([DEC-20261224-02](../decisions/DEC-20261224-02.md)). The new parts are sections 4 (boundary, UI), 8 (targets), 10 (external dependency, upgrades) and 13. The owner confirmed O8 to O14 with the recommended defaults the same day ([DEC-20261224-03](../decisions/DEC-20261224-03.md)). Stage 1 plan: [2026-12-24-co-workspace-librechat-stage1-plan.md](2026-12-24-co-workspace-librechat-stage1-plan.md). The owner confirmed the section 12 gates on 2026-12-25 ([DEC-20261225-02](../decisions/DEC-20261225-02.md)). The owner limited agent creation on 2026-12-26 ([DEC-20261226-01](../decisions/DEC-20261226-01.md)); see [Who may create agents](#who-may-create-agents). The owner limited ordinary users to the PM agents the same day ([DEC-20261226-02](../decisions/DEC-20261226-02.md)) and chose a general worker for run-time roles ([DEC-20261226-03](../decisions/DEC-20261226-03.md)); see [Who may chat with which agent](#who-may-chat-with-which-agent), implemented the same day.
+- **Status**: approved by the owner on 2026-12-24 ([DEC-20261224-01](../decisions/DEC-20261224-01.md)). Extended the same day by the owner's direction to move everything to LibreChat and to connect it as an external dependency ([DEC-20261224-02](../decisions/DEC-20261224-02.md)). The new parts are sections 4 (boundary, UI), 8 (targets), 10 (external dependency, upgrades) and 13. The owner confirmed O8 to O14 with the recommended defaults the same day ([DEC-20261224-03](../decisions/DEC-20261224-03.md)). Stage 1 plan: [2026-12-24-co-workspace-librechat-stage1-plan.md](2026-12-24-co-workspace-librechat-stage1-plan.md). The owner confirmed the section 12 gates on 2026-12-25 ([DEC-20261225-02](../decisions/DEC-20261225-02.md)). The owner limited agent creation on 2026-12-26 ([DEC-20261226-01](../decisions/DEC-20261226-01.md)); see [Who may create agents](#who-may-create-agents). The owner limited ordinary users to the PM agents the same day ([DEC-20261226-02](../decisions/DEC-20261226-02.md)) and chose a general worker for run-time roles ([DEC-20261226-03](../decisions/DEC-20261226-03.md)); see [Who may chat with which agent](#who-may-chat-with-which-agent), implemented the same day. The owner made the model provider the installer's choice the same day ([DEC-20261226-05](../decisions/DEC-20261226-05.md)); section 9 has the findings on connection methods and a proposal that is not decided.
 - **Date**: 2026-12-24
 - **Spec id**: `2026-12-24-co-workspace-librechat-adoption-design`
 - **Scope**: `services/co-workspace` (user interface, conversation layer, agent runtime). `templates/` content stays the source of truth.
@@ -634,13 +634,85 @@ Decided (O10): check real use first. If nobody uses it, end it under that rule. 
 
 ## 9. Model provider
 
+Individuals and companies download co-workspace, install it and set up their own model. The project sets defaults only and names no default provider. Which data may go to a provider is the installer's responsibility ([DEC-20261226-05](../decisions/DEC-20261226-05.md)).
+
 | Topic | Finding |
 |---|---|
-| Provider | opencode-go, set as a custom endpoint in configuration and replaceable. Test a second provider in stage 2 |
-| Session header | The provider refused a request without `x-opencode-session` **[T]**. Send the real conversation id |
-| User agent | The provider asks clients to identify themselves **[D]**. The trial configured `co-workspace-trial/0.1`. Never imitate another client |
+| Provider | The installer's choice, through any OpenAI-compatible address. The trial used opencode-go as a custom endpoint **[T]**; that is a test record, not a default. Test a second provider in stage 2 |
+| Session header | The trial's provider refused a request without `x-opencode-session` **[T]**. The shipped configuration sends the real conversation id as `X-Conversation-ID` **[C]**. A provider that needs another header name needs an edited configuration |
+| User agent | The trial's provider asks clients to identify themselves **[D]**. The trial configured `co-workspace-trial/0.1`. Never imitate another client |
 | Context size | LibreChat did not know the custom model and compacted a conversation early **[T]**. Set `maxContextTokens` for every model. The trial used 120,000, which is not a confirmed model limit |
-| Data sent | Messages, instructions, skills, file content read by an agent, and tool output all go to the provider. Tell users this at sign-in. Client data needs an explicit owner decision first. That decision is **still open** (section 15) |
+| Data sent | Messages, instructions, skills, file content read by an agent, and tool output all go to the provider. So do an internal user id and the conversation id **[D]**. The installer decides which data may go there and tells the users. The [operator runbook](../../services/co-workspace/docs/operator-runbook.md#choose-the-model-provider-installer) has a checklist. The project's own tests use fictional data only |
+| Model id | LibreChat runs an agent only when its model id is in the model list of the endpoint **[D]**. The shipped list comes from `<LLM_BASE_URL>/models`. When that call gives nothing, the list is `mock-model` **[C]**, and every chat with a real model is refused |
+
+### Connection methods
+
+Read on 2026-12-26 in the source of tag `v0.8.9` (commit `d4e85d2`) and in our code. **Nothing was run, and no real provider was called.** Every finding about LibreChat in this section is **[D]**, and every finding about our files is **[C]**.
+
+Only the first method ships.
+
+| Method | `librechat.yaml` | Environment of `api` | `LIBRECHAT_AGENT_PROVIDER` | Contract run |
+|---|---|---|---|---|
+| **OpenAI-compatible** (shipped) | `endpoints.custom`, name `co-workspace` | `LLM_BASE_URL`, `LLM_API_KEY` | `co-workspace` | Covered by the mock model |
+| **Anthropic Messages through the custom endpoint** | The same block plus `provider: anthropic`. LibreChat adds `/v1/messages` to the address, so the address has no `/v1` | The same two | `co-workspace` | The mock model must learn `/v1/messages` |
+| **Anthropic, native** | Optional block `anthropic`. Its `vertex` part uses Google Cloud instead of a key | `ANTHROPIC_API_KEY`; optional `ANTHROPIC_MODELS` | `anthropic` | As above |
+| **OpenAI, native** | Optional block `openAI` | `OPENAI_API_KEY`; optional `OPENAI_MODELS` | `openAI` | The mock model fits through `OPENAI_REVERSE_PROXY`, but then the Responses API, which LibreChat selects for some models at the vendor's own address, is not covered |
+| **Azure OpenAI** | Block `azureOpenAI` with `groups`: instance, deployment, API version, model names. The model names are keys, which take no variable | One key for each group, with a name of our choice | `azureOpenAI`. The model is the name in `groups`, not the deployment | The mock model may fit through the `baseURL` of a group |
+| **Google** | Optional block `google` | `GOOGLE_KEY`, or `GOOGLE_SERVICE_KEY_FILE` as path, URL, JSON or base64; `GOOGLE_MODELS` | `google` | Needs a new mock for this protocol |
+| **AWS Bedrock** | Optional block `bedrock` | `BEDROCK_AWS_DEFAULT_REGION` and one of: access key pair, bearer token, profile, or the standard credential chain; `BEDROCK_AWS_MODELS` | `bedrock` | Needs a new mock over HTTPS. The checks find calls by the conversation header, which this client does not send |
+
+**What stays the same for every method**
+
+- **Converter**: no code change. It passes provider and model on as text and writes one pair for all agents of a team, the general worker included. After a change, a second run updates the agents in place and keeps their ids.
+- **Context size**: the converter's `maxContextTokens` applies to every provider. For Google, the limit of the model caps it. The default of 128,000 is not a statement about any model.
+- **Chat rules, model specs and roles**: they name agents, not providers.
+- **Allowed providers**: `endpoints.agents.allowedProviders` is not set, so every configured provider may run agents. If it is set later, it must hold the value of `LIBRECHAT_AGENT_PROVIDER`.
+
+**What a native method would need or break**
+
+| Part | Finding |
+|---|---|
+| `docker-compose.yml` | It passes only `LLM_BASE_URL` and `LLM_API_KEY` to `api` and requires both. A native method needs its own variables, and these two become optional |
+| `up.sh` | It requires and stores the same two. It must know the variables of the chosen method and also ignore them from the shell after the first start, as it does today for keys |
+| Unit test of the stack | In `docker-compose.yml` it allows only the generated secrets and `LLM_API_KEY` as secret names, and no further mount below `/app`. A Google key can go in as text instead of a file. An AWS profile would need a mount |
+| Titles | `titleConvo: false` is set on the custom endpoint only. A native endpoint makes titles by default, which is one more model call for each new chat. Set it to `false` there too |
+| Conversation header | OpenAI and Anthropic accept the same `headers` block. Azure takes it from `endpoints.all.headers`. Google fills it before the run starts, so it may be empty in the first turn. Bedrock has no such setting |
+| Model list | Anthropic and OpenAI ask the vendor for it. Google and Bedrock use a list built into LibreChat. A newer model must be named in the variable or the block |
+| API form | LibreChat selects the Responses API by itself only on the native OpenAI and Azure endpoints. The custom endpoint stays on Chat Completions unless it is configured otherwise, so a model that calls tools only through the Responses API may fail there |
+| Model settings | The converter sends the context size only, so LibreChat's defaults apply. For Anthropic these turn on thinking and prompt caching where the model supports them |
+| Contract run | Provider `co-workspace` and `mock-model` are written into some checks |
+
+**Not verified**: any call to a real provider; tool calls, approvals, subagents and Stop with a native client; whether each provider accepts the schemas of the workspace tools; old conversations after a change of provider; token counts and cost.
+
+### Proposal: opt-in connection methods
+
+A proposal of the architect. The owner decides on it later, and nothing is built.
+
+Keep the OpenAI-compatible connection as the only default. Add one setting, `LLM_CONNECTION`, with `openai-compatible` as its default value. For another value, `up.sh` writes a `librechat.yaml` with that one provider block into the state folder and adds a small compose file with the variables of that method. The compose file already accepts another configuration file (`LIBRECHAT_CONFIG_FILE`). One stack has one provider.
+
+| Phase | Tasks | Result |
+|---|---|---|
+| A. Repair the default path | 1: `up.sh` takes `LIBRECHAT_AGENT_MODEL` and puts it into the model list, and a check reports a model id that LibreChat would refuse | A provider without a model list works, and a wrong id is reported at setup |
+| B. The selection and the first method | 3: the setting with the generated file and its unit tests; Anthropic Messages through the custom endpoint; its mock protocol and a contract subset | The second method needs no new variable and no converter change |
+| C. Azure OpenAI, native OpenAI | 1 each, on request: the block, its variables, a contract subset | Models that need the Responses API. The mock model covers only Chat Completions, so that path also needs a mock or a manual run |
+| D. Google, AWS Bedrock | 2 each, on request: the block with its variables, and a mock for its protocol | Without the mock, only a manual run with the installer's own account can test it |
+
+Native Anthropic is not proposed, because the custom endpoint reaches the same protocol. Phase A is useful without the others.
+
+| Option | For | Against |
+|---|---|---|
+| Only OpenAI-compatible, guidance only | No work | The model id trap stays. Other protocols need a gateway of the installer |
+| **Default plus opt-in methods, in phases** | Small steps, each with a test | Each method adds a contract subset to every LibreChat upgrade |
+| All native endpoints at once | Widest choice | Three new mock protocols at once, and every method is tested again at each LibreChat upgrade |
+
+**Acceptance criteria**
+
+- [ ] Without `LLM_CONNECTION`, the generated stack is the same as today, apart from the model list.
+- [ ] A method is documented as supported only when its contract subset passes: answer, tool call, approval, delegation, Stop, context size, no title call.
+- [ ] A key appears only in `stack.env` and in the environment of `api`.
+- [ ] No text of the project recommends a provider.
+
+**Platform impact**: none for Claude Code, Antigravity and `templates/common`. The change stays inside `services/co-workspace`, which no platform file and no template contains.
 
 ## 10. Operations
 
@@ -837,7 +909,7 @@ Contract tests must use a mock model, so that they run without cost. Follow the 
 | A failed upgrade after a database change loses recent work | Restored-copy test, backup, one-day decision |
 | LibreChat stops, or changes its license | Templates stay the source, and the tools speak MCP |
 | The provider is unavailable or changes its interface | Keep the provider replaceable by configuration and test a second provider in stage 2 |
-| Client data reaches a provider without a decision | Fictional or non-client data only until the owner decides. State the rule at sign-in |
+| An installer sends data to a provider without checking the conditions | The runbook lists what is sent and what to check. No default provider. The decision is the installer's ([DEC-20261226-05](../decisions/DEC-20261226-05.md)) |
 | Prompt injection from uploads or search | No network in tools, visible approvals, no secrets in tools, conversation folders |
 | Users approve without reading | Ask only for scripts and code. Limits still apply after approval |
 | Token cost grows | Per-user balance, step limits, the token gate |
@@ -848,11 +920,11 @@ Contract tests must use a mock model, so that they run without cost. Follow the 
 
 ### Recorded decisions
 
-The owner decided O1 to O7 on 2026-12-24: opencode-go as the provider, and the recommendation for everything else ([DEC-20261224-01](../decisions/DEC-20261224-01.md)). The owner confirmed O8 to O14 with the recommended defaults the same day ([DEC-20261224-03](../decisions/DEC-20261224-03.md)).
+The owner decided O1 to O7 on 2026-12-24: opencode-go as the provider, and the recommendation for everything else ([DEC-20261224-01](../decisions/DEC-20261224-01.md)). O1 was replaced on 2026-12-26 ([DEC-20261226-05](../decisions/DEC-20261226-05.md)). The owner confirmed O8 to O14 with the recommended defaults the same day ([DEC-20261224-03](../decisions/DEC-20261224-03.md)).
 
 | # | Decision | Ruling |
 |---|---|---|
-| O1 | Model provider | Use opencode-go. Keep the provider replaceable, send an honest user agent and the real conversation id as the session id |
+| O1 | Model provider | The installer's choice; the project names no default ([DEC-20261226-05](../decisions/DEC-20261226-05.md)). Unchanged: send an honest user agent and the real conversation id |
 | O2 | Accounts | Google sign-in for invited users, open registration off. Local accounts for those without Google |
 | O3 | Approval level | Ask once per conversation for `run_script`. Always ask for `run_code` |
 | O4 | Shared teams | Personal teams first. Shared teams in stage 3, with a server-side group lookup |
@@ -874,7 +946,8 @@ The owner decided O1 to O7 on 2026-12-24: opencode-go as the provider, and the r
 
 | Item | Rule until decided | Needed before |
 |---|---|---|
-| May client data go to the model provider? | Fictional or non-client data only | Any use with client data |
+| May client data go to the model provider? | Answered: the installer decides for its own installation ([DEC-20261226-05](../decisions/DEC-20261226-05.md)). The project's own tests use fictional data only | Closed |
+| Which connection methods besides the OpenAI-compatible one? ([Proposal](#proposal-opt-in-connection-methods)) | Only the OpenAI-compatible one ships | An installer needs another one |
 | May ordinary users create skills? In v0.8.9 they may by default, for themselves. Sharing is off by default | Vendor default | Stage 3 |
 | May ordinary users create prompts and presets? A preset holds personal instructions for a chat. Both are allowed by default. In a PM chat, the settings of the PM apply **[D]** | Vendor default | Stage 3 |
 | A subagent approval card can stay hidden until a reload ([LibreChat fault](#a-subagent-approval-card-can-stay-hidden-librechat-v089)). Report it to the LibreChat project, and may the contract run reload for it and count the reload? | Users reload the page. The contract run does not work around it | Stage 2 |
@@ -906,6 +979,12 @@ LibreChat v0.8.9 source, read on 2026-12-26 for sections 7 and 8:
 - [Entry check of a chat](https://github.com/danny-avila/LibreChat/blob/v0.8.9/api/server/middleware/buildEndpointOption.js), [agent access of a chat](https://github.com/danny-avila/LibreChat/blob/v0.8.9/api/server/middleware/accessResources/canAccessAgentFromBody.js), [configuration layers](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/api/src/app/service.ts), [configuration API](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/api/src/admin/config.ts), [delegation](https://github.com/danny-avila/LibreChat/blob/v0.8.9/api/server/services/Endpoints/agents/initialize.js)
 - [Role values at start](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/api/src/app/permissions.ts), [start sequence](https://github.com/danny-avila/LibreChat/blob/v0.8.9/api/server/index.js), [role records](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/data-schemas/src/methods/role.ts), [role defaults](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/data-provider/src/roles.ts), [role API](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/api/src/admin/roles.ts)
 - [Agent routes](https://github.com/danny-avila/LibreChat/blob/v0.8.9/api/server/routes/agents/v1.js), [management create](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/api/src/agents/creates.ts), [sharing rules](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/api/src/middleware/share.ts)
+
+LibreChat v0.8.9 source, read on 2026-12-26 for section 9:
+
+- [Provider selection](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/api/src/endpoints/config/providers.ts), [model lists](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/api/src/endpoints/config/models.ts), [model check of an agent](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/api/src/agents/validation.ts), [agent start](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/api/src/agents/initialize.ts), [headers](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/api/src/utils/headers.ts), [configuration schema](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/data-provider/src/config.ts)
+- Clients: [custom](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/api/src/endpoints/custom/initialize.ts), [Anthropic](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/api/src/endpoints/anthropic/initialize.ts), [OpenAI and Azure](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/api/src/endpoints/openai/initialize.ts), [Google](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/api/src/endpoints/google/initialize.ts), [AWS Bedrock](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/api/src/endpoints/bedrock/initialize.ts)
+- Vendor documentation, current version, which may differ from v0.8.9: [custom endpoint](https://www.librechat.ai/docs/configuration/librechat_yaml/object_structure/custom_endpoint), [Azure OpenAI](https://www.librechat.ai/docs/configuration/librechat_yaml/ai_endpoints/azure), [Anthropic](https://www.librechat.ai/docs/configuration/pre_configured_ai/anthropic), [AWS Bedrock](https://www.librechat.ai/docs/configuration/pre_configured_ai/bedrock). It says that a custom endpoint with `provider: anthropic` does not fetch a model list; the source of the tag does
 
 Vendor documentation, read on 2026-12-24:
 
