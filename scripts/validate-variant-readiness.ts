@@ -1,5 +1,8 @@
 #!/usr/bin/env bun
-// @version 3.1.0
+// @version 3.2.0
+// v3.2.0 (2026-12-26, design docs/designs/2026-12-26-ai-governance-legal-delegation-design.md):
+//          R13 requires delegated legal rows to name laws and adopter
+//          checks; the PASS detail names delegated rows and counts them apart from reviewed rows.
 // v3.1.0 (2026-12-23, design docs/designs/2026-12-23-variant-upgrade-tool-defects-design.md):
 //          R4 counts a TOMBSTONE (SKIP) line only at severity ERROR; recorded
 //          reports carry templateHash.
@@ -1481,7 +1484,7 @@ function evaluateR13(ctx: VariantContext): Criterion {
     "R13",
     title,
     "PASS",
-    `assessment valid: ${s.resolvedRows}/${s.totalRows} rows resolved, risk_tier ${s.risk_tier ?? "?"}, jurisdictions ${(s.jurisdictions ?? []).join(",") || "?"}; checklist row present`,
+    `assessment valid: ${s.resolvedRows}/${s.totalRows} rows resolved (${s.reviewedRows} reviewed, ${s.notApplicableRows} not applicable, ${s.delegatedRows.length} delegated to the project${s.delegatedRows.length ? `: ${s.delegatedRows.join(", ")}` : ""}), ${s.legalReferences} legal reference(s) for the adopter (${s.unverifiedReferences} unverified), risk_tier ${s.risk_tier ?? "?"}, jurisdictions ${(s.jurisdictions ?? []).join(",") || "?"}; checklist row present`,
   );
 }
 

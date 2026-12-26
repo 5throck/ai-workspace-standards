@@ -4,9 +4,9 @@
 
 - **Script**: ai-governance-audit (scripts/ai-governance-audit.ts)
 - **Status**: active
-- **Version**: 1.0.0
+- **Version**: 1.1.0
 - **Owner**: automation-engineer
-- **Last Updated**: 2026-12-19
+- **Last Updated**: 2026-12-26
 - **Note**: optional record (SCRIPTS.md is the lifecycle SSOT).
 
 ## Description
@@ -18,6 +18,7 @@ Periodic AI governance & IT-audit auditor (design `docs/designs/2026-12-19-ai-go
 | Date | From | To | Reason | Approver |
 |------|------|----|--------|----------|
 | 2026-12-19 | - | production | v1.0.0 initial release — workspace/templates/fleet baseline & enforce audit, schema-driven validation, weekly workflow + local runner hook | automation-engineer |
+| 2026-12-26 | production | production | v1.1.0 — lists the rows each template delegates to the adopting project (design `docs/designs/2026-12-26-ai-governance-legal-delegation-design.md`) | automation-engineer |
 
 ## Adoption note
 

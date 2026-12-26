@@ -1,7 +1,7 @@
 # AI Governance, Legal Compliance & IT Audit Assurance Standard
 
 **Status:** Adopted
-**Version:** 1.1.0 (2026-12-19; Phase 2 enforce per DEC-20261219-01; design `docs/designs/2026-12-19-ai-governance-and-audit-design.md`; ADR-0099 Amendment 2)
+**Version:** 1.2.0 (2026-12-26: delegation of legal rows and the meaning of the promotion check, design `docs/designs/2026-12-26-ai-governance-legal-delegation-design.md`, DEC-20261226-04, ADR-0099 Amendment 3; 1.1.0 2026-12-19: Phase 2 enforce per DEC-20261219-01; design `docs/designs/2026-12-19-ai-governance-and-audit-design.md`; ADR-0099 Amendment 2)
 **Scope:** Every layer of this workspace: L0 workspace root, L1 `templates/common`, L2 variant templates (`templates/co-*`), and L3 projects (`Projects/co-*` and scaffolded/adopted projects).
 **Normative artifact:** `docs/standards/ai-governance/assessment.schema.json` (L0) and its byte-identical L1 copy `templates/common/docs/ai-governance/assessment.schema.json` are the machine SSOT for required IDs, enums, risk triggers, and required fields.
 
@@ -34,6 +34,8 @@ Apply this standard to any project, template, or workspace change that uses or e
 | `fair_trade_labeling` | Algorithmic pricing/recommendation/ranking fairness, collusion/self-preferencing risk, AI-generated-content disclosure/watermark, advertising accuracy | Algorithm-feature inventory, disclosure/watermark design, advertising review |
 | `industry_specific` | Sector approvals and safety standards (e.g., medical device, product liability, autonomous driving, energy, public sector) | Regime list and applicability rationale; counsel/domain review |
 
+**Delegation.** All seven legal domains may be delegated by a template (§5.1).
+
 ### 3.2 IT-audit design controls (`it_audit_controls`)
 
 | Control ID | Mandatory design questions | Minimum evidence |
@@ -42,6 +44,8 @@ Apply this standard to any project, template, or workspace change that uses or e
 | `audit_logging_traceability` | Capture prompt/input, model version/configuration, inference/output, tool/agent actions; tamper-evident storage (append-only/WORM/hash chain) and retention period | Logging schema, retention policy, integrity/tamper-evidence design, log access review |
 | `access_control_hitl` | Least privilege, API-key/secret lifecycle and rotation, agent read/write/delete permissions, separation of duties, human approval for critical actions | Permission matrix, secret-management design, HITL flow and approval record design |
 | `model_reliability_validation` | Hallucination controls/grounding, evaluation tests, data-drift and performance monitoring, adversarial/red-team defense, periodic AI impact assessment, risk-management plan | Test plan/results, red-team record, monitoring/drift design, impact-assessment and risk-plan references |
+
+**Delegation.** `data_governance`, `audit_logging_traceability` and `model_reliability_validation` may be delegated by a template (§5.1). `access_control_hitl` may not: it describes what the shipped template does.
 
 ## 4. Risk tier and triggers
 
@@ -57,16 +61,45 @@ Every assessed subject maintains `docs/ai-governance/assessment.json` (`scope: w
 
 - `reviewed`: requires `owner`, valid `reviewed_at`, and non-empty evidence. `path` evidence resolves relative to the subject root and must exist; `ref` evidence is an identifier/reference (ticket/PR/private record pointer/URL) and is not resolved locally.
 - `not_applicable`: requires `owner`, `reviewed_at`, and non-empty `rationale`.
-- `delegated_to_project`: template scope only, requires `delegated_to: "project"` and a rationale naming the project obligation; project/workspace scope may not use it.
+- `delegated_to_project`: template scope only, requires `delegated_to: "project"`, `owner`, valid `reviewed_at` (freshness limits apply), and a rationale naming the project obligation; project/workspace scope may not use it. A delegated legal row also requires `obligations` (§5.2).
 - `open`: tracking only; blocks beta→stable promotion and is a periodic-audit gap.
 - Freshness: `reviewed_at` ≤365 days (≤180 days for high risk) at promotion/audit time. Staleness after promotion is a periodic-audit finding, never a retroactive promotion FAIL.
 - Template scope assesses design-level controls only (default agent permissions/settings, HITL hooks, logging/audit hooks, secret/access posture, default model/prompt/config, generated-output handling); runtime/data controls are `delegated_to_project`.
 
+### 5.1 What a template may delegate
+
+**A template delegates use. It does not delegate its own behaviour.** For each row, ask: can the adopter change the answer without changing the shipped files?
+
+- **Yes**: the row is about use, and the template may delegate it (for example the legal basis for personal data, worker consultation, sector permits, log retention). All seven legal domains and `data_governance`, `audit_logging_traceability`, `model_reliability_validation` are delegable.
+- **No**: the row is about the template, and the template assesses it (default agent permissions and human-approval controls). `access_control_hitl` is not delegable (schema `x-ai-governance.nonDelegableRows`).
+
+Delegation closes no known defect. A defect found in the shipped template stays open in a ticket or a private record; a rationale must not present it as the adopter's task.
+
+### 5.2 Named laws on delegated legal rows
+
+A delegated legal row carries `obligations`, a list with at least one entry for every declared jurisdiction:
+
+| Field | Meaning |
+|-------|---------|
+| `jurisdiction` | One of the declared codes |
+| `instrument` | Name of the law or regulation (4-200 characters) |
+| `adopter_check` | What the adopter has to check (20-400 characters) |
+| `verification` | `verified` (the name was checked against an authoritative source) or `unverified` |
+| `source` | The source checked; required when `verified` |
+
+A missing list, a missing jurisdiction, placeholder text (`TBD`, `TODO`, `N/A`, template braces) or text outside the lengths fails validation. The list is a starting point for the adopter's review, not a complete statement of the law and not legal advice.
+
+**Risk.** Delegation assesses nothing. A template with all legal rows delegated can pass R13 although nobody has done a legal review; the validator checks that laws are named, not that the list is right or complete; the adopter may not act on the obligation; no project-side gate checks that it did; and a delegation record does not decide legal liability. The high-risk `legal_review` requirement is not removed by delegation.
+
+### 5.3 Carry-over to the adopting project
+
+The project seed lists delegated obligations. `new-project.ts` and `upgrade-project.ts` (when the project has no assessment) read the variant template's assessment: each delegated row arrives `open` with `Delegated by template <name>: <rationale>` and its `obligations`, the template's `risk_triggers` and derived tier carry over, and no evidence, owner or date is copied. A missing or invalid template assessment gives a warning and the blank seed. An existing project assessment is never changed. The adopter assesses all 11 rows, confirms the jurisdictions and adds triggers for its own use.
+
 ## 6. Gate usage
 
 - **Design gate:** new AI/data/automation designs include the legal and IT-audit impact in the design doc and update the affected assessment rows.
-- **Beta→stable promotion:** readiness criterion R13 (`validate-variant-readiness.ts --deep --require-ready --record`) requires a complete template assessment and checklist row. Transitions on/after the implementation amendment date FAIL when R13 fails; pre-date stable templates soak as WARN.
-- **Periodic audit:** `bun scripts/ai-governance-audit.ts --scope workspace,templates` (hosted weekly) and `--scope fleet` (local weekly) report gaps and regressions. Phase 2 (`--mode enforce`) is active per DEC-20261219-01; workspace/templates are backfilled, and fleet enforcement gaps are surfaced as findings/tickets without blocking unrelated per-project `/sync` runs.
+- **Beta→stable promotion:** readiness criterion R13 (`validate-variant-readiness.ts --deep --require-ready --record`) requires a complete template assessment and checklist row. **Meaning of the check.** The promotion check verifies that the relevant laws and regulations are reflected in the template so that the adopting individual or organization can review them. It does not certify compliance and is not legal advice. For a delegated legal row, R13 therefore requires the named laws and adopter checks (§5.2); its report names the delegated rows, counts them apart from reviewed rows, and counts unverified references. Transitions on/after the implementation amendment date FAIL when R13 fails; pre-date stable templates soak as WARN.
+- **Periodic audit:** `bun scripts/ai-governance-audit.ts --scope workspace,templates` (hosted weekly) and `--scope fleet` (local weekly) report gaps and regressions, and list the rows each template delegates (no finding). Phase 2 (`--mode enforce`) is active per DEC-20261219-01; workspace/templates are backfilled, and fleet enforcement gaps are surfaced as findings/tickets without blocking unrelated per-project `/sync` runs.
 
 ## 7. Roles
 

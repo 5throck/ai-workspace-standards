@@ -440,7 +440,7 @@ Key rules:
 
 ### AI Governance & Audit-by-Design
 
-Any AI-capable design screens legal/regulatory obligations and IT-audit controls at design time and records evidence in `docs/ai-governance/assessment.json` against the schema SSOT (`docs/ai-governance/assessment.schema.json`). The normative standard is `docs/standards/ai-governance-and-audit-standard.md`.
+Any AI-capable design screens legal/regulatory obligations and IT-audit controls at design time and records evidence in `docs/ai-governance/assessment.json` against the schema SSOT (`docs/ai-governance/assessment.schema.json`). The normative standard is `docs/standards/ai-governance-and-audit-standard.md`. When the project was scaffolded from a template that delegated obligations, the project seed lists them as `open` rows with the named laws to review (not legal advice).
 
 - **Legal/regulatory domains**: labor law, personal information law, AI Basic Act (effective 2026-01-22), intellectual property/unfair competition, network/financial regulation, fair trade/labeling/advertising, industry-specific law — each `reviewed` with evidence or `not_applicable` with rationale.
 - **IT-audit controls by design**: data governance (lineage, bias assessment, de-identification, retention); audit logging/traceability (prompt/input, model version, output, agent access, tamper-evident storage); least-privilege access/API keys and human-in-the-loop for critical actions; model reliability (hallucination controls, drift monitoring, red-teaming, AI impact assessment, risk-management plan).
@@ -732,4 +732,4 @@ See the workspace governance documentation (Governance Enforcement Layers) and A
 
 ---
 
-*context.md version: 2.35*
+*context.md version: 2.36*

@@ -1,5 +1,12 @@
 #!/usr/bin/env bun
-// @version 1.0.2
+// @version 1.1.0
+// v1.1.0 (2026-12-26, design docs/designs/2026-12-26-ai-governance-legal-delegation-design.md):
+// legal_domains rows are delegable; schema nonDelegableRows locks access_control_hitl;
+// delegated rows require owner + reviewed_at (freshness applies); the summary counts
+// reviewed/not_applicable/delegated rows; renderAssessmentSeed carries a variant
+// template's delegated obligations, triggers and tier into the project seed.
+// A delegated legal row must name, for every declared jurisdiction, the law or
+// regulation and what the adopter has to check (`obligations`).
 // v1.0.2 (2026-12-21, T-20261219-004): add pure deriveAssessmentSubjectFromRemote(remoteUrl, dirName) — canonical project assessment subject from the git origin URL (fallback directory name) for worktree-safe seeding.
 // v1.0.1 (2026-12-19): biome formatting only — no behavior change.
 // v1.0.0 (2026-12-19, design docs/designs/2026-12-19-ai-governance-and-audit-design.md):
@@ -24,6 +31,7 @@ export interface AiGovernanceSchema {
   topLevelFields: readonly string[];
   industrySpecificDomain: string;
   delegableGroups: readonly string[];
+  nonDelegableRows: readonly string[];
   rowFields: readonly string[];
   raw: Record<string, unknown>;
 }
@@ -33,6 +41,14 @@ export interface AssessmentEvidence {
   value: string;
 }
 
+export interface LegalObligation {
+  jurisdiction: string;
+  instrument: string;
+  adopter_check: string;
+  verification: "verified" | "unverified";
+  source?: string;
+}
+
 export interface AssessmentRow {
   status: string;
   owner?: string;
@@ -40,6 +56,7 @@ export interface AssessmentRow {
   evidence?: AssessmentEvidence[];
   rationale?: string;
   delegated_to?: string;
+  obligations?: LegalObligation[];
 }
 
 export interface AiGovernanceAssessment {
@@ -75,6 +92,13 @@ export interface AssessmentValidationSummary {
   risk_triggers?: string[];
   jurisdictions?: string[];
   resolvedRows: number;
+  reviewedRows: number;
+  notApplicableRows: number;
+  /** Row ids delegated to the adopting project (also counted in resolvedRows). */
+  delegatedRows: string[];
+  /** Named laws/regulations on delegated legal rows, and how many are unverified. */
+  legalReferences: number;
+  unverifiedReferences: number;
   openRows: number;
   totalRows: number;
 }
@@ -157,6 +181,7 @@ export function schemaFromObject(raw: Record<string, unknown>): AiGovernanceSche
     freshnessDays?: Record<string, unknown>;
     industrySpecificDomain?: unknown;
     delegableGroups?: unknown;
+    nonDelegableRows?: unknown;
   };
   return {
     legalDomains: legal.required as string[],
@@ -179,6 +204,7 @@ export function schemaFromObject(raw: Record<string, unknown>): AiGovernanceSche
     industrySpecificDomain:
       typeof xgo.industrySpecificDomain === "string" ? xgo.industrySpecificDomain : "industry_specific",
     delegableGroups: asStrings(xgo.delegableGroups).length ? asStrings(xgo.delegableGroups) : ["it_audit_controls"],
+    nonDelegableRows: asStrings(xgo.nonDelegableRows),
     rowFields: Object.keys(
       (raw.$defs as Record<string, { properties?: Record<string, unknown> }> | undefined)?.assessmentRow?.properties ??
         {},
@@ -229,6 +255,24 @@ function evidenceValueResolves(root: string, value: string): boolean {
   return true;
 }
 
+function emptyValidationSummary(): AssessmentValidationSummary {
+  return {
+    resolvedRows: 0,
+    reviewedRows: 0,
+    notApplicableRows: 0,
+    delegatedRows: [],
+    legalReferences: 0,
+    unverifiedReferences: 0,
+    openRows: 0,
+    totalRows: 0,
+  };
+}
+
+const PLACEHOLDER_RE =
+  /^(?:tbd|tba|todo|fixme|n\/?a|none|unknown|placeholder|x+|[.?*_-]+)$|\{\{|\}\}|<[^>]*>|\b(?:TBD|TODO|FIXME)\b|lorem ipsum/i;
+const OBLIGATION_FIELDS = ["jurisdiction", "instrument", "adopter_check", "verification", "source"];
+const OBLIGATION_LENGTHS = { instrument: [4, 200], adopter_check: [20, 400] } as const;
+
 /** Validate one assessment object against the schema-derived rules. */
 export function validateAssessment(data: unknown, opts: ValidateAssessmentOptions): AssessmentValidationResult {
   const schema = opts.schema ?? loadAiGovernanceSchema(opts.schemaPath, opts.root);
@@ -237,7 +281,7 @@ export function validateAssessment(data: unknown, opts: ValidateAssessmentOption
     findings.push({ code, severity: "error", field, message });
   const gap = (code: string, field: string, message: string) =>
     findings.push({ code, severity: opts.gapSeverity ?? "error", field, message });
-  const summary: AssessmentValidationSummary = { resolvedRows: 0, openRows: 0, totalRows: 0 };
+  const summary = emptyValidationSummary();
 
   if (!data || typeof data !== "object" || Array.isArray(data)) {
     err("schema-invalid", "(root)", "assessment must be a JSON object");
@@ -309,6 +353,70 @@ export function validateAssessment(data: unknown, opts: ValidateAssessmentOption
     ? jurisdictions.filter((j): j is string => typeof j === "string")
     : [];
 
+  const checkReviewAge = (field: string, reviewedAt: string) => {
+    if (dateDays(reviewedAt, today) < 0)
+      err("invalid-date", `${field}.reviewed_at`, `reviewed_at '${reviewedAt}' is in the future`);
+    const age = dateDays(reviewedAt, asOf);
+    if (age > freshDays)
+      gap(
+        "row-stale",
+        `${field}.reviewed_at`,
+        `reviewed_at ${reviewedAt} is ${age} days old (max ${freshDays} for ${declaredTier})`,
+      );
+  };
+  /** Shape check of `obligations`; `required` also demands one per declared jurisdiction. */
+  const checkObligations = (field: string, value: unknown, required: boolean) => {
+    const at = `${field}.obligations`;
+    if (value === undefined || (Array.isArray(value) && value.length === 0)) {
+      if (required)
+        err(
+          "missing-obligations",
+          at,
+          "a delegated legal row must name the laws/regulations and what the adopter must check",
+        );
+      return;
+    }
+    if (!Array.isArray(value)) {
+      err("schema-invalid", at, "obligations must be an array");
+      return;
+    }
+    const declared = Array.isArray(jurisdictions) ? jurisdictions.filter((j) => typeof j === "string") : [];
+    const covered = new Set<string>();
+    for (const [i, entry] of value.entries()) {
+      const here = `${at}[${i}]`;
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+        err("schema-invalid", here, "obligation must be an object");
+        continue;
+      }
+      const o = entry as Record<string, unknown>;
+      for (const k of Object.keys(o))
+        if (!OBLIGATION_FIELDS.includes(k)) err("schema-invalid", `${here}.${k}`, `unknown obligation field '${k}'`);
+      let complete = true;
+      for (const [key, [min, max]] of Object.entries(OBLIGATION_LENGTHS)) {
+        const text = typeof o[key] === "string" ? (o[key] as string).trim() : "";
+        if (!text || PLACEHOLDER_RE.test(text) || text.length < min || text.length > max) {
+          complete = false;
+          err("placeholder-obligation", `${here}.${key}`, `${key} must be real text of ${min}-${max} characters`);
+        }
+      }
+      if (typeof o.jurisdiction !== "string" || !declared.includes(o.jurisdiction)) {
+        err("schema-invalid", `${here}.jurisdiction`, `jurisdiction '${String(o.jurisdiction)}' is not declared`);
+      } else if (complete) covered.add(o.jurisdiction);
+      if (o.verification !== "verified" && o.verification !== "unverified")
+        err("schema-invalid", `${here}.verification`, "verification must be verified|unverified");
+      const source = typeof o.source === "string" ? o.source.trim() : "";
+      if (o.verification === "verified" && (!source || PLACEHOLDER_RE.test(source)))
+        err("placeholder-obligation", `${here}.source`, "a verified reference needs the source it was checked against");
+      if (required) {
+        summary.legalReferences++;
+        if (o.verification !== "verified") summary.unverifiedReferences++;
+      }
+    }
+    if (!required) return;
+    for (const j of declared)
+      if (!covered.has(j as string))
+        err("missing-obligations", at, `no named law/regulation for declared jurisdiction '${String(j)}'`);
+  };
   const checkGroup = (groupName: "legal_domains" | "it_audit_controls", requiredIds: readonly string[]) => {
     const delegable = schema.delegableGroups.includes(groupName);
     const group = obj[groupName];
@@ -337,6 +445,13 @@ export function validateAssessment(data: unknown, opts: ValidateAssessmentOption
         err("schema-invalid", `${field}.status`, `invalid status '${status}' (allowed: ${schema.statuses.join(",")})`);
         continue;
       }
+      const delegatedLegal =
+        status === "delegated_to_project" &&
+        groupName === "legal_domains" &&
+        delegable &&
+        !!opts.allowDelegatedToProject &&
+        !schema.nonDelegableRows.includes(id);
+      checkObligations(field, r.obligations, delegatedLegal);
       if (status === "open") {
         summary.openRows++;
         gap("row-open", field, `row '${id}' is still open`);
@@ -353,6 +468,14 @@ export function validateAssessment(data: unknown, opts: ValidateAssessmentOption
           );
           continue;
         }
+        if (schema.nonDelegableRows.includes(id)) {
+          err(
+            "delegated-not-allowed",
+            field,
+            `row '${id}' describes the template's own behaviour and cannot be delegated`,
+          );
+          continue;
+        }
         if (r.delegated_to !== "project")
           err("schema-invalid", `${field}.delegated_to`, "delegated_to_project requires delegated_to: 'project'");
         if (typeof r.rationale !== "string" || !r.rationale.trim())
@@ -361,7 +484,15 @@ export function validateAssessment(data: unknown, opts: ValidateAssessmentOption
             `${field}.rationale`,
             "delegated_to_project requires a rationale naming the project obligation",
           );
-        else summary.resolvedRows++;
+        else {
+          summary.resolvedRows++;
+          summary.delegatedRows.push(id);
+        }
+        if (typeof r.owner !== "string" || !r.owner.trim())
+          err("missing-owner", `${field}.owner`, "delegated_to_project requires owner");
+        if (!validDate(r.reviewed_at))
+          err("invalid-date", `${field}.reviewed_at`, "delegated_to_project requires valid reviewed_at YYYY-MM-DD");
+        else checkReviewAge(field, r.reviewed_at);
         continue;
       }
       if (status === "reviewed") {
@@ -392,18 +523,9 @@ export function validateAssessment(data: unknown, opts: ValidateAssessmentOption
             }
           }
         }
-        if (validDate(r.reviewed_at)) {
-          if (dateDays(r.reviewed_at, today) < 0)
-            err("invalid-date", `${field}.reviewed_at`, `reviewed_at '${r.reviewed_at}' is in the future`);
-          const age = dateDays(r.reviewed_at, asOf);
-          if (age > freshDays)
-            gap(
-              "row-stale",
-              `${field}.reviewed_at`,
-              `reviewed_at ${r.reviewed_at} is ${age} days old (max ${freshDays} for ${declaredTier})`,
-            );
-        }
+        if (validDate(r.reviewed_at)) checkReviewAge(field, r.reviewed_at);
         summary.resolvedRows++;
+        summary.reviewedRows++;
         continue;
       }
       if (status === "not_applicable") {
@@ -424,18 +546,9 @@ export function validateAssessment(data: unknown, opts: ValidateAssessmentOption
             "industry_specific not_applicable requires a domain-specific rationale naming the industry/sector scope",
           );
         }
-        if (validDate(r.reviewed_at)) {
-          if (dateDays(r.reviewed_at, today) < 0)
-            err("invalid-date", `${field}.reviewed_at`, `reviewed_at '${r.reviewed_at}' is in the future`);
-          const age = dateDays(r.reviewed_at, asOf);
-          if (age > freshDays)
-            gap(
-              "row-stale",
-              `${field}.reviewed_at`,
-              `reviewed_at ${r.reviewed_at} is ${age} days old (max ${freshDays} for ${declaredTier})`,
-            );
-        }
+        if (validDate(r.reviewed_at)) checkReviewAge(field, r.reviewed_at);
         summary.resolvedRows++;
+        summary.notApplicableRows++;
       }
     }
   };
@@ -499,7 +612,7 @@ export function validateAssessment(data: unknown, opts: ValidateAssessmentOption
 }
 
 export function validateAssessmentFile(filePath: string, opts: ValidateAssessmentOptions): AssessmentValidationResult {
-  const emptySummary: AssessmentValidationSummary = { resolvedRows: 0, openRows: 0, totalRows: 0 };
+  const emptySummary = emptyValidationSummary();
   if (!existsSync(filePath)) {
     const shown = relative(opts.root, filePath).replace(/\\/g, "/") || filePath;
     return {
@@ -553,15 +666,93 @@ export function deriveAssessmentSubjectFromRemote(remoteUrl: string | null | und
   return dirName;
 }
 
-/** Build a project seed assessment from the common template. */
+export interface DelegatedObligation {
+  group: "legal_domains" | "it_audit_controls";
+  id: string;
+  rationale: string;
+  references?: LegalObligation[];
+}
+
+export interface VariantAssessment {
+  risk_triggers: string[];
+  obligations: DelegatedObligation[];
+}
+
+/** Read the parts of a variant template assessment that carry into a project.
+ *  Returns null when the text is missing or is not a usable assessment. */
+export function parseVariantAssessment(text: string | null | undefined): VariantAssessment | null {
+  if (!text) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+  if (!isObject(parsed) || !Array.isArray(parsed.risk_triggers)) return null;
+  const obligations: DelegatedObligation[] = [];
+  for (const group of ["legal_domains", "it_audit_controls"] as const) {
+    const rows = parsed[group];
+    if (!isObject(rows)) return null;
+    for (const [id, row] of Object.entries(rows)) {
+      if (isObject(row) && row.status === "delegated_to_project")
+        obligations.push({
+          group,
+          id,
+          rationale: typeof row.rationale === "string" ? row.rationale : "",
+          ...(Array.isArray(row.obligations) ? { references: row.obligations as LegalObligation[] } : {}),
+        });
+    }
+  }
+  return {
+    risk_triggers: parsed.risk_triggers.filter((t): t is string => typeof t === "string"),
+    obligations,
+  };
+}
+
+/** Build a project seed assessment from the common template. With `variant`, each
+ *  row the variant template delegated arrives `open` with the obligation text, and
+ *  the template's triggers and derived tier carry over. Evidence, owner and dates
+ *  never carry over: they would look like a review by the adopter. */
 export function renderAssessmentSeed(
   templateText: string,
-  opts: { subject: string; scope?: "project" | "template" | "workspace"; date?: string },
+  opts: {
+    subject: string;
+    scope?: "project" | "template" | "workspace";
+    date?: string;
+    variant?: { name: string; assessmentText: string | null };
+    schema?: AiGovernanceSchema;
+    onWarning?: (message: string) => void;
+  },
 ): string {
   const parsed = JSON.parse(templateText) as Record<string, unknown>;
   parsed.subject = opts.subject;
   parsed.scope = opts.scope ?? "project";
   parsed.updated_at = opts.date ?? new Date().toISOString().slice(0, 10);
+  if (opts.variant) {
+    const variant = parseVariantAssessment(opts.variant.assessmentText);
+    if (!variant) {
+      opts.onWarning?.(
+        `template assessment of ${opts.variant.name} is missing or cannot be parsed; writing the blank seed`,
+      );
+    } else {
+      const schema = opts.schema ?? loadAiGovernanceSchema();
+      const tier = deriveRiskTier(variant.risk_triggers, schema);
+      parsed.risk_triggers = variant.risk_triggers;
+      parsed.risk_tier = tier;
+      parsed.legal_review = { required: tier === "high" };
+      for (const o of variant.obligations) {
+        const rows = parsed[o.group] as Record<string, AssessmentRow> | undefined;
+        if (!rows?.[o.id]) continue;
+        rows[o.id] = {
+          status: "open",
+          owner: "",
+          rationale: `Delegated by template ${opts.variant.name}: ${o.rationale}`,
+          ...(o.references?.length ? { obligations: o.references } : {}),
+        };
+      }
+    }
+  }
   return `${JSON.stringify(parsed, null, 2)}\n`;
 }
 
