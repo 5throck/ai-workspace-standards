@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: 950fd69213ad7d81382e98e5e672a3483599bc6e92c969825596ba987b6b5fd8
+content_hash: 55a174678b6b316e63d23e48b86c621f80c1234ee23ae64f528a2e656f5d7948
 ---
 
 # co-safety
@@ -162,6 +162,22 @@ This variant focuses on EHS / industrial-safety compliance — legal_basis-gated
 
 Promoted from beta on 2026-11-30. See `variant.json` for lifecycle history.
 
+<!-- COMMON-DISCLAIMER:START sha256=e6f3ca246d9f -->
+### Responsibility and Disclaimer
+
+The workspace template used here is a tool. Its outputs support decisions. They are not professional advice.
+
+The individual or company that adopts the template is responsible for:
+
+- how the template and its outputs are used
+- how data is collected, stored, processed and shared
+- compliance with applicable laws and regulations
+- the permits and licenses that its activities need
+- every decision made with or without its outputs
+
+Warranty and liability terms are in the LICENSE file.
+<!-- COMMON-DISCLAIMER:END -->
+
 ---
 
-*Last Updated: 2026-12-09*
+*Last Updated: 2026-12-26*

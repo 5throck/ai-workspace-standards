@@ -1,6 +1,6 @@
 ---
 sync_version: 4
-content_hash: 3d6f1d06c024700276745aabf1ed3526f2722b7f43d8e8b086c6050e1e981054
+content_hash: b7ebbf6f59db7f3199acd6d3ade7dd29c4e6c77a14d04e537e002cec18ca9a3f
 ---
 
 **Languages**: [English](README.md) · [한국어](README_ko.md) · [Español](README_es.md) · [日本語](README_ja.md)
@@ -45,7 +45,7 @@ Modern AI-assisted development requires more than prompts - it requires **consis
 
 ### Built-in Country Profiles
 
-Korean jurisdiction support ships with the workspace: a **KR country profile** (see the exemplar at [`templates/co-news/docs/countries/KR.md`](templates/co-news/docs/countries/KR.md)), six **KR-scoped `k-*` data skills** (statute lookup `k-law`, disclosures `k-dart`, statistics `k-kosis`, market data `k-krx`, macro-financial `k-ecos`, public data `k-opendata`), and per-project country configuration (`variant.json` `country_config`). A project declares its target country; KR projects automatically receive the k-* skills, Korean regulatory anchors, and the country API-key block in `.env.sample`. Country profiles ship per-variant/per-project rather than at the workspace root — see [`templates/common/docs/country-profiles.md`](templates/common/docs/country-profiles.md) for the shared reference. Variants currently shipping a KR profile: co-consult, co-export, co-hr, co-news, co-price, and co-safety.
+Korean jurisdiction support ships with the workspace: a **KR country profile** (see the exemplar at [`templates/co-news/docs/countries/KR.md`](templates/co-news/docs/countries/KR.md)), six **KR-scoped `k-*` data skills** (statute lookup `k-law`, disclosures `k-dart`, statistics `k-kosis`, market data `k-krx`, macro-financial `k-ecos`, public data `k-opendata`), and per-project country configuration (`variant.json` `country_config`). A project declares its target country; KR projects automatically receive the k-* skills, Korean regulatory anchors, and the country API-key block in `.env.sample`. Country profiles ship per-variant/per-project rather than at the workspace root — see [`templates/common/docs/country-profiles.md`](templates/common/docs/country-profiles.md) for the shared reference. Variants currently shipping a KR profile: co-abap, co-architect, co-consult, co-deck, co-export, co-hr, co-newbiz, co-news, co-price, co-safety, and co-work.
 
 ---
 
@@ -265,7 +265,7 @@ C:\git\ (workspace root - this repo)
     ├── co-hr/               # ✅ Stable — HR & labor-relations consulting agent team (KR country profile included)
     ├── co-safety/           # ✅ Stable — EHS/GxP compliance platform agent team (KR country profile included)
     ├── co-price/            # 🔶 Beta — pricing management & consulting simulator (multi-industry, KR country profile included)
-    ├── co-newbiz/           # 🔶 Beta — new-business review team with a runnable web application
+    ├── co-newbiz/           # 🔶 Beta — new-business review team with a runnable web application (KR country profile included)
     ├── co-architect/        # 🔶 Beta — architecture-firm collaboration agent team (KR country profile included)
     ├── co-learning/         # 🔶 Beta — learning & assessment workflow agent team (derived from co-develop)
     └── co-utility/          # 🔶 Beta — standalone utility/tool app agent team (adoption-only; doctrine from the QuickDL engagement)
@@ -450,4 +450,4 @@ AGPL-3.0 - see [LICENSE](LICENSE)
 
 ---
 
-*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-25*
+*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-26*

@@ -45,7 +45,7 @@ sync_version: 4
 
 ### 同梱の国プロファイル (Built-in Country Profiles)
 
-韓国管轄サポートはワークスペースに同梱されています：**KR国プロファイル**（サンプルは[`templates/co-news/docs/countries/KR.md`](templates/co-news/docs/countries/KR.md)を参照）、6つの**KRスコープの`k-*`データスキル**（法令検索`k-law`、開示`k-dart`、統計`k-kosis`、市場データ`k-krx`、マクロ金融`k-ecos`、公的データ`k-opendata`）、およびプロジェクトごとの国設定（`variant.json`の`country_config`）。プロジェクトは対象国を宣言し、KRプロジェクトはk-*スキル、韓国の規制アンカー、`.env.sample`内の国別APIキーブロックを自動的に受け取ります。国プロファイルはワークスペースルートではなくバリアント/プロジェクトごとに同梱されます — 共有リファレンスは[`templates/common/docs/country-profiles.md`](templates/common/docs/country-profiles.md)を参照してください。現在KRプロファイルを同梱しているバリアント：co-consult、co-export、co-hr、co-news、co-price、co-safety。
+韓国管轄サポートはワークスペースに同梱されています：**KR国プロファイル**（サンプルは[`templates/co-news/docs/countries/KR.md`](templates/co-news/docs/countries/KR.md)を参照）、6つの**KRスコープの`k-*`データスキル**（法令検索`k-law`、開示`k-dart`、統計`k-kosis`、市場データ`k-krx`、マクロ金融`k-ecos`、公的データ`k-opendata`）、およびプロジェクトごとの国設定（`variant.json`の`country_config`）。プロジェクトは対象国を宣言し、KRプロジェクトはk-*スキル、韓国の規制アンカー、`.env.sample`内の国別APIキーブロックを自動的に受け取ります。国プロファイルはワークスペースルートではなくバリアント/プロジェクトごとに同梱されます — 共有リファレンスは[`templates/common/docs/country-profiles.md`](templates/common/docs/country-profiles.md)を参照してください。現在KRプロファイルを同梱しているバリアント：co-abap、co-architect、co-consult、co-deck、co-export、co-hr、co-newbiz、co-news、co-price、co-safety、co-work。
 
 ---
 
@@ -249,7 +249,7 @@ C:\git\ (ワークスペースルート - このリポジトリ)
     ├── co-hr/               # 🔶 ベータ — 労務・HRコンサルティングエージェントチーム（KR国プロファイル同梱）
     ├── co-safety/           # 🔶 ベータ — EHS/GxPコンプライアンスプラットフォームエージェントチーム（KR国プロファイル同梱）
     ├── co-price/            # 🔶 ベータ — 多業種対応の価格管理・コンサルティングシミュレータ（KR国プロファイル同梱）
-    ├── co-newbiz/           # 🔶 ベータ — 実行可能なWebアプリケーションを備えた新規事業レビューチーム
+    ├── co-newbiz/           # 🔶 ベータ — 実行可能なWebアプリケーションを備えた新規事業レビューチーム（KR国プロファイル同梱）
     ├── co-architect/        # 🔶 ベータ — 建築設計事務所向けコラボレーションエージェントチーム（KR国プロファイル同梱）
     ├── co-learning/         # 🔶 ベータ — 学習・評価ワークフローエージェントチーム（co-develop派生）
     └── co-utility/          # 🔶 ベータ — スタンドアロン ユーティリティ/ツールアプリエージェントチーム（adoption-only; QuickDL案件由来）
@@ -432,4 +432,4 @@ AGPL-3.0 - [LICENSE](LICENSE)を参照
 
 ---
 
-*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-25*
+*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-26*

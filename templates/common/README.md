@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: afde83eaa211af6a34882a970becd8504d54a39a906ba1a1e7fa255e54baf761
+content_hash: e2187fa95c4b774d92488af52e1285aa7f23be03c07790cec996b517fa40ff75
 ---
 
 # [Project Name]
@@ -132,3 +132,19 @@ Daily operations are driven by slash commands (registered as Skills by Claude Co
 ## License
 
 GNU Affero General Public License v3.0 (AGPL-3.0) - see [LICENSE](LICENSE)
+
+<!-- COMMON-DISCLAIMER:START sha256=e6f3ca246d9f -->
+### Responsibility and Disclaimer
+
+The workspace template used here is a tool. Its outputs support decisions. They are not professional advice.
+
+The individual or company that adopts the template is responsible for:
+
+- how the template and its outputs are used
+- how data is collected, stored, processed and shared
+- compliance with applicable laws and regulations
+- the permits and licenses that its activities need
+- every decision made with or without its outputs
+
+Warranty and liability terms are in the LICENSE file.
+<!-- COMMON-DISCLAIMER:END -->

@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: 56ebbff789207abce79df26e596d78e2b349b90c5b10851a663706dcaaf409b6
+content_hash: 5e8890adaf64d58e693678413d9ae403a90aa99a48379414c6ccef926354642d
 ---
 
 # co-utility
@@ -133,6 +133,22 @@ This variant focuses on Standalone utility/tool applications — multi-interface
 
 See `scripts/helpers/variant-governance-rules.ts` for promotion criteria.
 
+<!-- COMMON-DISCLAIMER:START sha256=e6f3ca246d9f -->
+### Responsibility and Disclaimer
+
+The workspace template used here is a tool. Its outputs support decisions. They are not professional advice.
+
+The individual or company that adopts the template is responsible for:
+
+- how the template and its outputs are used
+- how data is collected, stored, processed and shared
+- compliance with applicable laws and regulations
+- the permits and licenses that its activities need
+- every decision made with or without its outputs
+
+Warranty and liability terms are in the LICENSE file.
+<!-- COMMON-DISCLAIMER:END -->
+
 ---
 
-*Last Updated: 2026-12-09*
+*Last Updated: 2026-12-26*

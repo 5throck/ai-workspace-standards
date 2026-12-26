@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: 2b6d9459b843834dd83f680a58fd8be7cc1e7c3a16a8ddfda66be99586e89909
+content_hash: fd8539e7cb74055d38c2dbf0bfbeccb86a21008eaa64ee5216f8b4723722e6e3
 ---
 
 # co-export
@@ -139,6 +139,22 @@ This variant focuses on AI-assisted trade and regulatory compliance consulting e
 
 Promoted from beta on 2026-11-30. See `variant.json` for lifecycle history.
 
+<!-- COMMON-DISCLAIMER:START sha256=e6f3ca246d9f -->
+### Responsibility and Disclaimer
+
+The workspace template used here is a tool. Its outputs support decisions. They are not professional advice.
+
+The individual or company that adopts the template is responsible for:
+
+- how the template and its outputs are used
+- how data is collected, stored, processed and shared
+- compliance with applicable laws and regulations
+- the permits and licenses that its activities need
+- every decision made with or without its outputs
+
+Warranty and liability terms are in the LICENSE file.
+<!-- COMMON-DISCLAIMER:END -->
+
 ---
 
-*Last Updated: 2026-12-09*
+*Last Updated: 2026-12-26*

@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: b5557bb58f43b85c12d6b2498e55ad5a3b42ba23b2e6354bc0a2b77fc70de1d8
+content_hash: 8f31f5ab013c1b217d702f151c827cebf33f53d3689ee4e1542127bd2a46a24c
 ---
 
 # co-architect
@@ -185,6 +185,22 @@ This variant focuses on General work, research, documentation, and project coord
 
 See `scripts/helpers/variant-governance-rules.ts` for promotion criteria.
 
+<!-- COMMON-DISCLAIMER:START sha256=e6f3ca246d9f -->
+### Responsibility and Disclaimer
+
+The workspace template used here is a tool. Its outputs support decisions. They are not professional advice.
+
+The individual or company that adopts the template is responsible for:
+
+- how the template and its outputs are used
+- how data is collected, stored, processed and shared
+- compliance with applicable laws and regulations
+- the permits and licenses that its activities need
+- every decision made with or without its outputs
+
+Warranty and liability terms are in the LICENSE file.
+<!-- COMMON-DISCLAIMER:END -->
+
 ---
 
-*Last Updated: 2026-12-09*
+*Last Updated: 2026-12-26*
