@@ -1,0 +1,38 @@
+schemaVersion: 1
+id: T-20261227-012
+kind: manual
+title: >-
+  CI failure on upgrade PR co-learning#96: GitHub account billing — CI jobs not
+  started (payment/spending limit issue)
+priority: high
+description: >-
+  Upgrade PR 5throck/co-learning#96 has CI failures due to GitHub account
+  billing issue. All CI jobs failed to start. PR stays open (merge predicate not
+  satisfied). Needs billing resolution before merge can proceed.
+status: done
+attempts: 0
+created_at: '2026-12-27T07:04:20.285+09:00'
+history:
+  - at: '2026-12-27T07:04:20.285+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-27T09:16:24.284+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-27T09:16:24.311+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-27T09:16:24.339+09:00'
+    from: running
+    to: review
+  - at: '2026-12-27T09:16:24.368+09:00'
+    from: review
+    to: done
+result: merged-via-billing-wall-exception
+error: null
+fingerprint: sha256:df86ba76e484afa28012a45bf58d61e774394c4908ca7f8ae18b9b5dc5bf0e98
+evidence:
+  - >-
+    CI never-started due to GitHub account billing failure; battery 3/3 exit 0;
+    external-deps 0 fail 0 warn; merged under owner-reauthorized billing-wall
+    exception (wall-exception kind)

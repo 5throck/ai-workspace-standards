@@ -1,0 +1,37 @@
+schemaVersion: 1
+id: T-20261227-009
+kind: manual
+title: >-
+  CI failure on upgrade PR co-consult#205: arm, Documentation Audit, Dependency
+  Audit, Secret Scan, Unit Tests, App Build all FAILURE
+priority: high
+description: >-
+  Upgrade PR 5throck/co-consult#205 has 6 CI failures. PR stays open (merge
+  predicate not satisfied). Needs investigation.
+status: done
+attempts: 0
+created_at: '2026-12-27T06:20:26.506+09:00'
+history:
+  - at: '2026-12-27T06:20:26.506+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-27T09:16:23.943+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-27T09:16:23.973+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-27T09:16:24.001+09:00'
+    from: running
+    to: review
+  - at: '2026-12-27T09:16:24.029+09:00'
+    from: review
+    to: done
+result: merged-via-billing-wall-exception
+error: null
+fingerprint: sha256:8bfee8404aee547a5bf89d767a2cddcc50047417802a4c9c10dba06a731c147a
+evidence:
+  - >-
+    CI never-started due to GitHub account billing failure; battery 3/3 exit 0;
+    external-deps 0 fail 0 warn; merged under owner-reauthorized billing-wall
+    exception (wall-exception kind)
