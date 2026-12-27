@@ -10272,28 +10272,26 @@ if (surfacesAllowsPass(TEMPLATE_TREE_SYNC_PASS)) {
       // config (co-abap, co-safety) are never touched; the graft section there is a
       // one-time manual TOML edit, not a file overwrite.
       if (existsSync(dest)) {
-        // Trail upgrade propagation: an unmodified delivered trail skeleton (project bytes equal
-        // the recorded baseline) follows a template refresh; a trail-init-modified copy keeps
-        // its own bytes (project hash != baseline) and stays SEED_SKIP.
+        // Trail upgrade propagation: the `.trail` skeleton trio is tool-owned vendor wiring
+        // (templates/common/.trail mirrors the root trail init bytes). A project copy that differs
+        // from the template (older vendor version) follows the template refresh; a local trail
+        // init with the same vendor version is byte-identical and a no-op.
         if (rel === ".trail/hook.cjs" || rel === ".trail/README.md" || rel === ".trail/.gitignore") {
-          const prior = priorBaselines[rel];
           const destText = readFileSync(dest, "utf8");
-          if (prior && baselineKeyFor(rel, destText) === prior.hash) {
-            const templateText = readFileSync(abs, "utf8");
-            if (destText !== templateText) {
-              console.log(`  ${dryTag}TRAIL SKELETON REFRESH: ${rel} — refreshed to the template copy`);
-              if (!dryRun) writeFileSync(dest, templateText, "utf8");
-              recordDecision(
-                rel,
-                claim.policy,
-                TEMPLATE_TREE_SYNC_PASS,
-                "ADOPT",
-                "unmodified delivered trail skeleton refreshed to the template copy (trail upgrade propagation)",
-              );
-              noteDelivered(rel);
-              treeChanged++;
-              continue;
-            }
+          const templateText = readFileSync(abs, "utf8");
+          if (destText !== templateText) {
+            console.log(`  ${dryTag}TRAIL SKELETON REFRESH: ${rel} — refreshed to the template copy`);
+            if (!dryRun) writeFileSync(dest, templateText, "utf8");
+            recordDecision(
+              rel,
+              claim.policy,
+              TEMPLATE_TREE_SYNC_PASS,
+              "ADOPT",
+              "tool-owned trail wiring refreshed to the template copy (trail upgrade propagation)",
+            );
+            noteDelivered(rel);
+            treeChanged++;
+            continue;
           }
         }
         // D3 decision log: SEED_SKIP (INFO) — project-owned, seed withheld.
