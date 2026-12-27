@@ -76,8 +76,11 @@
   ],
   "exclude": [
     {
-      "paths": ["app/web-next/app/favicon.ico"],
-      "reason": "Binary not yet reviewed by the owner; the template ships without a favicon"
+      "paths": [
+        "skills/handbook/references/AUTHORING_GUIDELINES.md",
+        "skills/script-lifecycle-manager/SKILL.md"
+      ],
+      "reason": "Inherited common assets with scaffold-rendered variant placeholders"
     },
     {
       "paths": [
@@ -457,12 +460,15 @@
         "scripts/lib/skill-graph-compat.ts",
         "scripts/lib/skills-used.ts",
         "scripts/lib/snapshot-freshness.ts",
+        "scripts/lib/source-files.ts",
         "scripts/lib/spec-landing.ts",
         "scripts/lib/spec-record-gates.ts",
         "scripts/lib/ssrf.ts",
+        "scripts/lib/template-hash.ts",
         "scripts/lib/template-vintage.ts",
         "scripts/lib/trail-block-parity.ts",
         "scripts/lib/upgrade-policy.ts",
+        "scripts/lib/variant-delivery.ts",
         "scripts/lib/variant-overlay-guard.ts",
         "scripts/lib/workspace-hygiene.ts",
         "scripts/lib/worktree-prep.ts",
@@ -487,6 +493,7 @@
         "scripts/skill-session-review.ts",
         "scripts/spec-register.ts",
         "scripts/sync-agent-mirrors.ts",
+        "scripts/sync-disclaimer.ts",
         "scripts/sync-md.ts",
         "scripts/sync-skill-status.ts",
         "scripts/sync-skills.ts",
@@ -815,6 +822,12 @@
     }
   ],
   "reviewedBinaries": [
+    {
+      "reason": "Owner approved inclusion after review of the single PNG icon; this pin applies to these exact bytes.",
+      "files": {
+        "app/web-next/app/favicon.ico": "66b20b7e6840b1aff1fc307c90447566832234c289302e84f9585c3057158cdd"
+      }
+    },
     {
       "reason": "Wiki screenshots; AI visual review by an agent on 2026-12-24; not a human EG5 sign-off",
       "files": {

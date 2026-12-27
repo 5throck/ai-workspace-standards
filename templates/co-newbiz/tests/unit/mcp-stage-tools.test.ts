@@ -1,4 +1,4 @@
-// @version 1.0.0
+// @version 1.0.1
 /**
  * Wave M PR M-2 (ADR-0154) — the S1-S12 tool set, its coverage gate, and the
  * human-only boundary. No database: the registry is inspected statically and
@@ -54,7 +54,7 @@ describe("coverage gate", () => {
     // Artifacts 34: v2.9.0 added the S2 required artifact 진입시장 산정
     // (stage:S2:2, read via get_entry_market_derivation).
     expect(report.activities).toBe(61); // v2.23.0: +1 (S1 data-source-acquisition); ADR-0185: +9 (7 S9 DD validators, 2 S4); ADR-0187 P0: +3 (S3 synergy-red-team, capability-register-greenfield/-brownfield); P2: +1 (S4 regulatory-screening, human-only exclusion)
-    expect(report.artifacts).toBe(38); // deal-shape-to-S7: +1 (stage:S7:4 deal-shape evaluation, covered by get/record_deal_shape_evaluation); was 37: ADR-0187 P2: +1 (stage:S4:5 legal-regulatory screen); P3: +2 (stage:S5:3/4 feasibility and site-selection checklists) - all via propose_gate_decision
+    expect(report.artifacts).toBe(38); // deal-shape-to-S7: +1 (stage:S7:4 deal-shape evaluation, covered by get_deal_shape_evaluations); was 37: ADR-0187 P2: +1 (stage:S4:5 legal-regulatory screen); P3: +2 (stage:S5:3/4 feasibility and site-selection checklists) - all via propose_gate_decision
   });
 
   test("the coverage script fails when a human-only route gains a tool (self-test)", async () => {

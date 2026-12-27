@@ -1,4 +1,4 @@
-// @version 1.0.0
+// @version 1.0.1
 /**
  * MCP contract improvements (design 2026-12-17-mcp-contract-improvements-design):
  * typed body schemas, structured error results, annotations/scope-aware lists,
@@ -94,7 +94,7 @@ async function pollJob(client: Client, jobId: string, untilDone = 500): Promise<
 describe("P0-1 typed body schemas", () => {
   test("every body-bearing tool advertises a typed object schema", () => {
     const bodyTools = REGISTRY.filter((t) => t.inputSchema.properties?.body);
-    expect(bodyTools.length).toBe(63);
+    expect(bodyTools.length).toBe(61);
     for (const tool of bodyTools) {
       const schema = BODY_SCHEMAS[tool.name];
       expect(schema, tool.name).toBeDefined();
@@ -108,7 +108,7 @@ describe("P0-1 typed body schemas", () => {
     // Every body tool with documented/typed payload fields exposes them; optional
     // no-body generation/recommendation calls stay open objects.
     const typed = bodyTools.filter((t) => Object.keys((BODY_SCHEMAS[t.name].properties as object) ?? {}).length > 0);
-    expect(typed.length).toBeGreaterThanOrEqual(50);
+    expect(typed.length).toBeGreaterThanOrEqual(48);
   });
 
   test("high-value body schemas expose required keys, enums and limits", () => {
@@ -134,8 +134,6 @@ describe("P0-1 typed body schemas", () => {
       "target_year",
     ]);
 
-    const shape = BODY_SCHEMAS.record_deal_shape_evaluation.properties as Record<string, any>;
-    expect(shape.shapes.items.properties.shape.enum).toContain("full_acquisition");
     expect(BODY_SCHEMAS.inspect_market_publisher_series.required).toEqual(["url"]);
   });
 });
@@ -198,7 +196,7 @@ describe("P0-3 annotations, locale and scope-aware list", () => {
     const write = defs.find((d) => d.name === "create_opportunity")!.annotations!;
     expect(write.readOnlyHint).toBe(false);
     expect(write.destructiveHint).toBe(false);
-    expect(defs.find((d) => d.name === "exclude_candidate")!.annotations!.destructiveHint).toBe(true);
+    expect(defs.find((d) => d.name === "exclude_candidate")).toBeUndefined();
     expect(defs.find((d) => d.name === "start_job")!.annotations!.readOnlyHint).toBe(false);
     expect(defs.find((d) => d.name === "get_job")!.annotations!.readOnlyHint).toBe(true);
   });

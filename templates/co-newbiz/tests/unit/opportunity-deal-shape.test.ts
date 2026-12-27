@@ -1,4 +1,4 @@
-// @version 1.2.0 (ADR-0201: REST/MCP bodies are overall-viability-first; legacy per-shape rows are raw-SQL fixtures)
+// @version 1.2.2 (ADR-0201: REST/MCP bodies are overall-viability-first; legacy per-shape rows are raw-SQL fixtures)
 /**
  * ADR-0194 item A (PR-1): the opportunity-scope deal-shape evaluation and its use as the data source of kill
  * criterion #9 (deal-shape-chain:no_viable_deal_shape). Real scratch SQLite through the full migration chain and the
@@ -532,35 +532,6 @@ describe("POST write guard (deal-shape-to-S7): 409 deal_shape_not_open before S7
     // the 404 for an unknown opportunity still precedes the guard
     expect((await post("nope", verdict("spv", true))).status).toBe(404);
   });
-
-  test(
-    "the MCP tool is a REST client: the same refusal reaches an agent as the same deal_shape_not_open error (ADR-0011)",
-    real(async () => {
-      const o = S.insertOpportunity(db, "greenfield", ANALYST);
-      const port = new InProcessRestPort({
-        userId: ANALYST,
-        role: "analyst",
-        scopes: ["read", "write", "propose"],
-        mustChangePassword: false,
-        tokenId: "t",
-        clientId: "c",
-      });
-      let message = "";
-      try {
-        const r = await callTool(
-          "http",
-          { port, scopes: ["read", "write", "propose"] },
-          "record_deal_shape_evaluation",
-          { opportunityId: o, body: verdict("spv", true) },
-        );
-        message = JSON.stringify(r);
-      } catch (e) {
-        message = String((e as Error).message);
-      }
-      expect(message).toContain("deal_shape_not_open");
-      expect(repo.listDealShapeEvaluations(db, o).live).toEqual([]);
-    }),
-  );
 });
 
 describe("kill criterion #9 filler semantics at the opportunity target_screening gate (risk-officer A-1, A-2; deal-shape-to-S7 R-2)", () => {
@@ -704,41 +675,11 @@ describe("MCP tools (ADR-0011: REST client, the calling user's identity)", () =>
       clientId: "c",
     });
 
-  test("record_deal_shape_evaluation writes through the REST route as the calling user; a spoofed evaluated_by is ignored; get_deal_shape_evaluations reads it back", async () => {
+  test("MCP can read deal-shape evaluations while verdicts are recorded in the web app", async () => {
     const o = newOpp();
     const ctx = { port: port(), scopes: ["read", "write", "propose"] };
-    const rec = (await callTool("http", ctx, "record_deal_shape_evaluation", {
-      opportunityId: o,
-      body: tok(o, verdict("co_development", true, { evaluated_by: "attacker" })),
-    })) as any;
-    expect(JSON.stringify(rec)).toContain("co_development");
-    const back = (await callTool("http", ctx, "get_deal_shape_evaluations", { opportunityId: o })) as any;
-    const live = repo.listDealShapeEvaluations(db, o).live;
-    expect(live).toHaveLength(1);
-    expect(live[0]).toMatchObject({ shape: "co_development", evaluated_by: ANALYST });
+    expect((await post(o, verdict("co_development", true))).status).toBe(201);
+    const back = await callTool("http", ctx, "get_deal_shape_evaluations", { opportunityId: o });
     expect(JSON.stringify(back)).toContain("co_development");
-  });
-
-  test("the record tool needs the write scope; it is a record tool (kind write), not a proposal, and its description binds the agent to user-given verdicts", async () => {
-    const { REGISTRY } = await import("../../mcp/co-newbiz/registry.ts");
-    const tool = REGISTRY.find((t) => t.name === "record_deal_shape_evaluation")!;
-    expect(tool).toMatchObject({ scope: "write", kind: "write" });
-    expect(tool.routes).toEqual(["POST /api/opportunities/{opportunityId}/deal-shapes"]);
-    expect(tool.description).toMatch(/explicitly given/i);
-    expect(tool.description).toMatch(/never infer/i);
-    expect(tool.description).toMatch(/S7/);
-    expect(tool.description).toMatch(/deal_shape_not_open/); // the write guard's refusal is part of the tool contract
-    expect(REGISTRY.find((t) => t.name === "get_deal_shape_evaluations")).toMatchObject({
-      scope: "read",
-      kind: "read",
-    });
-    const o = newOpp();
-    await expect(
-      callTool("http", { port: port(), scopes: ["read"] }, "record_deal_shape_evaluation", {
-        opportunityId: o,
-        body: tok(o, verdict("spv", true)),
-      }),
-    ).rejects.toThrow(/write/);
-    expect(repo.listDealShapeEvaluations(db, o).live).toEqual([]);
   });
 });
