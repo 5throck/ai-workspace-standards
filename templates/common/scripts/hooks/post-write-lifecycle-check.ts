@@ -10,7 +10,10 @@
  *   Gemini CLI       — automatic via AfterTool hook (--platform gemini)
  *   Antigravity      — hooks do not fire (prompt enforcement)
  *
- * @version 1.3.0
+ * @version 1.4.0
+ * v1.4.0 (2026-12-27, spec docs/designs/2026-12-27-gateguard-session-state-design.md):
+ * Claude mode first records the successful edit for GateGuard
+ * (gateguard-fact-force.ts --record).
  * v1.3.0: use the shared skill-version parser, including quoted YAML versions.
  * v1.2.0 (spec 2026-09-25-verifier-platform-expansion-design site 9, D9):
  * checks 1-4 generalize to all four platforms, mapping-aware (.codex/prompts
@@ -111,11 +114,33 @@ function checkFiles(changed: string[]): number {
   return lifecycleIssues;
 }
 
+/**
+ * Tell GateGuard the edit succeeded, so it does not ask about this file again in
+ * this session. The child reads this hook's stdin; its result is ignored.
+ * CLAUDE_PROJECT_DIR is set in a hook run. By hand there is no payload, and
+ * waiting for stdin would block.
+ */
+function recordGateGuardEdit(): void {
+  if (!process.env.CLAUDE_PROJECT_DIR) return;
+  try {
+    Bun.spawnSync([process.execPath, join(import.meta.dir, "gateguard-fact-force.ts"), "--record"], {
+      stdin: "inherit",
+      stdout: "ignore",
+      stderr: "ignore",
+      timeout: 5000,
+    });
+  } catch {
+    // Non-blocking: without a marker GateGuard only asks again.
+  }
+}
+
 async function main() {
   // Determine platform from CLI flag
   const args = process.argv.slice(2);
   const platformIdx = args.indexOf("--platform");
   const isGemini = platformIdx !== -1 && args[platformIdx + 1] === "gemini";
+
+  if (!isGemini) recordGateGuardEdit();
 
   let changed: string[];
 
