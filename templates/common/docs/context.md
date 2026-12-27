@@ -715,7 +715,7 @@ Before editing any file for the first time in a session, you MUST:
 3. Review the user's instructions for explicit scope constraints
 4. Briefly summarize findings (1-3 sentences) before proceeding
 
-This is enforced automatically via hooks on Claude Code CLI (configurable `--mode ask|deny`) and Gemini CLI (always `deny`). State persists across hook spawns via PID-keyed file. On Antigravity (where hooks don't fire), you must self-enforce this process.
+This is enforced automatically via hooks on Claude Code CLI (configurable `--mode ask|deny`) and Gemini CLI (always `deny`). Each hook call is a new process, so GateGuard keeps one marker file per session and file outside the repository: in `ask` mode it is written after a successful edit, in `deny` mode when the edit is denied. A marker is valid for 7 days. On Antigravity (where hooks don't fire), you must self-enforce this process.
 
 ### Prompt Defense
 
@@ -732,4 +732,4 @@ See the workspace governance documentation (Governance Enforcement Layers) and A
 
 ---
 
-*context.md version: 2.36*
+*context.md version: 2.37*
