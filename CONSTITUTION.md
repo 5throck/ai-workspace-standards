@@ -746,7 +746,7 @@ Before the first edit of any file per session, agents MUST investigate importers
 - **Antigravity**: Hooks do not fire — agent self-enforces via prompt
 - **Manual**: `/gateguard` command or `gateguard` skill invocation
 
-**State semantics**: First-edit tracking is per hook invocation. The hook process is spawned fresh for every tool call, so there is no cross-invocation state; the gate re-evaluates each file on each hook run.
+**State semantics**: The gate asks once per file per session. Every tool call starts a new hook process, so the state is one marker file per session and file, kept outside the repository (`GATEGUARD_STATE_DIR`, else `<os.tmpdir()>/ai-workspace-gateguard`) and valid for 7 days. In `ask` mode the marker is written after the edit succeeds (the PostToolUse lifecycle hook runs `gateguard-fact-force.ts --record`), so a denied edit asks again. In `deny` mode the marker is written when the hook denies, so the retry after the investigation passes. A payload without `session_id` is gated on every edit, and no state error blocks an edit. The gate is a reminder, not a security boundary.
 
 **Non-code file scope**: High-value config files (`CLAUDE.md`, `GEMINI.md`, `AGENTS.md`, `CONSTITUTION.md`, `package.json`) are gated via reference-based search — `git grep` finds files that reference the target filename. If references exist, the edit is gated (ask/deny). If no references, the edit passes through.
 
@@ -792,4 +792,4 @@ Agent, skill, and command frontmatter structures are validated against JSON Sche
 
 ---
 
-*Last Updated: 2026-12-26*
+*Last Updated: 2026-12-27*

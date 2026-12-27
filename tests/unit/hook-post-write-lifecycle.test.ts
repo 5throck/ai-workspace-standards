@@ -1,8 +1,34 @@
-import { describe, test, expect } from 'bun:test';
-import { spawnSync } from 'node:child_process';
+import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const HOOK_PATH = join(import.meta.dir, '../../scripts/hooks/post-write-lifecycle-check.ts');
+
+let stateDir = '';
+// Not a git repository and without scripts/audit.ts, so the hook's other steps end at once.
+let projectDir = '';
+
+beforeEach(() => {
+  stateDir = mkdtempSync(join(tmpdir(), 'gateguard-state-'));
+  projectDir = mkdtempSync(join(tmpdir(), 'post-write-project-'));
+});
+
+afterEach(() => {
+  rmSync(stateDir, { recursive: true, force: true });
+  rmSync(projectDir, { recursive: true, force: true });
+});
+
+function postToolUsePayload(): string {
+  return JSON.stringify({
+    session_id: 'session-a',
+    cwd: projectDir,
+    hook_event_name: 'PostToolUse',
+    tool_name: 'Edit',
+    tool_input: { file_path: 'some-file.ts', old_string: 'x', new_string: 'y' },
+  });
+}
 
 interface HookResult {
   exitCode: number;
@@ -23,6 +49,7 @@ function runHook(stdinJson: string, extraArgs: string[] = [], timeoutMs = 30000)
     encoding: 'utf-8',
     timeout: timeoutMs,
     cwd: import.meta.dir.replace(/[/\\]tests[/\\]unit$/, ''),
+    env: { ...process.env, GATEGUARD_STATE_DIR: stateDir },
   });
 
   return {
@@ -90,5 +117,43 @@ describe('post-write-lifecycle-check hook script', () => {
       expect(result.exitCode).toBe(0);
     },
     120000,
+  );
+
+  test(
+    'Claude hook run — records the edit for GateGuard',
+    () => {
+      const result = spawnSync('bun', [HOOK_PATH], {
+        input: postToolUsePayload(),
+        encoding: 'utf-8',
+        timeout: 30000,
+        cwd: projectDir,
+        env: { ...process.env, GATEGUARD_STATE_DIR: stateDir, CLAUDE_PROJECT_DIR: projectDir },
+      });
+
+      expect(result.status).toBe(0);
+      const names = readdirSync(stateDir);
+      expect(names).toHaveLength(1);
+      expect(names[0]).toEndWith('.marker');
+    },
+    60000,
+  );
+
+  test(
+    'run by hand (no CLAUDE_PROJECT_DIR) — no marker and no wait for stdin',
+    async () => {
+      const env: NodeJS.ProcessEnv = { ...process.env, GATEGUARD_STATE_DIR: stateDir };
+      delete env.CLAUDE_PROJECT_DIR;
+      const child = spawn('bun', [HOOK_PATH], { cwd: projectDir, env, stdio: ['pipe', 'ignore', 'ignore'] });
+      // stdin is written but never closed: a script that waits for it would not exit.
+      child.stdin.write(postToolUsePayload());
+      const killer = setTimeout(() => child.kill('SIGKILL'), 30000);
+      const code = await new Promise<number | null>((done) => child.on('exit', done));
+      clearTimeout(killer);
+      child.stdin.end();
+
+      expect(code).toBe(0);
+      expect(readdirSync(stateDir)).toEqual([]);
+    },
+    60000,
   );
 });
