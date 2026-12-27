@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: T-20261227-024
+kind: manual
+title: Verify pre-edit hook behavior on Codex Desktop and the Codex IDE extension
+priority: low
+description: >-
+  Behavior is unknown; an upstream report says some Desktop edits skip the hook.
+  Make no automatic-enforcement claim for these surfaces until verified; agents
+  apply the gate by prompt. Source:
+  docs/designs/2026-12-27-gateguard-platform-coverage-design.md.
+status: backlog
+attempts: 0
+created_at: '2026-12-27T11:05:54.756+09:00'
+history:
+  - at: '2026-12-27T11:05:54.756+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:391aa6daa4e081526e6ae7e86eb69ce9ee9a07d88aa77b70f0333b70990a0393

@@ -1,7 +1,7 @@
 # GateGuard Platform Coverage: Gemini CLI Fix, Codex Gate, and Other Platforms
 
 - **Spec ID**: `2026-12-27-gateguard-platform-coverage-design`
-- **Status**: proposed
+- **Status**: approved — change A implemented (user approval of the recommendations, 2026-12-27); changes A-T, B-T and B are not implemented
 - **Date**: 2026-12-27
 - **Owner**: architect (design), automation-engineer (implementation)
 - **Risk**: high. Two tasks edit more than three template files, so they need explicit user approval.

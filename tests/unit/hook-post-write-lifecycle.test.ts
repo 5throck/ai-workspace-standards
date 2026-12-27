@@ -1,6 +1,6 @@
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -64,7 +64,7 @@ describe('post-write-lifecycle-check hook script', () => {
     const input = JSON.stringify({
       tool_name: 'write_file',
       tool_input: {
-        path: 'README.md',
+        file_path: 'README.md',
         content: '# Test',
       },
     });
@@ -74,7 +74,7 @@ describe('post-write-lifecycle-check hook script', () => {
     expect(result.exitCode).toBe(0);
   });
 
-  test('Gemini mode — no path in tool_input — non-blocking', () => {
+  test('Gemini mode — no file_path in tool_input — non-blocking', () => {
     const input = JSON.stringify({
       tool_name: 'write_file',
       tool_input: { content: '# Test' },
@@ -156,4 +156,56 @@ describe('post-write-lifecycle-check hook script', () => {
     },
     60000,
   );
+});
+
+// ---------------------------------------------------------------------------
+// Gemini AfterTool paths
+// (docs/designs/2026-12-27-gateguard-platform-coverage-design.md, cases 8-9)
+// ---------------------------------------------------------------------------
+
+/** Run the Gemini lifecycle check for one file, with the temporary project as cwd. */
+function runGeminiCheck(filePath: string): { status: number | null; stdout: string } {
+  const result = spawnSync('bun', [HOOK_PATH, '--platform', 'gemini'], {
+    input: JSON.stringify({
+      session_id: 'session-a',
+      cwd: projectDir,
+      hook_event_name: 'AfterTool',
+      tool_name: 'replace',
+      tool_input: { file_path: filePath, old_string: 'x', new_string: 'y' },
+    }),
+    encoding: 'utf-8',
+    timeout: 30000,
+    cwd: projectDir,
+  });
+  return { status: result.status, stdout: (result.stdout as string) || '' };
+}
+
+function writeStaleAgentFile(dir: string): string {
+  mkdirSync(join(dir, 'agents'), { recursive: true });
+  const file = join(dir, 'agents', 'stale.md');
+  writeFileSync(file, '---\nlast_updated: 2000-01-01\n---\n', 'utf-8');
+  return file;
+}
+
+describe('post-write-lifecycle-check Gemini paths', () => {
+  test('8: a relative and an absolute path of a stale agent file both warn', () => {
+    const file = writeStaleAgentFile(projectDir);
+    for (const filePath of ['agents/stale.md', file]) {
+      const result = runGeminiCheck(filePath);
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain('agents/stale.md');
+      expect(result.stdout).toContain('last_updated is 2000-01-01');
+    }
+  });
+
+  test('9: a file outside the project is ignored', () => {
+    const outside = mkdtempSync(join(tmpdir(), 'post-write-outside-'));
+    try {
+      const result = runGeminiCheck(writeStaleAgentFile(outside));
+      expect(result.status).toBe(0);
+      expect(result.stdout).toBe('');
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
 });

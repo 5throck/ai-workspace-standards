@@ -7,7 +7,7 @@
  * Platform coverage:
  *   Claude Code CLI  — automatic via PreToolUse hook (ask mode)
  *   Claude Desktop App — should fire via bundled CLI (fallback: prompt)
- *   Gemini CLI       — automatic via BeforeTool hook (deny mode)
+ *   Gemini CLI       — automatic via BeforeTool hook (deny mode), trusted folders only
  *   Antigravity      — hooks do not fire (prompt enforcement)
  *
  * State semantics: every tool call starts a new process, so "already asked" is a
@@ -19,11 +19,17 @@
  *   - deny mode: the marker is written when the hook denies, so the retry passes.
  *     If it cannot be written, the edit is allowed with a warning on stderr.
  * A marker is valid for 7 days. The directory is GATEGUARD_STATE_DIR, or
- * <os.tmpdir()>/ai-workspace-gateguard. Without a `session_id` there is no marker
- * and every edit is gated. A damaged or unreadable marker counts as absent.
+ * <os.tmpdir()>/ai-workspace-gateguard. Without a `session_id` there is no marker:
+ * ask mode gates every edit, deny mode allows the edit with a warning on stderr.
+ * A damaged or unreadable marker counts as absent.
  * GateGuard is a reminder, not a security boundary.
  *
- * @version 1.4.0
+ * @version 1.5.0
+ *
+ * v1.5.0 (2026-12-27, spec docs/designs/2026-12-27-gateguard-platform-coverage-design.md):
+ * Gemini reads `tool_input.file_path` (no Gemini edit tool sends `path`); a Gemini
+ * denial is JSON on stdout with exit 0, which removes the "hook failed" warning;
+ * deny mode without a `session_id` allows the edit, so no file can be locked.
  *
  * v1.4.0 (2026-12-27, spec docs/designs/2026-12-27-gateguard-session-state-design.md):
  * ask once per file per session. Marker files replace the in-memory Map, which was
@@ -276,15 +282,9 @@ function main(): void {
     return;
   }
 
-  // 4. Extract file path based on platform
+  // 4. Extract file path — Claude Code and Gemini CLI edit tools both send `file_path`
   const toolInput = data?.tool_input ?? {};
-  let filePath: string | undefined;
-
-  if (platform === "claude") {
-    filePath = toolInput.file_path as string | undefined;
-  } else {
-    filePath = toolInput.path as string | undefined;
-  }
+  const filePath = toolInput.file_path as string | undefined;
 
   if (typeof filePath !== "string" || filePath === "") {
     process.exit(0);
@@ -342,10 +342,12 @@ function main(): void {
   let reason = `${GATEKEEP_TAG} First edit to '${normalizedFile}'. Found ${references.length} ${refLabel}: ${refList}. Investigate ${refLabel} before proceeding.`;
 
   // Deny mode has no user answer, so the denial itself is what gets remembered.
-  if (markerPath && (platform === "gemini" || mode === "deny")) {
-    if (!writeMarker(markerPath)) {
-      // Without a marker every retry would be denied and the file could never be edited.
-      process.stderr.write(`${reason} Allowed: the GateGuard marker could not be written.\n`);
+  // If it cannot be remembered, every retry would be denied and the file could
+  // never be edited: allow with a warning instead.
+  if (platform === "gemini" || mode === "deny") {
+    if (!markerPath || !writeMarker(markerPath)) {
+      const cause = markerPath ? "the GateGuard marker could not be written" : "the payload has no session_id";
+      process.stderr.write(`${reason} Allowed: ${cause}.\n`);
       process.exit(0);
       return;
     }
@@ -355,10 +357,11 @@ function main(): void {
   // Gemini always uses deny mode regardless of --mode flag
   // Claude defaults to ask mode; --mode deny overrides to hard block
   if (platform === "gemini") {
-    // Gemini BeforeTool contract: legacy top-level decision JSON on stdout, exit 2
+    // Gemini BeforeTool contract: top-level decision JSON on stdout, exit 0.
+    // Exit 2 also blocks, but the CLI then warns the user that the hook failed.
     const response = { decision: "deny" as const, reason };
     process.stdout.write(JSON.stringify(response) + "\n");
-    process.exit(2);
+    process.exit(0);
   } else if (mode === "deny") {
     // Claude hard block — exit 2 routes stderr to Claude as the denial reason
     process.stderr.write(reason + "\n");

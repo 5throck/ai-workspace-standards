@@ -48,8 +48,7 @@ function runHook(stdinJson: string, extraArgs: string[] = []): HookResult {
 }
 
 describe('GateGuard hook script', () => {
-  // GateGuard tracks state per-process, but since each test spawns a new
-  // process, state isolation is automatic.
+  // Each test uses its own state directory, so markers never carry over.
 
   test('safe path (memory/) — allow, exit 0', () => {
     const input = JSON.stringify({
@@ -99,6 +98,7 @@ describe('GateGuard hook script', () => {
   test('first edit + deny mode — deny, exit 2', () => {
     // scripts/lib/ssrf.ts has known importers
     const input = JSON.stringify({
+      session_id: 'session-a',
       tool_name: 'Edit',
       tool_input: {
         file_path: 'scripts/lib/ssrf.ts',
@@ -127,9 +127,10 @@ describe('GateGuard hook script', () => {
 
   test('Gemini platform — deny mode regardless of --mode flag', () => {
     const input = JSON.stringify({
+      session_id: 'session-a',
       tool_name: 'write_file',
       tool_input: {
-        path: 'scripts/lib/ssrf.ts',
+        file_path: 'scripts/lib/ssrf.ts',
         content: 'test',
       },
     });
@@ -315,11 +316,11 @@ describe('GateGuard session state', () => {
       cwd: ROOT,
       hook_event_name: 'BeforeTool',
       tool_name: 'write_file',
-      tool_input: { path: TARGET, content: 'test' },
+      tool_input: { file_path: TARGET, content: 'test' },
     });
     const first = runHook(input, ['--platform', 'gemini']);
-    expect(first.exitCode).toBe(2);
-    expect(JSON.parse(first.stdout.trim()).reason).toContain('retry');
+    expect(first.exitCode).toBe(0);
+    expect(JSON.parse(first.stdout.trim()).decision).toBe('deny');
     expectSilent(runHook(input, ['--platform', 'gemini']));
   });
 
@@ -337,5 +338,104 @@ describe('GateGuard session state', () => {
       expect(result.stderr).toBe('');
     }
     expect(readdirSync(stateDir)).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Gemini contract and deny-mode lock prevention
+// (docs/designs/2026-12-27-gateguard-platform-coverage-design.md, cases 1-7, 10)
+// ---------------------------------------------------------------------------
+
+/** Gemini BeforeTool payload for one edit; `extra` overrides or adds top-level fields. */
+function geminiPayload(toolName: string, filePath: string, extra: Record<string, unknown> = {}): string {
+  return JSON.stringify({
+    session_id: 'session-a',
+    cwd: ROOT,
+    hook_event_name: 'BeforeTool',
+    tool_name: toolName,
+    tool_input: { file_path: filePath, old_string: 'x', new_string: 'y' },
+    ...extra,
+  });
+}
+
+function runGemini(input: string): HookResult {
+  return runHook(input, ['--platform', 'gemini']);
+}
+
+function expectGeminiDeny(result: HookResult): void {
+  expect(result.exitCode).toBe(0);
+  const parsed = JSON.parse(result.stdout.trim());
+  expect(parsed.decision).toBe('deny');
+  expect(parsed.reason).toContain('[GATEGUARD]');
+  expect(parsed.reason).toEndWith('Then retry the edit.');
+}
+
+describe('GateGuard Gemini contract and lock prevention', () => {
+  test('1: a replace with file_path is denied once, then passes', () => {
+    expectGeminiDeny(runGemini(geminiPayload('replace', TARGET)));
+    const retry = runGemini(geminiPayload('replace', TARGET));
+    expectSilent(retry);
+    expect(retry.stderr).toBe('');
+  });
+
+  test('2: a retry with the absolute path passes', () => {
+    expectGeminiDeny(runGemini(geminiPayload('replace', TARGET)));
+    expectSilent(runGemini(geminiPayload('replace', join(ROOT, TARGET))));
+  });
+
+  test('3: a file without importers passes and stores nothing', () => {
+    // The name is assembled, so this test file holds no import of it.
+    expectSilent(runGemini(geminiPayload('write_file', `scripts/${['no', 'importers', 'here'].join('-')}.ts`)));
+    expect(readdirSync(stateDir)).toEqual([]);
+  });
+
+  test('4: Gemini without session_id allows with a warning, every time', () => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const result = runGemini(geminiPayload('replace', TARGET, { session_id: undefined }));
+      expectSilent(result);
+      expect(result.stderr).toContain('no session_id');
+    }
+    expect(readdirSync(stateDir)).toEqual([]);
+  });
+
+  test('5: Claude --mode deny without session_id allows with a warning', () => {
+    const result = runHook(payload(TARGET, { session_id: undefined }), ['--mode', 'deny']);
+    expectSilent(result);
+    expect(result.stderr).toContain('no session_id');
+  });
+
+  test('6: Claude ask mode without session_id still asks every time', () => {
+    expectAsk(runHook(payload(TARGET, { session_id: undefined })));
+    expectAsk(runHook(payload(TARGET, { session_id: undefined })));
+  });
+
+  test('7: Gemini with an unusable state directory allows with a warning', () => {
+    const base = stateDir;
+    stateDir = join(base, 'not-a-directory');
+    writeFileSync(stateDir, 'x', 'utf-8');
+    try {
+      const result = runGemini(geminiPayload('replace', TARGET));
+      expectSilent(result);
+      expect(result.stderr).toContain('could not be written');
+    } finally {
+      stateDir = base;
+    }
+  });
+
+  // No other test reads the settings file: a wrong matcher left the gate silent.
+  test('10: the root Gemini matchers match the Gemini CLI edit tools only', () => {
+    const settings = JSON.parse(readFileSync(join(ROOT, '.gemini/settings.json'), 'utf-8')) as {
+      hooks: Record<string, Array<{ matcher?: string; hooks?: Array<{ command: string }> }>>;
+    };
+    for (const [event, script] of [
+      ['BeforeTool', 'gateguard-fact-force.ts'],
+      ['AfterTool', 'post-write-lifecycle-check.ts'],
+    ] as const) {
+      const entry = settings.hooks[event]?.find((e) => e.hooks?.some((h) => h.command.includes(script)));
+      expect(entry?.matcher).toBeDefined();
+      const matcher = new RegExp(entry?.matcher as string);
+      for (const tool of ['write_file', 'replace']) expect(matcher.test(tool)).toBe(true);
+      for (const tool of ['read_file', 'mcp_x_replace']) expect(matcher.test(tool)).toBe(false);
+    }
   });
 });

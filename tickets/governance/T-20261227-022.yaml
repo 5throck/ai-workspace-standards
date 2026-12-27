@@ -1,0 +1,19 @@
+schemaVersion: 1
+id: T-20261227-022
+kind: manual
+title: Add a check that variant Gemini hook matchers equal the common ones
+priority: low
+description: >-
+  sync-variant-settings does not manage the GateGuard or AfterTool entries and
+  no validator compares matchers, so a stale variant matcher passes every check.
+  Source: docs/designs/2026-12-27-gateguard-platform-coverage-design.md.
+status: backlog
+attempts: 0
+created_at: '2026-12-27T11:05:54.595+09:00'
+history:
+  - at: '2026-12-27T11:05:54.595+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:f89c46a050c4c212eeee64c6d9f16137c111b6f0f73d8ddcf03d8528435f6813
