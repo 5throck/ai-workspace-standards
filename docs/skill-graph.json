@@ -16055,14 +16055,32 @@
     },
     {
       "type": "cites_skill",
+      "from": "doc:AGENTS.md",
+      "to": "skill:root/trail",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
       "from": "doc:CLAUDE.md",
       "to": "skill:root/meeting-facilitation",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
+      "from": "doc:CLAUDE.md",
+      "to": "skill:root/trail",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
       "from": "doc:CODEX.md",
       "to": "skill:root/meeting-facilitation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:CODEX.md",
+      "to": "skill:root/trail",
       "source": "workflow-doc"
     },
     {
@@ -16207,6 +16225,12 @@
       "type": "cites_skill",
       "from": "doc:co-abap/AGENTS.md",
       "to": "skill:root/skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-abap/AGENTS.md",
+      "to": "skill:root/trail",
       "source": "workflow-doc"
     },
     {
@@ -16621,6 +16645,12 @@
       "type": "cites_skill",
       "from": "doc:co-architect/AGENTS.md",
       "to": "skill:root/skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/AGENTS.md",
+      "to": "skill:root/trail",
       "source": "workflow-doc"
     },
     {
@@ -17119,6 +17149,12 @@
       "type": "cites_skill",
       "from": "doc:co-consult/AGENTS.md",
       "to": "skill:root/skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/AGENTS.md",
+      "to": "skill:root/trail",
       "source": "workflow-doc"
     },
     {
@@ -17951,6 +17987,12 @@
     },
     {
       "type": "cites_skill",
+      "from": "doc:co-deck/AGENTS.md",
+      "to": "skill:root/trail",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
       "from": "doc:co-deck/README.md",
       "to": "skill:co-deck/html-build",
       "source": "workflow-doc"
@@ -18455,6 +18497,12 @@
     },
     {
       "type": "cites_skill",
+      "from": "doc:co-design/AGENTS.md",
+      "to": "skill:root/trail",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
       "from": "doc:co-design/README.md",
       "to": "skill:co-design/design-foundation",
       "source": "workflow-doc"
@@ -18707,6 +18755,12 @@
     },
     {
       "type": "cites_skill",
+      "from": "doc:co-develop/AGENTS.md",
+      "to": "skill:root/trail",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
       "from": "doc:co-develop/README.md",
       "to": "skill:co-develop/code-review",
       "source": "workflow-doc"
@@ -18955,6 +19009,12 @@
       "type": "cites_skill",
       "from": "doc:co-export/AGENTS.md",
       "to": "skill:root/skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-export/AGENTS.md",
+      "to": "skill:root/trail",
       "source": "workflow-doc"
     },
     {
@@ -19355,6 +19415,12 @@
     },
     {
       "type": "cites_skill",
+      "from": "doc:co-game/AGENTS.md",
+      "to": "skill:root/trail",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
       "from": "doc:co-game/README.md",
       "to": "skill:co-develop/test-driven-development",
       "source": "workflow-doc"
@@ -19633,6 +19699,12 @@
       "type": "cites_skill",
       "from": "doc:co-hr/AGENTS.md",
       "to": "skill:root/skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-hr/AGENTS.md",
+      "to": "skill:root/trail",
       "source": "workflow-doc"
     },
     {
@@ -20129,6 +20201,12 @@
     },
     {
       "type": "cites_skill",
+      "from": "doc:co-learning/AGENTS.md",
+      "to": "skill:root/trail",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
       "from": "doc:co-learning/README.md",
       "to": "skill:co-learning/cms-operations",
       "source": "workflow-doc"
@@ -20293,6 +20371,12 @@
       "type": "cites_skill",
       "from": "doc:co-newbiz/AGENTS.md",
       "to": "skill:root/skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-newbiz/AGENTS.md",
+      "to": "skill:root/trail",
       "source": "workflow-doc"
     },
     {
@@ -23009,6 +23093,12 @@
     },
     {
       "type": "cites_skill",
+      "from": "doc:co-news/AGENTS.md",
+      "to": "skill:root/trail",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
       "from": "doc:co-news/README.md",
       "to": "skill:co-news/ai-tell-reduction",
       "source": "workflow-doc"
@@ -23387,6 +23477,12 @@
     },
     {
       "type": "cites_skill",
+      "from": "doc:co-price/AGENTS.md",
+      "to": "skill:root/trail",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
       "from": "doc:co-price/README.md",
       "to": "skill:co-price/competitive-intelligence",
       "source": "workflow-doc"
@@ -23665,6 +23761,12 @@
       "type": "cites_skill",
       "from": "doc:co-safety/AGENTS.md",
       "to": "skill:root/source-command-commit-push-pr",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-safety/AGENTS.md",
+      "to": "skill:root/trail",
       "source": "workflow-doc"
     },
     {
@@ -24413,6 +24515,12 @@
     },
     {
       "type": "cites_skill",
+      "from": "doc:co-security/AGENTS.md",
+      "to": "skill:root/trail",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
       "from": "doc:co-security/README.md",
       "to": "skill:co-security/finding-reconciliation",
       "source": "workflow-doc"
@@ -24683,6 +24791,12 @@
     },
     {
       "type": "cites_skill",
+      "from": "doc:co-utility/AGENTS.md",
+      "to": "skill:root/trail",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
       "from": "doc:co-utility/README.md",
       "to": "skill:co-utility/post-write-check",
       "source": "workflow-doc"
@@ -24841,6 +24955,12 @@
       "type": "cites_skill",
       "from": "doc:co-work/AGENTS.md",
       "to": "skill:root/skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-work/AGENTS.md",
+      "to": "skill:root/trail",
       "source": "workflow-doc"
     },
     {

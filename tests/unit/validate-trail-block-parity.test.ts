@@ -25,6 +25,7 @@ import {
   extractGraftBlock,
   countGraftBlocks,
   swapGraftForTrail,
+  refreshTrailBlock,
 } from '../../scripts/lib/trail-block-parity.ts';
 
 const ROOT = resolve(__dirname, '../..');
@@ -91,6 +92,28 @@ describe('compareTrailBlock', () => {
 
   test('leading/trailing blank-line differences normalize to parity', () => {
     expect(compareTrailBlock(BLOCK, `\n\n${BLOCK}\n\n\n`)).toBeNull();
+  });
+});
+
+describe('refreshTrailBlock', () => {
+  const NEW_BLOCK = BLOCK.replace('indexed in', 'indexed at');
+
+  test('replaces a divergent project trail block with the template block', () => {
+    const updated = refreshTrailBlock(`head\n${BLOCK}\ntail\n`, `x\n${NEW_BLOCK}\ny\n`);
+    expect(updated).toBe(`head\n${NEW_BLOCK}\ntail\n`);
+  });
+
+  test('is idempotent once refreshed and null when already in parity', () => {
+    expect(refreshTrailBlock(`head\n${NEW_BLOCK}\ntail\n`, `x\n${NEW_BLOCK}\ny\n`)).toBeNull();
+  });
+
+  test('returns null when the project has no block or duplicate blocks', () => {
+    expect(refreshTrailBlock(OTHER, NEW_BLOCK)).toBeNull();
+    expect(refreshTrailBlock(`${BLOCK}\n${BLOCK}`, NEW_BLOCK)).toBeNull();
+  });
+
+  test('returns null when the template has no trail block', () => {
+    expect(refreshTrailBlock(BLOCK, OTHER)).toBeNull();
   });
 });
 

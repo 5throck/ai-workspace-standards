@@ -4,9 +4,9 @@
 
 - **Script**: upgrade-project
 - **Status**: active
-- **Version**: 1.153.2
+- **Version**: 1.153.3
 - **Owner**: automation-engineer
-- **Last Updated**: 2026-12-27 (v1.153.2)
+- **Last Updated**: 2026-12-27 (v1.153.3)
 
 ## Description
 
@@ -67,7 +67,8 @@ with v1/v2 compatibility), preflight, and post-upgrade regenerations. SSOT:
 
 | Date | From | To | Change | Actor |
 |------|------|----|--------|-------|
-| 2026-12-26 | production | production | v1.152.0 → v1.153.0: seed carries delegated obligations; open-row notice | automation-engineer |
+
+| 2026-12-27 | production | production | v1.153.3: delivered instruction files refresh a divergent tool-owned trail block to the template block; the tool-owned delivered .trail skeleton refreshes to the template copy. Trail 0.32.0 propagation (design docs/designs/2026-11-08-trail-fleet-standard-design.md). | automation-engineer || 2026-12-26 | production | production | v1.152.0 → v1.153.0: seed carries delegated obligations; open-row notice | automation-engineer |
 | 2026-12-26 | production | production | v1.151.0 → v1.152.0: DISCLAIMER pass writes the marked common block into the README pair (design docs/designs/2026-12-26-project-disclaimer-delivery-design.md). | automation-engineer |
 | 2026-12-26 | production | production | v1.150.0 → v1.151.0 (design docs/designs/2026-12-26-instruction-bootstrap-followups-design.md): delivered Markdown is blanked of workspace-only references; skeleton entries can require a wired hook. | automation-engineer |
 | 2026-12-23 | production | production | v1.142.0 → v1.143.0 (design docs/designs/2026-12-23-variant-upgrade-tool-defects-design.md): clean tree required; rollback restores delivered paths; prune needs a baseline | automation-engineer |
