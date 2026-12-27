@@ -6,6 +6,7 @@
 - **Related**: design `2026-10-31-graft-trail-migration-design.md` (vendor rename + surface-flip predecessor; U-20261031-009), design `2026-10-02-self-managed-tool-surfaces-design.md` (self-managed custody), ADR-0076 (graft fleet integration), ADR-0074 (Design Gate), design `2026-11-04-project-loss-hardening-design.md` (16-file §7 wave + validate-arm precedent this design reuses)
 - **UI exemption**: Documentation, template, and script-gate changes only. No UI surface. Exempt per ADR-0065 and ADR-0070.
 - **Scope guard**: This design standardizes what the workspace SHIPS. It does not run `trail init` on any project and does not force migration — projects converge at their natural upgrade visits (2026-10-31 design R2.6 precedent, restated here).
+- **0.32.0 re-sync (2026-12-27)**: trail upgraded to `@trailhq/trail-code` 0.32.0; the vendor tool-owned block gained the Learnings section. Re-synced the block byte-identically across root instruction files, `templates/common`, and variant copies (`AGENTS.md`, `HERMES.md`, `CODEX.md`, `CLAUDE.md`, `GEMINI.md`); platform parity passes and `docs/skill-graph.{json,md}` regenerated; `templates/common/.trail/hook.cjs` refreshed to the 0.32.0 hook. Upgrade propagation: `scripts/sync-trail-blocks.ts` syncs root→templates in one command, and `upgrade-project.ts` v1.153.3 refreshes divergent delivered trail blocks and delivered `.trail` skeleton wiring from the template at each upgrade wave, so the fleet converges automatically.
 
 ## 1. Problem
 
