@@ -437,5 +437,165 @@ describe('GateGuard Gemini contract and lock prevention', () => {
       for (const tool of ['write_file', 'replace']) expect(matcher.test(tool)).toBe(true);
       for (const tool of ['read_file', 'mcp_x_replace']) expect(matcher.test(tool)).toBe(false);
     }
+    // T-20261227-018: every Gemini hook entry is group-shaped (no flat entry Gemini discards).
+    for (const [event, entries] of Object.entries(settings.hooks)) {
+      for (const entry of entries) {
+        expect(Array.isArray(entry.hooks)).toBe(true);
+        expect(entry.hooks?.length ?? 0).toBeGreaterThan(0);
+        if (event === 'SessionStart') {
+          // git hooks setup entry is nested under hooks, not flat.
+          expect(entry.hooks?.some((h) => h.command.includes('git config core.hooksPath .githooks')) ||
+            entry.hooks?.some((h) => h.command.includes('pm-role-bootstrap'))).toBe(true);
+        }
+      }
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// T-20261227-015: Antigravity `.agents/hooks.json` payload contract
+// ---------------------------------------------------------------------------
+
+function antigravityPayload(filePath: string, extra: Record<string, unknown> = {}): string {
+  return JSON.stringify({
+    conversationId: 'conv-a',
+    cwd: ROOT,
+    hookEventName: 'PreToolUse',
+    toolCall: { id: 'tc-1', name: 'write_file', args: { Path: filePath, Content: 'x' } },
+    ...extra,
+  });
+}
+
+function runAntigravity(stdinJson: string): HookResult {
+  return runHook(stdinJson, ['--platform', 'antigravity']);
+}
+
+describe('GateGuard Antigravity contract (T-20261227-015)', () => {
+  test('first write_file on a file with importers is denied once with JSON on exit 0, then passes', () => {
+    const first = runAntigravity(antigravityPayload(TARGET));
+    expect(first.exitCode).toBe(0);
+    const parsed = JSON.parse(first.stdout.trim()) as { decision: string; reason: string };
+    expect(parsed.decision).toBe('deny');
+    expect(parsed.reason).toContain('[GATEGUARD]');
+    expect(parsed.reason).toEndWith('Then retry the edit.');
+    expect(first.stderr).toBe('');
+
+    const retry = runAntigravity(antigravityPayload(TARGET));
+    expectSilent(retry);
+  });
+
+  test('edit_file with args.Path is gated too; a file without importers passes silently', () => {
+    const edit = JSON.stringify({
+      conversationId: 'conv-b',
+      cwd: ROOT,
+      hookEventName: 'PreToolUse',
+      toolCall: { id: 'tc-2', name: 'edit_file', args: { Path: TARGET, Target: 'a', Replacement: 'b' } },
+    });
+    const parsed = JSON.parse(runAntigravity(edit).stdout.trim()) as { decision: string };
+    expect(parsed.decision).toBe('deny');
+
+    const empty = JSON.stringify({
+      conversationId: 'conv-b',
+      cwd: ROOT,
+      hookEventName: 'PreToolUse',
+      toolCall: { id: 'tc-3', name: 'write_file', args: { Path: `scripts/${['no', 'importers', 'here'].join('-')}.ts`, Content: 'x' } },
+    });
+    expectSilent(runAntigravity(empty));
+  });
+
+  test('without conversationId allows with a warning and writes no marker', () => {
+    const result = runAntigravity(antigravityPayload(TARGET, { conversationId: undefined }));
+    expectSilent(result);
+    expect(result.stderr).toContain('no session_id');
+    expect(readdirSync(stateDir)).toEqual([]);
+  });
+
+  test('non-edit tools are ignored', () => {
+    const result = runAntigravity(
+      JSON.stringify({
+        conversationId: 'conv-c',
+        cwd: ROOT,
+        hookEventName: 'PreToolUse',
+        toolCall: { id: 'tc-4', name: 'read_file', args: { Path: TARGET } },
+      }),
+    );
+    expectSilent(result);
+  });
+
+  test('the root .agents/hooks.json wires the edit tools to the hook', () => {
+    const hooks = JSON.parse(readFileSync(join(ROOT, '.agents/hooks.json'), 'utf-8')) as Record<
+      string,
+      { PreToolUse?: Array<{ matcher?: string; hooks?: Array<{ command: string }> }> }
+    >;
+    const entries = Object.values(hooks).flatMap((h) => h.PreToolUse ?? []);
+    const entry = entries.find((e) => e.hooks?.some((h) => h.command.includes('gateguard-fact-force.ts')));
+    expect(entry).toBeDefined();
+    const matcher = new RegExp(entry?.matcher as string);
+    for (const tool of ['write_file', 'edit_file']) expect(matcher.test(tool)).toBe(true);
+    for (const tool of ['read_file', 'run_command']) expect(matcher.test(tool)).toBe(false);
+    expect(entry?.hooks?.[0]?.command).toContain('--platform antigravity');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// T-20261227-016: Hermes pre_tool_call payload contract
+// ---------------------------------------------------------------------------
+
+function hermesPayload(toolName: string, toolInput: Record<string, unknown>, extra: Record<string, unknown> = {}): string {
+  return JSON.stringify({
+    session_id: 'hermes-session',
+    cwd: ROOT,
+    hook_event_name: 'pre_tool_call',
+    tool_name: toolName,
+    tool_input: toolInput,
+    ...extra,
+  });
+}
+
+function runHermes(stdinJson: string): HookResult {
+  return runHook(stdinJson, ['--platform', 'hermes']);
+}
+
+describe('GateGuard Hermes contract (T-20261227-016)', () => {
+  test('patch with path is blocked once with action block JSON, then passes', () => {
+    const first = runHermes(hermesPayload('patch', { path: TARGET, old_string: 'a', new_string: 'b' }));
+    expect(first.exitCode).toBe(0);
+    const parsed = JSON.parse(first.stdout.trim()) as { action: string; message: string };
+    expect(parsed.action).toBe('block');
+    expect(parsed.message).toContain('[GATEGUARD]');
+    expect(parsed.message).toEndWith('Then retry the edit.');
+    expectSilent(runHermes(hermesPayload('patch', { path: TARGET, old_string: 'a', new_string: 'b' })));
+  });
+
+  test('V4A multi-file patch blocks once listing both files, then passes', () => {
+    const patch = [
+      '*** Begin Patch',
+      `*** Update File: ${TARGET}`,
+      '@@',
+      '-a',
+      '+b',
+      `*** Update File: ${OTHER_TARGET}`,
+      '@@',
+      '-a',
+      '+b',
+      '*** End Patch',
+    ].join('\n');
+    const first = runHermes(hermesPayload('patch', { patch }));
+    const parsed = JSON.parse(first.stdout.trim()) as { action: string; message: string };
+    expect(parsed.action).toBe('block');
+    expect(parsed.message).toContain(TARGET);
+    expect(parsed.message).toContain(OTHER_TARGET);
+    expectSilent(runHermes(hermesPayload('patch', { patch })));
+  });
+
+  test('write_file without session_id allows with a warning', () => {
+    const result = runHermes(hermesPayload('write_file', { path: TARGET, content: 'x' }, { session_id: '' }));
+    expectSilent(result);
+    expect(result.stderr).toContain('no session_id');
+    expect(readdirSync(stateDir)).toEqual([]);
+  });
+
+  test('non-write tools are ignored', () => {
+    expectSilent(runHermes(hermesPayload('read_file', { path: TARGET })));
   });
 });

@@ -676,7 +676,7 @@ Governance rules are enforced at three layers, ensuring coverage across every su
 
 Platform extension to OpenAI Codex (CLI + Desktop App) was designed and Accepted per **ADR-0077** (`docs/adr/0077-codex-platform-support.md`); the `.codex/` platform directory, the `CODEX.md` twin, and the Codex capability rows have landed per the implementation waves defined in `docs/designs/2026-09-12-codex-platform-support-design.md`. The capability registry records Codex as a hooks-capable surface (`platform_surfaces.platforms.codex.hooks.supported: true`) wired through `.codex/hooks.json`; that file carries the lifecycle chain (SessionStart + UserPromptSubmit) only, so the remaining gates are prompt-enforced on Codex exactly as the per-gate table in `CODEX.md` states.
 
-Platform extension to NousResearch Hermes Agent was designed and Accepted per **ADR-0088** (`docs/adr/0088-hermes-agent-platform-support.md`); the `.hermes/` platform directory (skills mirror only — Hermes reads `AGENTS.md` natively and invokes skills as `/<skill-name>`), the project-root trust-list onboarding step (`skills.trusted_project_dirs`), and the mandatory `hermes config set context_file_max_chars 100000` step — every AGENTS.md in the ecosystem (L0 56.8k, L1 49.2k, L2 variants 27.9k–82.1k chars) exceeds Hermes' 20,000-char context-file default and would be silently truncated without it — have landed per the implementation waves defined in `docs/designs/2026-09-25-hermes-agent-platform-support-design.md` (see its Addendum 1 for the measured truncation evidence). Hermes has **no hook surface**: the capability registry records `platform_surfaces.platforms.hermes.hooks.supported: false` with its evidence string, so Hermes sessions are governed by the prompt and skill layers only.
+Platform extension to NousResearch Hermes Agent was designed and Accepted per **ADR-0088** (`docs/adr/0088-hermes-agent-platform-support.md`); the `.hermes/` platform directory (skills mirror only — Hermes reads `AGENTS.md` natively and invokes skills as `/<skill-name>`), the project-root trust-list onboarding step (`skills.trusted_project_dirs`), and the mandatory `hermes config set context_file_max_chars 100000` step — every AGENTS.md in the ecosystem (L0 56.8k, L1 49.2k, L2 variants 27.9k–82.1k chars) exceeds Hermes' 20,000-char context-file default and would be silently truncated without it — have landed per the implementation waves defined in `docs/designs/2026-09-25-hermes-agent-platform-support-design.md` (see its Addendum 1 for the measured truncation evidence). Hermes has a **user-config shell-hook surface** (Hermes 0.19.0: `pre_tool_call`, `post_tool_call`, `pre_llm_call` in `~/.hermes/config.yaml`, verified from vendor source/docs 2026-12-27); a repository cannot deliver it, so the capability registry records `platform_surfaces.platforms.hermes.hooks.supported: true` and the GateGuard gate is installed by `scripts/install-hermes-hooks.ts --apply` with first-use user consent. Sessions without the installer remain prompt-backed.
 
 Amended 2026-09-27 by **ADR-0093** (`docs/adr/0093-hermes-md-instruction-file.md`): the Hermes platform now carries its own behavioral instruction file `HERMES.md` at L0/L1/L2 — a self-sufficient thin file (under Hermes' 20,000-char context budget) that names this registry as SSOT — replacing the no-twin posture for the instruction layer only.
 
@@ -726,24 +726,25 @@ Every governance rule reaches a surface through three layers:
 
 **Hook event name mapping** (ADR-0021 for Claude/Gemini, ADR-0077 for Codex, ADR-0088 for Hermes). The table lists the event vocabulary each surface actually has; a `—` means the surface has no such event, not that the concept is unenforced.
 
-| Concept | Claude Code | Gemini CLI | Codex | Hermes |
-|---------|-------------|------------|-------|--------|
-| Pre-Tool Gate | `PreToolUse` | `BeforeTool` | — | — |
-| Post-Tool Audit | `PostToolUse` | `AfterTool` | — | — |
-| Prompt Submit | `UserPromptSubmit` | — | `UserPromptSubmit` | — |
-| Pre-Compress | `PreCompact` | `PreCompress` | — | — |
-| Session Init | `SessionStart` | `SessionStart` | `SessionStart` | — |
+| Concept | Claude Code | Gemini CLI | Antigravity | Codex | Hermes |
+|---------|-------------|------------|-------------|-------|--------|
+| Pre-Tool Gate | `PreToolUse` | `BeforeTool` | `PreToolUse` (`.agents/hooks.json`; `.gemini/settings.json` hooks ignored) | `PreToolUse` (gate not wired yet) | `pre_tool_call` (user config) |
+| Post-Tool Audit | `PostToolUse` | `AfterTool` | `PostToolUse` | `PostToolUse` | `post_tool_call` |
+| Prompt Submit | `UserPromptSubmit` | — | `PreInvocation` | `UserPromptSubmit` | `pre_llm_call` |
+| Pre-Compress | `PreCompact` | `PreCompress` | — | — | — |
+| Session Init | `SessionStart` | `SessionStart` | `SessionStart` | `SessionStart` | `on_session_start` |
 
-Claude Desktop App fires the Claude Code event names through its bundled CLI; hook support there is documented by Anthropic but was observed intermittently in workspace testing (2026-05), so treat that surface as prompt-backed until it proves otherwise. Antigravity ignores the `hooks` block it shares with Gemini CLI, so it is prompt-backed too. Codex project hooks load only after the project `.codex/` layer is trusted (non-managed hooks are hash-pinned and skipped until reviewed); the per-gate Codex fallback list lives in `CODEX.md`.
+Claude Desktop App fires the Claude Code event names through its bundled CLI; hook support there is documented by Anthropic but was observed intermittently in workspace testing (2026-05), so treat that surface as prompt-backed until it proves otherwise. Antigravity ignores the `hooks` block in `.gemini/settings.json` but has its own workspace hook file `.agents/hooks.json` (GateGuard wired on `PreToolUse`; folder trust required; verified against https://antigravity.google/docs/hooks 2026-12-27). Codex project hooks load only after the project `.codex/` layer is trusted (non-managed hooks are hash-pinned and skipped until reviewed); pre-edit hook behavior on the Codex Desktop App and IDE extension is UNVERIFIED (an upstream report says some Desktop edits skip `PreToolUse`), so keep prompt enforcement there; the per-gate Codex fallback list lives in `CODEX.md`. Hermes shell hooks live in the user's `~/.hermes/config.yaml` (first-use consent per event+command); the GateGuard `pre_tool_call` hook is installed by `scripts/install-hermes-hooks.ts --apply`.
 
 #### 11.2 GateGuard Pre-Edit Quality Gate
 
 Before the first edit of any file per session, agents MUST investigate importers, data schemas, and scope constraints. Enforced via:
 
 - **Claude Code**: PreToolUse hook (`scripts/hooks/gateguard-fact-force.ts`) — `ask` mode (default; `--mode deny` available)
-- **Gemini CLI**: BeforeTool hook on `write_file` and `replace` (same script, `--platform gemini`) — `deny` mode (always, ignores `--mode` flag); project hooks run only in a trusted folder
+- **Gemini CLI**: BeforeTool hook on `write_file` and `replace` (same script, `--platform gemini`) — `deny` mode (always, ignores `--mode` flag); project hooks run only in a trusted folder; `session_id`-less payloads allow with a warning
 - **Claude Desktop App**: Should fire via bundled CLI; fallback: agent self-enforces via prompt
-- **Antigravity**: Hooks do not fire — agent self-enforces via prompt
+- **Antigravity**: `.agents/hooks.json` PreToolUse on `write_file` and `edit_file` (same script, `--platform antigravity`; payload `toolCall.args.Path`, session id `conversationId`) — `deny` mode, folder trust required; fallback: prompt
+- **Hermes**: user-config `pre_tool_call` shell hook (same script, `--platform hermes`; matcher `write_file|patch`, `write_file`/`patch` `tool_input.path` or V4A headers) — block mode, installed by `scripts/install-hermes-hooks.ts --apply`, first-use user consent; fallback: prompt
 - **Manual**: `/gateguard` command or `gateguard` skill invocation
 
 **State semantics**: The gate asks once per file per session. Every tool call starts a new hook process, so the state is one marker file per session and file, kept outside the repository (`GATEGUARD_STATE_DIR`, else `<os.tmpdir()>/ai-workspace-gateguard`) and valid for 7 days. In `ask` mode the marker is written after the edit succeeds (the PostToolUse lifecycle hook runs `gateguard-fact-force.ts --record`), so a denied edit asks again. In `deny` mode the marker is written when the hook denies, so the retry after the investigation passes. Without a `session_id` no marker can be stored: `ask` mode asks on every edit, and `deny` mode allows the edit with a warning on stderr. No state error blocks an edit. The gate is a reminder, not a security boundary.
@@ -762,14 +763,14 @@ GateGuard is one of eight live gates. All of them live in `scripts/hooks/` and a
 
 | Gate | What it blocks | Where it is wired |
 |------|----------------|-------------------|
-| `gateguard-fact-force.ts` | The first edit of any file in a session, until the agent has named the importers/referencers, the data schemas, and the scope constraints | Claude PreToolUse `Edit\|Write\|MultiEdit` (`ask`); Gemini BeforeTool write tools (`deny`) |
-| `delete-guard.ts` | Recursive deletes (`rm` with `-r`/`-R`/`--recursive`, `trash`, `trash-put`) whose operand resolves inside the workspace root — less the regenerable-artifact allowlist, a valid dry-run marker, and the reviewed `ALLOW_RECURSIVE_DELETE=1` escape | Claude PreToolUse `Bash` (`ask`); Gemini BeforeTool `run_shell_command` (`deny`, exit 2). Post-incident guard: DEC-20261104-02 |
-| `pm-dispatch-gate.ts` | Dispatching a rostered specialist from a session without a fresh PM session marker (the single-point-of-entry rule); also carries the AUTH-GATE arm | Claude PreToolUse `Agent` (`ask`); Gemini BeforeTool `invoke_subagent` (`deny`) |
+| `gateguard-fact-force.ts` | The first edit of any file in a session, until the agent has named the importers/referencers, the data schemas, and the scope constraints | Claude PreToolUse `Edit\|Write\|MultiEdit` (`ask`); Gemini BeforeTool write tools (`deny`); Antigravity PreToolUse `.agents/hooks.json` (`deny`); Hermes user-config `pre_tool_call` (`block`, installer `scripts/install-hermes-hooks.ts`) |
+| `delete-guard.ts` | Recursive deletes (`rm` with `-r`/`-R`/`--recursive`, `trash`, `trash-put`) whose operand resolves inside the workspace root — less the regenerable-artifact allowlist, a valid dry-run marker, and the reviewed `ALLOW_RECURSIVE_DELETE=1` escape | Claude PreToolUse `Bash` (`ask`); Gemini BeforeTool `run_shell_command` (`deny`, JSON on exit 0). Post-incident guard: DEC-20261104-02 |
+| `pm-dispatch-gate.ts` | Dispatching a rostered specialist from a session without a fresh PM session marker (the single-point-of-entry rule); also carries the AUTH-GATE arm | Claude PreToolUse `Agent` (`ask`); Gemini BeforeTool `invoke_agent` (`deny`) |
 | `agent-model-gate.ts` | An `Agent` dispatch that omits `model` or names a model outside the tier registry (3-tier cost optimization) | Claude PreToolUse `Agent` (`ask`) |
 | `orca-model-gate.ts` | Raw `orca agent launch`, `orca orchestration worker-start` and `orca worktree create --agent` calls without an explicit `--model` | Claude PreToolUse `Bash` (`ask`) |
 | `codex-user-prompt-gate.ts` | A slash-style Codex prompt that invokes a rostered specialist from a session without a fresh PM session marker | Codex `UserPromptSubmit` (`.codex/hooks.json`; hash-pinned, skipped until the project layer is trusted) |
 | `pm-role-bootstrap.ts` | Nothing directly — it injects the PM bootstrap reminder and writes the session marker that `pm-dispatch-gate.ts` reads | `SessionStart` on Claude, Gemini and Codex |
-| `post-write-lifecycle-check.ts` | Nothing (non-blocking) — it WARNs on lifecycle drift in the file just written (missing or invalid lifecycle record/version) | Claude PostToolUse `Write\|Edit`; Gemini AfterTool write tools; run manually on surfaces without hooks (`CODEX.md`, `HERMES.md`) |
+| `post-write-lifecycle-check.ts` | Nothing (non-blocking) — it WARNs on lifecycle drift in the file just written (missing or invalid lifecycle record/version) | Claude PostToolUse `Write\|Edit`; Gemini AfterTool write tools (`--platform gemini`, `$GEMINI_PROJECT_DIR` command); run manually on surfaces without the hook (`CODEX.md`, `HERMES.md`) |
 
 The `.githooks/` git hooks (pre-commit, pre-push, commit-msg, …) are a separate enforcement family, owned by §3 and ADR-0038 rather than by this inventory. A new gate is incomplete until it appears in `scripts/SCRIPTS.md` and in this table, and an unwired gate script is a defect, not a feature.
 

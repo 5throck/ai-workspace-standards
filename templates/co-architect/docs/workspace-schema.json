@@ -690,7 +690,7 @@
       "gemini": {
         "agents": {
           "supported": false,
-          "evidence": "subagents are defined at runtime via define_subagent/invoke_subagent (JSON config, not files); no .gemini/agents convention exists in this workspace (GEMINI.md, design §3 KNOWN)"
+          "evidence": "subagents are defined at runtime via define_subagent/invoke_agent (JSON config, not files); no .gemini/agents convention exists in this workspace (GEMINI.md, design §3 KNOWN)"
         },
         "skills": { "supported": true },
         "commands": { "supported": true },
@@ -699,7 +699,7 @@
       "gemini-cli": {
         "agents": {
           "supported": false,
-          "evidence": "shares Gemini CLI runtime subagent mechanics (define_subagent/invoke_subagent); no file-based agent surface"
+          "evidence": "shares Gemini CLI runtime subagent mechanics (define_subagent/invoke_agent); no file-based agent surface"
         },
         "skills": { "supported": true },
         "commands": { "supported": true },
@@ -716,14 +716,14 @@
           "evidence": "no command-surface evidence in-tree (design 2026-10-28-platform-agent-mirror §3)"
         },
         "hooks": {
-          "supported": false,
-          "evidence": "no hook-surface evidence in-tree (design 2026-10-28-platform-agent-mirror §3)"
+          "supported": true,
+          "evidence": ".agents/hooks.json workspace hooks (PreToolUse/PostToolUse/SessionStart; folder trust required); .gemini/settings.json hooks are not loaded (vendor docs https://antigravity.google/docs/hooks, verified 2026-12-27)"
         }
       },
       "codex": {
         "agents": {
           "supported": false,
-          "evidence": "no native subagent tool — each plan row is executed sequentially in-session (CODEX.md execution mechanics, explicit)"
+          "evidence": "runtime multi-agent tool spawn_agent exists in codex-rs (rust-v0.180.0, feature-gated); no file-based agent-definition surface. Workspace PM dispatch still executes plan rows sequentially in-session because spawn_agent is not wired to the PM dispatch gate (CODEX.md)"
         },
         "skills": { "supported": true },
         "commands": {
@@ -761,8 +761,8 @@
           "evidence": "no Phase 1b commands analog exists (sync-skills v1.9.0)"
         },
         "hooks": {
-          "supported": false,
-          "evidence": "no hook system; advisory enforcement only (ADR-0088, MCP-governance design)"
+          "supported": true,
+          "evidence": "user-config shell hooks in ~/.hermes/config.yaml (pre_tool_call/post_tool_call/pre_llm_call/on_session_start) with first-use per-(event,command) consent; installer scripts/install-hermes-hooks.ts; cannot be delivered by the repository (hermes-agent 0.19.0 docs, verified 2026-12-27)"
         }
       },
       "zai": {
@@ -797,8 +797,8 @@
           "evidence": "slash-command surface not observed; skills are invoked via the Skill tool"
         },
         "hooks": {
-          "supported": false,
-          "evidence": "no .zcode hook surface in-tree; harness settings live outside the repo"
+          "supported": true,
+          "evidence": "hooks block in <repo>/.zcode/config.json or ~/.zcode/cli/config.json (hooks.enabled: true) and plugin hooks/hooks.json; project hooks require `zcode hooks trust grant` (vendor docs zai-org/ZCode apps/zcode-cli/docs/usage/09-hooks.md, verified 2026-12-27; not wired in this workspace)"
         }
       }
     }

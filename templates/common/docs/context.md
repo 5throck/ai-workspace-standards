@@ -697,15 +697,15 @@ Hook support is recorded per platform family in `docs/workspace-schema.json` →
 | Family | Hooks (registry) | Pre-tool gate | Other hooks shipped |
 |--------|:----------------:|---------------|---------------------|
 | `claude` — Claude Code CLI, Claude Desktop App | Yes | `PreToolUse` (GateGuard `ask`/`deny`) | `PostToolUse`, `SessionStart`, `TeammateIdle`, `TaskCompleted` |
-| `gemini` — Antigravity / Gemini family | Yes | `BeforeTool` (GateGuard `deny`) | `AfterTool` (lifecycle check), `SessionStart` |
-| `gemini-cli` — legacy Google path | Yes (shares the `gemini` runtime) | `BeforeTool` (GateGuard `deny`) | `AfterTool` (lifecycle check), `SessionStart` |
-| `antigravity` | No | — | — (hooks do not fire; self-enforce the GateGuard process) |
-| `codex` — Codex CLI / Desktop App / IDE | Yes (prompt-level) | — (`UserPromptSubmit` runs the PM dispatch gate) | `SessionStart` (PM role bootstrap) |
-| `hermes` — Hermes Agent / CLI | No | — | — (advisory enforcement only) |
+| `gemini` — Gemini CLI runtime | Yes | `BeforeTool` (GateGuard `deny`, `^(write_file|replace)$`) | `AfterTool` (lifecycle check), `SessionStart` |
+| `gemini-cli` — legacy Google path | Yes (shares the `gemini` runtime) | `BeforeTool` (GateGuard `deny`, `^(write_file|replace)$`) | `AfterTool` (lifecycle check), `SessionStart` |
+| `antigravity` — Antigravity App/CLI/IDE | Yes (`.agents/hooks.json`; `.gemini/settings.json` hooks ignored) | `PreToolUse` (GateGuard `deny`, `^(write_file|edit_file)$`; folder trust required) | `PostToolUse`, `SessionStart` (GateGuard only; PM dispatch gate not wired) |
+| `codex` — Codex CLI / Desktop App / IDE | Yes (`.codex/hooks.json`; trust required) | — (GateGuard prompt-enforced; `PreToolUse` gate not wired) | `UserPromptSubmit` (PM dispatch gate), `SessionStart` (PM role bootstrap) |
+| `hermes` — Hermes Agent / CLI | Yes (user `~/.hermes/config.yaml` shell hooks) | `pre_tool_call` (GateGuard `block`; installer `scripts/install-hermes-hooks.ts`; first-use consent) | `post_tool_call`, `pre_llm_call`, `on_session_start` |
 | `zai` — Z.AI session model | No | — | — |
-| `zcode` — ZCode harness | No | — | — |
+| `zcode` — ZCode harness | Yes (opt-in `.zcode/config.json` hooks or plugin hooks; not wired) | — | — |
 
-Claude Desktop App shares the bundled Claude Code CLI, so it inherits the `claude` rows; Anthropic documents the hooks, but workspace testing (2026-05) observed intermittent behavior.
+Claude Desktop App shares the bundled Claude Code CLI, so it inherits the `claude` rows; Anthropic documents the hooks, but workspace testing (2026-05) observed intermittent behavior. OpenCode is a host: its JS plugins expose `tool.execute.before` / `tool.execute.after` hooks, but this workspace ships no OpenCode plugin hook (prompt fallback).
 
 ### GateGuard Pre-Edit Quality Gate
 
@@ -715,7 +715,7 @@ Before editing any file for the first time in a session, you MUST:
 3. Review the user's instructions for explicit scope constraints
 4. Briefly summarize findings (1-3 sentences) before proceeding
 
-This is enforced automatically via hooks on Claude Code CLI (configurable `--mode ask|deny`) and Gemini CLI (always `deny`). Each hook call is a new process, so GateGuard keeps one marker file per session and file outside the repository: in `ask` mode it is written after a successful edit, in `deny` mode when the edit is denied. A marker is valid for 7 days. On Antigravity (where hooks don't fire), you must self-enforce this process.
+This is enforced automatically via hooks on Claude Code CLI (configurable `--mode ask|deny`), Gemini CLI (always `deny`), and Antigravity (`.agents/hooks.json` `PreToolUse`, always `deny`; folder trust required). Hermes requires the user-settings installer (`bun scripts/install-hermes-hooks.ts --apply`) and its first-use consent prompt. Each hook call is a new process, so GateGuard keeps one marker file per session and file outside the repository: in `ask` mode it is written after a successful edit, in `deny`/block mode when the edit is denied. A marker is valid for 7 days. On a surface without the hook, you must self-enforce this process.
 
 ### Prompt Defense
 
@@ -732,4 +732,4 @@ See the workspace governance documentation (Governance Enforcement Layers) and A
 
 ---
 
-*context.md version: 2.37*
+*context.md version: 2.38*

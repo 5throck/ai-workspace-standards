@@ -9,13 +9,34 @@ description: >-
   in the vendor documentation first, then correct the statements that say
   Antigravity has no hooks. Agents apply the gate by prompt until then. Source:
   docs/designs/2026-12-27-gateguard-platform-coverage-design.md.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-27T11:05:54.017+09:00'
 history:
   - at: '2026-12-27T11:05:54.017+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-27T16:33:47.822+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-27T16:33:47.857+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-27T16:33:47.886+09:00'
+    from: running
+    to: review
+  - at: '2026-12-27T16:33:47.914+09:00'
+    from: review
+    to: done
+result: >-
+  Added Antigravity PreToolUse GateGuard gate in .agents/hooks.json (root and
+  templates/common) with gateguard-fact-force.ts --platform antigravity handling
+  toolCall.args.Path and conversationId; corrected Antigravity hook statements
+  in GEMINI.md, CONSTITUTION.md, ADR-0021, context.md and workspace schema.
 error: null
 fingerprint: sha256:3da5153b6138233ae32e81d7b681abcfe8c015b63be995898fe8ea2ccdd385b0
+evidence:
+  - >-
+    Vendor docs https://antigravity.google/docs/hooks verified;
+    tests/unit/hook-gateguard.test.ts Antigravity cases pass; validate-templates
+    and audit pass.

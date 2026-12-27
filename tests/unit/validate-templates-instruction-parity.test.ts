@@ -3,7 +3,8 @@
  * (design docs/designs/2026-12-25-variant-hermes-single-source-design.md), and
  * for the upgrade merge of the co-abap SAP block that the check protects.
  *
- * @version 1.1.0
+ * @version 1.2.0
+ * v1.2.0 (2026-12-27, T-20261227-022): `gemini-hooks-parity` matcher and shape cases.
  * v1.1.0 (design docs/designs/2026-12-26-instruction-delivery-gaps-design.md):
  *         CODEX.md parity, `codex-hooks-parity`, and Orca section delivery.
  */
@@ -14,6 +15,7 @@ import { join, resolve } from "node:path";
 import { mergeManagedBlocks } from "../../scripts/lib/managed-block-merge.ts";
 import {
   collectCodexHooksParityIssues,
+  collectGeminiHooksParityIssues,
   collectInstructionFileParityIssues,
   instructionFileParityVerdict,
 } from "../../scripts/validate-templates.ts";
@@ -181,6 +183,75 @@ describe("codex-hooks-parity", () => {
     expect(hooks).toContain("git config core.hooksPath .githooks");
     expect(hooks).toContain("scripts/hooks/pm-role-bootstrap.ts");
     expect(hooks).toContain("scripts/hooks/codex-user-prompt-gate.ts");
+  });
+});
+
+describe("gemini-hooks-parity (T-20261227-022)", () => {
+  const group = (matcher: string, command: string, withMatcher = true) => ({
+    ...(withMatcher ? { matcher } : {}),
+    hooks: [{ type: "command", command }],
+  });
+  const common = {
+    hooks: {
+      BeforeTool: [
+        group("run_shell_command", "bun $GEMINI_PROJECT_DIR/scripts/hooks/delete-guard.ts --platform gemini"),
+        group("^(write_file|replace)$", "bun $GEMINI_PROJECT_DIR/scripts/hooks/gateguard-fact-force.ts --platform gemini"),
+        group("invoke_agent", "bun $GEMINI_PROJECT_DIR/scripts/hooks/pm-dispatch-gate.ts"),
+      ],
+      SessionStart: [
+        {
+          hooks: [{ type: "command", command: "git config core.hooksPath .githooks", statusMessage: "x" }],
+        },
+        group("", "bun $GEMINI_PROJECT_DIR/scripts/hooks/pm-role-bootstrap.ts", false),
+      ],
+      AfterTool: [
+        group("^(write_file|replace)$", "bun $GEMINI_PROJECT_DIR/scripts/hooks/post-write-lifecycle-check.ts --platform gemini"),
+      ],
+    },
+  };
+  const write = (dir: string, name: string, value: unknown): void => {
+    mkdirSync(join(dir, name, ".gemini"), { recursive: true });
+    writeFileSync(join(dir, name, ".gemini", "settings.json"), JSON.stringify(value));
+  };
+  const dir = join(tmp, "gemini-hooks");
+  write(dir, "common", common);
+  write(dir, "co-ok", { hooks: { ...common.hooks, AfterTool: [...common.hooks.AfterTool, group("^(write_file|replace)$", "bun $GEMINI_PROJECT_DIR/scripts/audit.ts")] } });
+  write(dir, "co-stale-matcher", {
+    hooks: {
+      ...common.hooks,
+      BeforeTool: [group("run_shell_command", "bun $GEMINI_PROJECT_DIR/scripts/hooks/delete-guard.ts --platform gemini"), { hooks: common.hooks.BeforeTool[1].hooks }, group("invoke_agent", "bun $GEMINI_PROJECT_DIR/scripts/hooks/pm-dispatch-gate.ts")],
+    },
+  });
+  write(dir, "co-missing-dispatch", {
+    hooks: {
+      ...common.hooks,
+      BeforeTool: common.hooks.BeforeTool.slice(0, 2),
+    },
+  });
+  write(dir, "co-flat", {
+    hooks: {
+      ...common.hooks,
+      SessionStart: [
+        { type: "command", command: "git config core.hooksPath .githooks", statusMessage: "x" },
+        common.hooks.SessionStart[1],
+      ],
+    },
+  });
+  mkdirSync(join(dir, "co-none"), { recursive: true });
+
+  test("reports a missing matcher, a missing hook and a flat entry; extra hooks are allowed", () => {
+    const found = collectGeminiHooksParityIssues(dir).map(
+      (i) => `${i.variant}:${i.event}:${i.reason}:${i.command}`,
+    );
+    expect(found.sort()).toEqual([
+      "co-flat:SessionStart:flat-entry:git config core.hooksPath .githooks",
+      "co-missing-dispatch:BeforeTool:missing:bun $GEMINI_PROJECT_DIR/scripts/hooks/pm-dispatch-gate.ts",
+      "co-stale-matcher:BeforeTool:matcher-mismatch:bun $GEMINI_PROJECT_DIR/scripts/hooks/gateguard-fact-force.ts --platform gemini",
+    ]);
+  });
+
+  test("the live template tree has no issue", () => {
+    expect(collectGeminiHooksParityIssues(join(ROOT, "templates"))).toEqual([]);
   });
 });
 

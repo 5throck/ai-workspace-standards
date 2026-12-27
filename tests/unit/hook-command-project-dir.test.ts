@@ -1,8 +1,10 @@
 /**
  * Regression pin for U-20261215-004: every hook command in root and template
  * settings that references a script path must resolve through the project root
- * (`${CLAUDE_PROJECT_DIR:-.}` or `$(git rev-parse --show-toplevel)`), never a
- * cwd-relative `bun scripts/...` path.
+ * (`${CLAUDE_PROJECT_DIR:-.}`, `$(git rev-parse --show-toplevel)`, or Gemini's
+ * `$GEMINI_PROJECT_DIR` token, which Gemini CLI expands itself for both bash and
+ * PowerShell), never a cwd-relative `bun scripts/...` path. Gemini hook commands
+ * must not use the POSIX-only `${VAR:-default}` expansion (T-20261227-019).
  *
  * @version 1.0.0
  */
@@ -25,9 +27,9 @@ function collectCommands(node: unknown, out: string[] = []): string[] {
 }
 
 function settingsPaths(): string[] {
-  const paths = ['.claude/settings.json', '.gemini/settings.json', '.codex/hooks.json'];
+  const paths = ['.claude/settings.json', '.gemini/settings.json', '.codex/hooks.json', '.agents/hooks.json'];
   const relative = [...paths];
-  const common = ['.claude/settings.json', '.gemini/settings.json', '.codex/hooks.json'];
+  const common = ['.claude/settings.json', '.gemini/settings.json', '.codex/hooks.json', '.agents/hooks.json'];
   for (const rel of common) {
     if (existsSync(join(TEMPLATES_DIR, 'common', rel))) relative.push(`templates/common/${rel}`);
   }
@@ -61,6 +63,19 @@ describe('hook commands resolve script paths through the project root (U-2026121
         (command) => SCRIPT_REFERENCE.test(command) && CWD_RELATIVE_SCRIPT.test(command),
       );
       expect(offending).toEqual([]);
+    });
+  }
+
+  const geminiPaths = paths.filter((rel) => rel.endsWith('.gemini/settings.json'));
+  for (const rel of geminiPaths) {
+    test(`${rel} uses a PowerShell-safe project-dir token`, () => {
+      const parsed = JSON.parse(readFileSync(join(ROOT, rel), 'utf-8')) as unknown;
+      const commands = collectCommands(parsed).filter((c) => SCRIPT_REFERENCE.test(c));
+      expect(commands.length).toBeGreaterThan(0);
+      for (const command of commands) {
+        expect(command).not.toContain('${CLAUDE_PROJECT_DIR:-.');
+        expect(command).toMatch(/\$(?:GEMINI_PROJECT_DIR|CLAUDE_PROJECT_DIR)\//);
+      }
     });
   }
 });

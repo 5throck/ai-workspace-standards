@@ -25,6 +25,7 @@ How the Hermes Agents harness integrates with this workspace (ADR-0088; verified
 - **Skill invocation**: Hermes invokes skills natively as `/<skill-name>`. There is **no commands/prompts surface** (no `.hermes/commands/` analog — ADR-0088 D1/D4); do not create one.
 - **Trust gate (never bypass)**: project-local skills auto-load only when the project root is listed in `skills.trusted_project_dirs` (user-side, `~/.hermes/cli-config.yaml`). This is Hermes' prompt-injection defense — document it, never automate or bypass it (ADR-0088 D7).
 - **No manifest, no model registry**: skill discovery is a directory scan (no `skills.json`); Hermes is model-agnostic, so no model-registry entry exists (ADR-0088 D4/D5).
+- **Shell hooks (user setting)**: Hermes 0.19.0 supports `hooks:` shell scripts in `~/.hermes/config.yaml` (`pre_tool_call`, `post_tool_call`, `pre_llm_call`, `on_session_start`), with first-use user consent per `(event, command)`. A repository cannot deliver them; the workspace GateGuard hook is installed by `bun scripts/install-hermes-hooks.ts --apply` (matcher `write_file|patch`, blocks once until the agent investigates importers). Without the installer, GateGuard remains prompt-enforced here.
 
 ---
 

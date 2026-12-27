@@ -10,7 +10,7 @@
 
 - **Agents**: 9
 - **Skills**: 62
-- **Scripts**: 165 *(top-level CLI scripts; library/helper modules under `scripts/lib/`, `scripts/helpers/`, `scripts/hooks/`, and `scripts/validators/` plus experiment files under `scripts/experiments/` are excluded here — `scripts/SCRIPTS.md` is the full registry)*
+- **Scripts**: 166 *(top-level CLI scripts; library/helper modules under `scripts/lib/`, `scripts/helpers/`, `scripts/hooks/`, and `scripts/validators/` plus experiment files under `scripts/experiments/` are excluded here — `scripts/SCRIPTS.md` is the full registry)*
 - **Commands**: 7
 
 ---
@@ -165,6 +165,7 @@
 | hub-promotion.ts | 1.0.1 | scripts/hub-promotion.ts | child_process, fs, os, path, url |
 | ingest-external-skills.ts | 1.1.0 | scripts/ingest-external-skills.ts | fs, path |
 | ingest-security-frameworks.ts | 1.1.0 | scripts/ingest-security-frameworks.ts | fs, path |
+| install-hermes-hooks.ts | 1.0.0 | scripts/install-hermes-hooks.ts | fs, os, path, url |
 | install-upstream-mcp.ts | 2.2.1 | scripts/install-upstream-mcp.ts | child_process, fs, os, path, url |
 | l3-to-variant-pipeline.ts | 1.25.0 | scripts/l3-to-variant-pipeline.ts | child_process, fs, path, process, url |
 | lifecycle-sync-audit.ts | 1.27.2 | scripts/lifecycle-sync-audit.ts | child_process, crypto, fs, path, process |
@@ -221,7 +222,7 @@
 | sync-skills.ts | 1.12.0 | scripts/sync-skills.ts | fs, path |
 | sync-template-deps.ts | 1.0.1 | scripts/sync-template-deps.ts | fs, path |
 | sync-trail-blocks.ts | 1.0.0 | scripts/sync-trail-blocks.ts | fs, path |
-| sync-variant-settings.ts | 1.6.0 | scripts/sync-variant-settings.ts | fs, path, url |
+| sync-variant-settings.ts | 1.7.0 | scripts/sync-variant-settings.ts | fs, path, url |
 | tag-template.ts | 1.2.0 | scripts/tag-template.ts | bun, fs, path |
 | team-builder.ts | 1.5.0 | scripts/team-builder.ts | fs, path |
 | test-adopt-project.ts | 1.0.0 | scripts/test-adopt-project.ts | child_process, fs, path |
@@ -251,7 +252,7 @@
 | validate-raci.ts | 1.2.1 | scripts/validate-raci.ts | fs, js-yaml, path |
 | validate-skills.ts | 1.5.2 | scripts/validate-skills.ts | fs, path, process |
 | validate-surface-registry.ts | 1.1.3 | scripts/validate-surface-registry.ts | fs, path |
-| validate-templates.ts | 1.103.0 | scripts/validate-templates.ts | child_process, crypto, fs, js-yaml, path, url |
+| validate-templates.ts | 1.104.0 | scripts/validate-templates.ts | child_process, crypto, fs, js-yaml, path, url |
 | validate-ticket-content.ts | 1.0.0 | scripts/validate-ticket-content.ts | child_process, fs, js-yaml, path |
 | validate-ticket-doc-commands.ts | 1.0.1 | scripts/validate-ticket-doc-commands.ts | fs, path, url |
 | validate-variant-claims.ts | 1.10.1 | scripts/validate-variant-claims.ts | fs, js-yaml, path, url |

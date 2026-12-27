@@ -11,15 +11,19 @@
   "hooks": {
     "SessionStart": [
       {
-        "type": "command",
-        "command": "git config core.hooksPath .githooks",
-        "statusMessage": "Configuring git hooks..."
+        "hooks": [
+          {
+            "type": "command",
+            "command": "git config core.hooksPath .githooks",
+            "statusMessage": "Configuring git hooks..."
+          }
+        ]
       },
       {
         "hooks": [
           {
             "type": "command",
-            "command": "bun \"${CLAUDE_PROJECT_DIR:-.}/scripts/hooks/pm-role-bootstrap.ts\"",
+            "command": "bun $GEMINI_PROJECT_DIR/scripts/hooks/pm-role-bootstrap.ts",
             "timeout": 8000
           }
         ]
@@ -31,7 +35,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun \"${CLAUDE_PROJECT_DIR:-.}/scripts/audit.ts\"",
+            "command": "bun $GEMINI_PROJECT_DIR/scripts/audit.ts",
             "statusMessage": "Running audit after edit..."
           }
         ]
@@ -43,17 +47,17 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun \"${CLAUDE_PROJECT_DIR:-.}/scripts/hooks/gateguard-fact-force.ts\" --platform gemini",
+            "command": "bun $GEMINI_PROJECT_DIR/scripts/hooks/gateguard-fact-force.ts --platform gemini",
             "timeout": 5000
           }
         ]
       },
       {
-        "matcher": "invoke_subagent",
+        "matcher": "invoke_agent",
         "hooks": [
           {
             "type": "command",
-            "command": "bun \"${CLAUDE_PROJECT_DIR:-.}/scripts/hooks/pm-dispatch-gate.ts\"",
+            "command": "bun $GEMINI_PROJECT_DIR/scripts/hooks/pm-dispatch-gate.ts",
             "timeout": 5000
           }
         ]
@@ -62,10 +66,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun \"${CLAUDE_PROJECT_DIR:-.}/scripts/hooks/delete-guard.ts\" --platform gemini",
+            "command": "bun $GEMINI_PROJECT_DIR/scripts/hooks/delete-guard.ts --platform gemini",
             "timeout": 5000
           }
-        ]
+        ],
+        "matcher": "run_shell_command"
       }
     ],
     "AfterTool": [
@@ -74,7 +79,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun \"${CLAUDE_PROJECT_DIR:-.}/scripts/hooks/post-write-lifecycle-check.ts\" --platform gemini",
+            "command": "bun $GEMINI_PROJECT_DIR/scripts/hooks/post-write-lifecycle-check.ts --platform gemini",
             "timeout": 5000
           }
         ]

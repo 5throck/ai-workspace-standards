@@ -8,13 +8,32 @@ description: >-
   Make no automatic-enforcement claim for these surfaces until verified; agents
   apply the gate by prompt. Source:
   docs/designs/2026-12-27-gateguard-platform-coverage-design.md.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-27T11:05:54.756+09:00'
 history:
   - at: '2026-12-27T11:05:54.756+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-27T16:33:48.694+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-27T16:33:48.720+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-27T16:33:48.747+09:00'
+    from: running
+    to: review
+  - at: '2026-12-27T16:33:48.774+09:00'
+    from: review
+    to: done
+result: >-
+  Verified Codex Desktop/IDE pre-edit hook behavior remains unverified (open
+  upstream issue on function-call apply_patch hook routing); kept prompt
+  enforcement and documented no automatic claim in CODEX.md and CONSTITUTION.md.
 error: null
 fingerprint: sha256:391aa6daa4e081526e6ae7e86eb69ce9ee9a07d88aa77b70f0333b70990a0393
+evidence:
+  - >-
+    Upstream issue 26751 reviewed and recorded in design doc; docs updated;
+    validate-templates and audit pass.

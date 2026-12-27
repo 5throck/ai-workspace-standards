@@ -60,8 +60,20 @@ describe('extractHookScriptTargets (U-20261112-013)', () => {
     ]);
   });
 
+  test('Gemini project-dir token ($GEMINI_PROJECT_DIR, PowerShell-safe)', () => {
+    expect(extractHookScriptTargets('bun $GEMINI_PROJECT_DIR/scripts/hooks/gateguard-fact-force.ts --platform gemini')).toEqual([
+      'scripts/hooks/gateguard-fact-force.ts',
+    ]);
+  });
+
   test('multiple targets with flags and args', () => {
     expect(extractHookScriptTargets('bun scripts/hooks/gateguard-fact-force.ts --mode ask')).toEqual([
+      'scripts/hooks/gateguard-fact-force.ts',
+    ]);
+  });
+
+  test('Antigravity .agents relative form (../scripts/...) normalizes from the hook directory', () => {
+    expect(extractHookScriptTargets('bun "../scripts/hooks/gateguard-fact-force.ts" --platform antigravity')).toEqual([
       'scripts/hooks/gateguard-fact-force.ts',
     ]);
   });

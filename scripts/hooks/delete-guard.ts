@@ -11,7 +11,7 @@
  * Detects recursive deletes (`rm` with -r/-R/--recursive in any permutation,
  * `trash`, `trash-put`) whose operand resolves inside the workspace root and
  * FAILS CLOSED on them (Claude: permissionDecision "ask", exit 0; Gemini: decision
- * "deny", exit 2), EXCEPT:
+ * "deny", exit 0), EXCEPT:
  *   - regenerable-artifact allowlist targets (path-segment match:
  *     node_modules, .next, dist, build, coverage, tmp, temp, .cache, .turbo,
  *     .parcel-cache, .nuxt, .output, .vite, __pycache__, .pytest_cache,
@@ -75,7 +75,11 @@
  * shell parser; obfuscated deletes (scripts calling fs.rmSync, find -delete,
  * git clean) are out of scope by design (design N3; v2 candidates).
  *
- * @version 1.2.1
+ * @version 1.3.0
+ *
+ * v1.3.0 (2026-12-27, T-20261227-020 — design docs/designs/2026-12-27-gateguard-platform-coverage-design.md):
+ *          Gemini denials print `{"decision":"deny","reason":...}` on stdout with exit 0;
+ *          exit 2 also blocked, but Gemini CLI showed a false "hook failed" warning.
  *
  * v1.2.1 (2026-12-05): Claude `ask` prints the supported PreToolUse shape
  *          (hookSpecificOutput.permissionDecision) instead of top-level `decision: "ask"`,
@@ -475,14 +479,14 @@ function emitAsk(reason: string): never {
   process.exit(0);
 }
 
-// Gemini BeforeTool keeps the legacy top-level decision JSON (exit 2); Claude's hard block is
-// exit 2 with the reason on stderr.
+// Gemini BeforeTool uses the documented decision JSON on stdout with exit 0 (exit 2 is a
+// hook error there and shows a false warning); Claude's hard block is exit 2 with stderr.
 function emitDeny(reason: string, platform: "claude" | "gemini"): never {
   if (platform === "gemini") {
     process.stdout.write(JSON.stringify({ decision: "deny", reason }) + "\n");
-  } else {
-    process.stderr.write(reason + "\n");
+    process.exit(0);
   }
+  process.stderr.write(reason + "\n");
   process.exit(2);
 }
 

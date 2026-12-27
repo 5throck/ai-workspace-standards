@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 /**
  * Template Lifecycle Validation Script
- * @version 1.103.0
+ * @version 1.104.0
+ * v1.104.0 (2026-12-27, T-20261227-022 — design docs/designs/2026-12-27-gateguard-platform-coverage-design.md): new gemini-hooks-parity fails a variant .gemini/settings.json whose hook matcher differs from templates/common or that carries a flat (unwrapped) hook entry.
  * v1.103.0 (2026-12-26, design docs/designs/2026-12-26-project-disclaimer-delivery-design.md): WS-13 fails a template README whose disclaimer block is missing or differs from templates/common.
  * v1.102.2 (2026-12-26, T-20261226-004): C-SK-02 allowedWithExtends admits role/domain declared by the co-newbiz roster (audit.ts 2.85.0 alignment).
  * v1.102.1 (2026-12-26): Biome formatting of the codex-hooks-parity filter; no behavior change.
@@ -1072,12 +1073,18 @@ export function collectHookCommands(node: unknown, out: string[] = []): string[]
  */
 export function extractHookScriptTargets(command: string): string[] {
   const targets: string[] = [];
-  const re = /(?:\$\{[^}]*\}|\$\([^)]*\))?\/?((?:[A-Za-z0-9_@.\-]+\/)*[A-Za-z0-9_@.\-]+\.(?:ts|cjs|mjs|js))/g;
+  const re =
+    /(?:\$\{[^}]*\}|\$\([^)]*\)|\$[A-Za-z_][A-Za-z0-9_]*)?\/?((?:[A-Za-z0-9_@.\-]+\/)*[A-Za-z0-9_@.\-]+\.(?:ts|cjs|mjs|js))/g;
   let m: RegExpExecArray | null = re.exec(command);
   while (m !== null) {
     // Normalize the captured path (leading "./", double slashes) to a
     // template-relative form.
-    const path = m[1].replace(/^\.\//, "").replace(/\/\//g, "/");
+    // `.agents/hooks.json` runs from `.agents/`, so `../scripts/...` is the
+    // project-root script; normalize both leading forms to template-relative.
+    const path = m[1]
+      .replace(/^(?:\.\.\/)+/, "")
+      .replace(/^\.\//, "")
+      .replace(/\/\//g, "/");
     if (path && !targets.includes(path)) targets.push(path);
     m = re.exec(command);
   }
@@ -1096,7 +1103,7 @@ export function extractHookScriptTargets(command: string): string[] {
  * defect (every variant template still carries them pending that normalize).
  */
 function checkHookCommandTargets(): void {
-  const SURFACES = [".claude/settings.json", ".gemini/settings.json", ".codex/hooks.json"];
+  const SURFACES = [".claude/settings.json", ".gemini/settings.json", ".codex/hooks.json", ".agents/hooks.json"];
   const dirs = [{ label: "common", dir: join(TEMPLATES_DIR, "common") }];
   if (existsSync(TEMPLATES_DIR)) {
     for (const entry of readdirSync(TEMPLATES_DIR, { withFileTypes: true })) {
@@ -3184,14 +3191,14 @@ function checkPlatformDocumentationParity(): void {
     "Pre-PR Security Gate",
     "Model Selection Override",
     "Security Engagement Rules",
-    "Surgical Multi-Replace Offset Safeguard",
+    "Multiple Edits",
     "Windows Terminal & Code Page Safeguard",
     "Grep Search 50-Match Cap Safeguard",
     "implementation_plan.md",
     "task.md",
     "walkthrough.md",
     "Define Subagent",
-    "Invoke Subagent",
+    "Invoke Agent",
     "Communication",
     "Phase 4 Execution Loop",
     "Mandatory Execution Plan Display",
@@ -10020,6 +10027,125 @@ function checkCodexHooksParity(): void {
   if (found.length === 0) pass("codex-hooks-parity: every variant .codex/hooks.json runs the common hooks");
 }
 
+// Check gemini-hooks-parity (T-20261227-022): a variant .gemini/settings.json
+// overlays templates/common. A matcher typo or a missing matcher silently changes
+// which tools fire a gate, and Gemini discards a flat entry (no nested `hooks`
+// array). Compare every common hook by event + command: the variant must carry
+// the same matcher, and every hook entry must be group-shaped. Extra variant
+// hooks are allowed (e.g. co-architect's audit hook).
+export interface GeminiHookIssue {
+  variant: string;
+  event: string;
+  matcher: string;
+  command: string;
+  reason: "missing" | "matcher-mismatch" | "flat-entry";
+}
+
+interface GeminiHookEntry {
+  event: string;
+  matcher: string;
+  command: string;
+}
+
+function geminiHookEntries(path: string): { entries: GeminiHookEntry[]; flat: GeminiHookEntry[] } {
+  const parsed = JSON.parse(readFileSync(path, "utf-8")) as { hooks?: Record<string, unknown> };
+  const entries: GeminiHookEntry[] = [];
+  const flat: GeminiHookEntry[] = [];
+  for (const [event, groups] of Object.entries(parsed.hooks ?? {})) {
+    if (!Array.isArray(groups)) continue;
+    for (const group of groups as Array<{ matcher?: string; hooks?: unknown; command?: string; type?: string }>) {
+      if (!Array.isArray(group.hooks)) {
+        if (typeof group.command === "string") {
+          flat.push({ event, matcher: "", command: group.command });
+        }
+        continue;
+      }
+      const matcher = typeof group.matcher === "string" ? group.matcher : "";
+      for (const command of collectHookCommands(group.hooks)) {
+        entries.push({ event, matcher, command });
+      }
+    }
+  }
+  return { entries, flat };
+}
+
+export function collectGeminiHooksParityIssues(templatesDir: string): GeminiHookIssue[] {
+  const commonPath = join(templatesDir, "common", ".gemini", "settings.json");
+  if (!existsSync(commonPath)) return [];
+  let common: ReturnType<typeof geminiHookEntries>;
+  try {
+    common = geminiHookEntries(commonPath);
+  } catch {
+    return []; // invalid JSON is reported by hook-command-targets
+  }
+  const variants = readdirSync(templatesDir, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && e.name.startsWith("co-") && !isTransientTestFixture(e.name))
+    .map((e) => e.name)
+    .sort();
+  return variants.flatMap((variant) => {
+    const path = join(templatesDir, variant, ".gemini", "settings.json");
+    if (!existsSync(path)) return [];
+    let present: ReturnType<typeof geminiHookEntries>;
+    try {
+      present = geminiHookEntries(path);
+    } catch {
+      return []; // invalid JSON runs no hook; hook-command-targets names the parse error
+    }
+    const issues: GeminiHookIssue[] = [];
+    for (const entry of present.flat) {
+      issues.push({ variant, ...entry, reason: "flat-entry" });
+    }
+    for (const required of common.entries) {
+      // A flat entry is already reported above; do not also call it missing.
+      if (present.flat.some((p) => p.event === required.event && p.command === required.command)) continue;
+      const sameCommand = present.entries.filter((p) => p.event === required.event && p.command === required.command);
+      if (sameCommand.length === 0) {
+        issues.push({ variant, ...required, reason: "missing" });
+      } else if (!sameCommand.some((p) => p.matcher === required.matcher)) {
+        const found = [...new Set(sameCommand.map((p) => p.matcher))].join(", ");
+        issues.push({
+          variant,
+          ...required,
+          reason: "matcher-mismatch",
+          matcher: `${found} (common: ${required.matcher})`,
+        });
+      }
+    }
+    return issues;
+  });
+}
+
+function checkGeminiHooksParity(): void {
+  if (!JSON_MODE) console.log("\n=== Check gemini-hooks-parity: variant .gemini/settings.json vs common ===");
+  const found = collectGeminiHooksParityIssues(TEMPLATES_DIR);
+  for (const { variant, event, matcher, command, reason } of found) {
+    if (reason === "flat-entry") {
+      fail(
+        variant,
+        "gemini-hooks-parity",
+        `templates/${variant}/.gemini/settings.json: flat ${event} hook entry \`${command}\` has no nested hooks array — Gemini CLI discards it`,
+        `Wrap it as { "hooks": [{ "type": "command", "command": ... }] }`,
+      );
+    } else if (reason === "matcher-mismatch") {
+      fail(
+        variant,
+        "gemini-hooks-parity",
+        `templates/${variant}/.gemini/settings.json: ${event} hook \`${command}\` matcher is ${matcher}`,
+        `Copy the matcher ${matcher} from templates/common/.gemini/settings.json`,
+      );
+    } else {
+      fail(
+        variant,
+        "gemini-hooks-parity",
+        `templates/${variant}/.gemini/settings.json: missing the common ${event} hook \`${command}\``,
+        `Copy the hook group from templates/common/.gemini/settings.json`,
+      );
+    }
+  }
+  if (found.length === 0)
+    pass("gemini-hooks-parity: every variant .gemini/settings.json matches the common hook matchers and shape");
+}
+
 function main(): number {
   if (!JSON_MODE) {
     console.log(`${colors.cyan}Template Lifecycle Validator${colors.reset}`);
@@ -10336,6 +10462,7 @@ function main(): number {
   checkManagedBlockParity(); // PM-04: WORKSPACE-MANAGED blocks, common → every variant MERGE_MANAGED copy (T-20260916-009, T-20260917-001)
   checkInstructionFileParity(); // variant CLAUDE/GEMINI/CODEX/HERMES copies: variant content only, else equal to common
   checkCodexHooksParity(); // variant .codex/hooks.json runs every common hook, so the common CODEX.md stays true
+  checkGeminiHooksParity(); // variant .gemini/settings.json carries the common hook matchers and group shape (T-20261227-022)
   checkSkeletonRegistry(); // SK-01: platform skeleton section registry vs templates/common CLAUDE/GEMINI (spec 2026-10-25-managed-platform-skeleton-design, ADR-0101)
   checkL1ImportClosure(); // IC-01: delivered-tree static import closure (T-20261026-011, spec 2026-10-26-project-review-remediation-design D4, ADR-0073 Amd. 4)
   checkCommonAgentsBlockParity(); // PM-04b: COMMON-AGENTS marker-inject zone, common → every variant AGENTS.md (ADR-0081, T-20260919-001)

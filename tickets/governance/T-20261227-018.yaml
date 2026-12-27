@@ -9,13 +9,33 @@ description: >-
   The git config core.hooksPath entry lacks the nested hooks array, so Gemini
   CLI reports an invalid hook definition and skips it (confirmed in a live run).
   Source: docs/designs/2026-12-27-gateguard-platform-coverage-design.md.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-27T11:05:54.257+09:00'
 history:
   - at: '2026-12-27T11:05:54.257+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-27T16:33:48.049+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-27T16:33:48.075+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-27T16:33:48.102+09:00'
+    from: running
+    to: review
+  - at: '2026-12-27T16:33:48.129+09:00'
+    from: review
+    to: done
+result: >-
+  Wrapped every Gemini SessionStart git-hooks entry in a hooks array across
+  root, templates/common and 17 variant .gemini/settings.json;
+  gemini-hooks-parity rejects flat entries.
 error: null
 fingerprint: sha256:48caca1c9f363d5eae92dfd06ccb1f79f08b71e9c13d3121961b0ab8cd7a9e01
+evidence:
+  - >-
+    tests/unit/hook-gateguard.test.ts and
+    validate-templates-instruction-parity.test.ts pass; validate-templates and
+    audit report 0 errors.

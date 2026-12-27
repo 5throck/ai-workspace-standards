@@ -5,7 +5,14 @@
  * Generates variant project structure from reconciled manifest.
  * Creates variant.json, directory structure, agent overrides, and skill directories.
  *
- * @version 1.21.0
+ * @version 1.22.0
+ *
+ * v1.22.0 (2026-12-27, T-20261227-021 — design
+ *          docs/designs/2026-12-27-gateguard-platform-coverage-design.md):
+ *          generateGeminiSettings writes the Gemini `AfterTool` event with
+ *          `^(write_file|replace)$` and `--platform gemini`, not the
+ *          nonexistent `PostToolUse` event, and resolves the script through
+ *          Gemini's `$GEMINI_PROJECT_DIR` token (PowerShell-safe).
  *
  * v1.21.0 (2026-12-23, design docs/designs/2026-12-23-variant-upgrade-tool-defects-design.md):
  *          shared-tier settings match across platforms; skills carry `file` and list only
@@ -1549,24 +1556,28 @@ function generateClaudeSettings(variantPath: string): string {
 }
 
 /**
- * Generate .gemini/settings.json with PostToolUse hook and security policies.
+ * Generate .gemini/settings.json with AfterTool hook and security policies.
  * Produces the same structure as other stable variants.
- * @version 1.0.0
+ * @version 1.1.0
+ * v1.1.0 (2026-12-27, T-20261227-021): Gemini post-tool event is `AfterTool`
+ * (no PostToolUse); matcher is `^(write_file|replace)$`; command uses
+ * `$GEMINI_PROJECT_DIR` and `--platform gemini`.
  */
-function generateGeminiSettings(variantPath: string): string {
+export function generateGeminiSettings(variantPath: string): string {
   const settingsPath = join(variantPath, ".gemini", "settings.json");
   const settings: Record<string, unknown> = {
     _comment: "Variant-specific overrides vs L1 (templates/common). These are intentional L2 variant settings.",
     mcpServers: SHARED_MCP_SERVERS,
     hooks: {
       SessionStart: SHARED_SESSION_START,
-      PostToolUse: [
+      AfterTool: [
         {
-          matcher: "Write|Edit",
+          matcher: "^(write_file|replace)$",
           hooks: [
             {
               type: "command",
-              command: "bun scripts/hooks/post-write-lifecycle-check.ts",
+              command: "bun $GEMINI_PROJECT_DIR/scripts/hooks/post-write-lifecycle-check.ts --platform gemini",
+              timeout: 5000,
               statusMessage: "Running post-edit lifecycle check...",
             },
           ],

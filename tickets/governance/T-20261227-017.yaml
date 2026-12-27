@@ -10,13 +10,31 @@ description: >-
   CLI tool is invoke_agent, so the gate never runs. Correct the related
   statements in GEMINI.md and CONSTITUTION.md section 11.2. Source:
   docs/designs/2026-12-27-gateguard-platform-coverage-design.md.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-27T11:05:54.172+09:00'
 history:
   - at: '2026-12-27T11:05:54.172+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-27T16:33:36.596+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-27T16:33:36.626+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-27T16:33:36.653+09:00'
+    from: running
+    to: review
+  - at: '2026-12-27T16:33:36.680+09:00'
+    from: review
+    to: done
+result: >-
+  Gemini PM dispatch gate now matches invoke_agent; settings, hook, docs and
+  tests updated.
 error: null
 fingerprint: sha256:2baa0e4f78f931558caa8ae33129d02c2ef49e78716bbe2810a71da6fd812aae
+evidence:
+  - >-
+    tests/unit/pm-dispatch-gate.test.ts and validate-templates.ts pass; all 19
+    .gemini/settings.json use matcher invoke_agent

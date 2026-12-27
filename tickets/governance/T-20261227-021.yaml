@@ -7,13 +7,32 @@ description: >-
   Gemini CLI has no PostToolUse event (its post-tool event is AfterTool), yet
   generate-variant.ts writes such an entry. Source:
   docs/designs/2026-12-27-gateguard-platform-coverage-design.md.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-27T11:05:54.512+09:00'
 history:
   - at: '2026-12-27T11:05:54.512+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-27T16:33:48.370+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-27T16:33:48.397+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-27T16:33:48.424+09:00'
+    from: running
+    to: review
+  - at: '2026-12-27T16:33:48.451+09:00'
+    from: review
+    to: done
+result: >-
+  generate-variant.ts v1.22.0 generates Gemini AfterTool with anchored
+  write_file/replace matcher, GEMINI_PROJECT_DIR command and --platform gemini;
+  removed nonexistent PostToolUse output.
 error: null
 fingerprint: sha256:b55ffd5f23730e6a3f6916d587cf32d8e81c46e2d35386f11767c2588c27f9c4
+evidence:
+  - >-
+    tests/unit/generate-variant-pipeline-fixes.test.ts passes;
+    validate-templates and audit pass.

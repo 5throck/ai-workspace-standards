@@ -1,7 +1,7 @@
 # GateGuard Platform Coverage: Gemini CLI Fix, Codex Gate, and Other Platforms
 
 - **Spec ID**: `2026-12-27-gateguard-platform-coverage-design`
-- **Status**: approved — change A implemented (user approval of the recommendations, 2026-12-27); changes A-T, B-T and B are not implemented
+- **Status**: implemented — change A (user approval of the recommendations, 2026-12-27), A-T, B-T and backlog tickets T-20261227-015 through T-20261227-025 landed 2026-12-27; change B (the Codex `PreToolUse` gate in `gateguard-fact-force.ts`) remains a separate, not-yet-implemented change
 - **Date**: 2026-12-27
 - **Owner**: architect (design), automation-engineer (implementation)
 - **Risk**: high. Two tasks edit more than three template files, so they need explicit user approval.
@@ -442,6 +442,36 @@ same with Codex and the real script. The method is in "Evidence labels".
    one approved rule of the earlier design.
 5. **Tickets.** File the separate items? For Antigravity, please also allow the host
    `antigravity.google` in the network settings.
+
+## Follow-up backlog resolution (2026-12-27)
+
+Tickets `T-20261227-015` through `T-20261227-025` (created from this design's separate-items table)
+were implemented in one follow-up batch after A, A-T and B-T:
+
+| Ticket | Outcome |
+|--------|---------|
+| T-20261227-015 | Antigravity vendor contract verified; `gateguard-fact-force.ts` v1.6.0 `--platform antigravity` + `.agents/hooks.json` (root and `templates/common`, delivered via `workspace-customizations`); statements corrected |
+| T-20261227-016 | Hermes `pre_tool_call` gate: `gateguard-fact-force.ts --platform hermes` + `scripts/install-hermes-hooks.ts` (`--dry-run`/`--apply`/`--uninstall`, first-use consent untouched) + `helpers/hermes-hooks-edit.ts`; ADR-0088 Amendment 2 and statements corrected |
+| T-20261227-017 | Gemini dispatch tool corrected to `invoke_agent` in `.gemini/settings.json` (root/common/17 variants), `pm-dispatch-gate.ts` v1.4.0 (legacy `invoke_subagent` accepted), GEMINI.md and CONSTITUTION §11.2 |
+| T-20261227-018 | All 19 `.gemini/settings.json` SessionStart git-hooks entries wrapped in `{hooks:[...]}`; `gemini-hooks-parity` rejects flat entries |
+| T-20261227-019 | Gemini hook commands use `$GEMINI_PROJECT_DIR` (Gemini expands it per shell, including PowerShell; vendor source `hookRunner.ts` verified); command/target tools updated |
+| T-20261227-020 | `delete-guard.ts` v1.3.0 Gemini denials print decision JSON on stdout with exit 0 |
+| T-20261227-021 | `generate-variant.ts` v1.22.0 writes Gemini `AfterTool` with `^(write_file|replace)$` and `$GEMINI_PROJECT_DIR --platform gemini` |
+| T-20261227-022 | `validate-templates.ts` v1.104.0 `gemini-hooks-parity`; `sync-variant-settings.ts` v1.7.0 syncs managed matchers; 17 variant `.gemini/settings.json` repaired |
+| T-20261227-023 | Verified: zcode has hooks (`.zcode/config.json` + plugin hooks, trust grant required); OpenCode has JS plugin hooks (`tool.execute.before`/`after`, no config hooks file); Codex source has `spawn_agent`; registry/docs corrected |
+| T-20261227-024 | Verified UNKNOWN/unfixed upstream: Codex Desktop/IDE pre-edit hook behavior has an open upstream report of skipped `PreToolUse`; CODEX.md keeps prompt enforcement, no automatic claim |
+| T-20261227-025 | `upgrade-policy.ts` v1.72.0: `.codex/hooks.json` joins `JSON_MERGE_FILES`; existing projects receive hook changes by union merge, project-only hooks preserved |
+
+### Vendor verification log (2026-12-27)
+
+- Antigravity hooks: <https://antigravity.google/docs/hooks> (native `hooks.json` named-hook format, `.agents/hooks.json`, active tool names `read_file`/`write_file`/`edit_file`, payload `toolCall.name`/`toolCall.args.Path`/`conversationId`/`cwd`, output `{"decision":"deny","reason":...}` on exit 0, command runs via `sh`/`cmd.exe` with working directory = hooks.json directory, folder trust required). Also <https://antigravity.google/docs/ide/extensions/acp> (hook cwd is the hooks.json directory).
+- Hermes shell hooks: vendored `hermes-agent` 0.19.0 `apps/docs/content/en/user-guide/features/hooks.md` and `agent/shell_hooks/{spec,wire,runner,spawn}.py` (`hooks:` in `~/.hermes/config.yaml`, `pre_tool_call`, stdin `{hook_event_name,tool_name,tool_input,session_id,cwd,profile,extra}`, stdout `{"action":"block","message":...}` or exit 2, first-use consent allowlist).
+- zcode hooks: <https://github.com/zai-org/ZCode/blob/main/apps/zcode-cli/docs/usage/09-hooks.md> (`<repo>/.zcode/config.json` `hooks.enabled: true`, `zcode hooks trust grant` required for project hooks, plugin `hooks/hooks.json`).
+- OpenCode plugin hooks: <https://opencode.ai/docs/plugins/> and the plugin API reference (`tool.execute.before` / `tool.execute.after` via `.opencode/plugins/` or `opencode.json` plugin entries; no config hooks file).
+- Codex subagent tool: <https://github.com/openai/codex> tag `rust-v0.180.0` — `codex-rs/core/src/tools/handlers/multi_agents/spawn.rs` (`spawn_agent` v1) and `multi_agents_v2/spawn.rs`.
+- Codex Desktop/IDE pre-edit hook behavior: <https://github.com/openai/codex/issues/26751> (function-call `apply_patch` bypasses the apply_patch hook route; open). No claim of automatic pre-edit hook coverage on Desktop/IDE.
+- Gemini CLI project-dir expansion: `@google/gemini-cli-core` 0.74.1 `packages/core/src/hooks/hookRunner.ts` (`expandCommand` replaces `$GEMINI_PROJECT_DIR`/`$CLAUDE_PROJECT_DIR` with shell-escaped `cwd`; PowerShell appends exit-code propagation) and `docs/hooks/index.md` (`$GEMINI_PROJECT_DIR`).
+- Gemini CLI tool names: `invoke_agent` (not `invoke_subagent`), `write_file`/`replace`, event `AfterTool` (no `PostToolUse`).
 
 ## References
 

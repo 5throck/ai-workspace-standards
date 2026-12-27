@@ -103,13 +103,13 @@ Before editing any file for the **FIRST time in a session**, the agent MUST:
 | Claude Code CLI | ✅ Hook (automatic) | PreToolUse `ask` mode — agent must acknowledge before proceeding |
 | Claude Desktop App | ✅* Hook + Prompt | Should fire via bundled CLI; fallback: self-enforcement |
 | Gemini CLI | ✅ Hook (automatic) | BeforeTool `deny` mode — agent must re-attempt after investigation |
-| Antigravity | ✅ Prompt (manual) | Hooks do not fire in Antigravity — agent self-enforces |
+| Antigravity | ✅ Hook (automatic) | `.agents/hooks.json` PreToolUse `deny` (folder trust required; `.gemini/settings.json` hooks are ignored); fallback: prompt |
 | Codex CLI | ✅ Prompt (manual) | Hooks not wired in Phase 1 — agent self-enforces (ADR-0077) |
 | Codex Desktop App | ✅ Prompt (manual) | Hooks not wired in Phase 1 — agent self-enforces (ADR-0077) |
 
 *Claude Desktop App: Uses bundled CLI per Anthropic docs. Workspace testing (2026-05) observed intermittent hook behavior.
 
-If the hook is not active (Antigravity, or Desktop App fallback), agents must still follow the 4-step process above before making first edits.
+If the hook is not active (untrusted folder, or Desktop App fallback), agents must still follow the 4-step process above before making first edits.
 
 #### Agent Teams (Experimental)
 

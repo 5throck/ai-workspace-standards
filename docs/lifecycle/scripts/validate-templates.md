@@ -4,9 +4,9 @@
 
 - **Script**: validate-templates
 - **Status**: active
-- **Version**: 1.103.0
+- **Version**: 1.104.0
 - **Owner**: automation-engineer
-- **Last Updated**: 2026-12-26 (v1.103.0)
+- **Last Updated**: 2026-12-27 (v1.104.0)
 - **Note**: per-script records are optional (SCRIPTS.md is the script lifecycle SSOT per docs/constitution/06.5-script-lifecycle.md); this record is maintained best-effort — created 2026-10-26 with the current entry; full version detail lives in the SCRIPTS.md registry row.
 
 ## Created
@@ -18,6 +18,8 @@
 Template lifecycle validation gate: scaffold-identity, package contract, command/platform-skill parity across the five mirrors, mirror hygiene, registry sync (VA-08), variant contract (B-series), managed-block and cross-twin parity, size budgets, and (since v1.59.0) L1 import closure. SSOT: `scripts/SCRIPTS.md` registry row.
 
 ## Phase History
+
+- **2026-12-27**: v1.104.0 — new `gemini-hooks-parity` check (variant `.gemini/settings.json` matchers equal common, no flat entries); `hook-command-targets` covers `.agents/hooks.json` and `$GEMINI_PROJECT_DIR`/`../scripts` forms (T-20261227-019/-022).
 
 - **2026-12-25**: v1.101.0 — instruction-file-parity (ERROR) on variant CLAUDE.md, GEMINI.md and HERMES.md (design 2026-12-25-variant-hermes-single-source).
 - **2026-12-23**: v1.99.0 — a template variant.json carrying template_role fails (design 2026-12-23-co-newbiz-variant-template-design §9.2).
@@ -31,6 +33,7 @@ Template lifecycle validation gate: scaffold-identity, package contract, command
 - **1.88.0** (2026-11-28, T-20261127-009): variant command allowlist + security-check.toml (rendered Gemini counterpart).
 | Date | From | To | Change | Actor |
 |------|------|----|--------|-------|
+| 2026-12-27 | production | production | 1.104.0: new gemini-hooks-parity check; hook-command-targets covers `.agents/hooks.json` and Gemini project-dir tokens (T-20261227-019/-022). | automation-engineer |
 | 2026-12-26 | production | production | v1.103.0: WS-13 disclaimer block drift check. L1 mirror in lockstep | automation-engineer |
 | 2026-12-26 | production | production | v1.102.1 → v1.102.2 (T-20261226-004): C-SK-02 allowedWithExtends admits role/domain declared by the co-newbiz roster (audit.ts 2.85.0 alignment). L1 mirror in lockstep | automation-engineer |
 | 2026-12-26 | production | production | v1.102.0 → v1.102.1: Biome formatting of the codex-hooks-parity filter; no behavior change. L1 mirror in lockstep | automation-engineer |

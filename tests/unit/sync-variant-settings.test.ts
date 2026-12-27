@@ -17,7 +17,10 @@
  * variant.json markers (directories without variant.json — e.g. common — excluded;
  * template-less projects never enter; deterministic lexicographic order).
  *
- * @version 1.3.0
+ * @version 1.4.0
+ * v1.4.0 (2026-12-27, T-20261227-022): managed matcher repair — a variant hook
+ * group with the right command but wrong/absent matcher is repaired in place,
+ * and a missing managed entry is appended with the common group's matcher.
  */
 import { describe, test, expect } from 'bun:test';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -47,7 +50,7 @@ const commonGemini = {
     ],
     BeforeTool: [
       { matcher: 'write_file|replace_file_content|multi_replace_file_content', hooks: [{ type: 'command', command: 'bun scripts/hooks/gateguard-fact-force.ts --platform gemini', timeout: 5000 }] },
-      { matcher: 'invoke_subagent', hooks: [DISPATCH_GEMINI] },
+      { matcher: 'invoke_agent', hooks: [DISPATCH_GEMINI] },
     ],
   },
 };
@@ -172,7 +175,7 @@ describe('syncManagedEntries v1.1.0 (pm-dispatch-gate propagation)', () => {
       hooks: {
         BeforeTool: [
           { matcher: 'write_file|replace_file_content|multi_replace_file_content', hooks: [{ type: 'command', command: 'bun scripts/hooks/gateguard-fact-force.ts --platform gemini', timeout: 5000 }] },
-          { matcher: 'invoke_subagent', hooks: [stale] },
+          { matcher: 'invoke_agent', hooks: [stale] },
         ],
       },
     };
@@ -290,5 +293,35 @@ describe('deriveVariants (v1.3.0)', () => {
 
   test('a missing templates/ directory yields an empty set (no throw)', () => {
     expect(deriveVariants(mkdtempSync(join(tmpdir(), 'svs-empty-')))).toEqual([]);
+  });
+});
+
+
+// v1.4.0 (T-20261227-022): matcher drift is repaired, not silently accepted.
+describe('managed matcher synchronization (v1.4.0)', () => {
+  test('a variant hook with the wrong matcher is repaired in place to the common matcher', () => {
+    const variant = {
+      hooks: {
+        BeforeTool: [
+          { hooks: [DISPATCH_GEMINI] },
+        ],
+      },
+    };
+    const res = syncManagedEntries(commonGemini, variant, 'BeforeTool');
+    expect(res.changed).toBe(true);
+    expect(res.updated).toBe(1);
+    const dispatch = (res.settings as any).hooks.BeforeTool.find((g: any) =>
+      g.hooks?.some((h: any) => h.command.includes('pm-dispatch-gate')),
+    );
+    expect(dispatch.matcher).toBe('invoke_agent');
+  });
+
+  test('a missing managed hook is appended as a group carrying the common matcher', () => {
+    const variant = { hooks: { BeforeTool: [] } };
+    const res = syncManagedEntries(commonGemini, variant, 'BeforeTool');
+    expect(res.added).toBe(1);
+    const groups = (res.settings as any).hooks.BeforeTool;
+    const dispatch = groups.find((g: any) => g.hooks?.some((h: any) => h.command.includes('pm-dispatch-gate')));
+    expect(dispatch.matcher).toBe('invoke_agent');
   });
 });

@@ -1,5 +1,12 @@
 #!/usr/bin/env bun
-// @version 1.6.0
+// @version 1.7.0
+// v1.7.0 (2026-12-27, T-20261227-022 — design
+//           docs/designs/2026-12-27-gateguard-platform-coverage-design.md):
+//           managed entries now carry their common matcher: a variant group whose
+//           hook matches but whose matcher differs is repaired in place, and a
+//           missing managed entry is appended as a group with the common matcher
+//           instead of a matcher-less group. Existing variant matchers are fixed
+//           by the same pass.
 // v1.6.0 (2026-12-04, T-20261204-002 — design
 //           docs/designs/2026-12-04-orca-tier-model-dispatch-design.md §3.2):
 //           MANAGED_SUBSTRINGS gains 'orca-model-gate' — the PreToolUse/Bash
@@ -127,6 +134,11 @@ interface HookEntry {
   timeout?: number;
   [k: string]: unknown;
 }
+interface ManagedHookEntry {
+  /** The common group's matcher; undefined when the group declares none. */
+  matcher: string | undefined;
+  hook: HookEntry;
+}
 interface HookGroup {
   matcher?: string;
   hooks?: HookEntry[];
@@ -141,17 +153,22 @@ interface Settings {
  * Only group-shaped entries (`hooks` array) are scanned: managed entries are
  * group-wrapped by contract (v1.1.0), so a flat sibling entry is never treated
  * as a managed source. */
-function managedEntries(settings: Settings, event: string): HookEntry[] {
-  const out: HookEntry[] = [];
+function managedEntries(settings: Settings, event: string): ManagedHookEntry[] {
+  const out: ManagedHookEntry[] = [];
   const list = settings.hooks?.[event];
   if (!Array.isArray(list)) return out;
   for (const group of list as HookGroup[]) {
     if (!Array.isArray(group.hooks)) continue; // flat entry — not a managed channel
+    const matcher = typeof group.matcher === "string" ? group.matcher : undefined;
     for (const hook of group.hooks) {
-      if (typeof hook.command === "string" && isManaged(hook.command)) out.push(hook);
+      if (typeof hook.command === "string" && isManaged(hook.command)) out.push({ matcher, hook });
     }
   }
   return out;
+}
+
+function sameMatcher(a: string | undefined, b: string | undefined): boolean {
+  return (a ?? "") === (b ?? "");
 }
 
 export interface SyncResult {
@@ -189,27 +206,47 @@ export function syncManagedEntries(common: Settings, variant: Settings, event: s
 
   for (const group of list) {
     if (!Array.isArray(group.hooks)) continue; // flat entry — preserve verbatim
+    const groupMatcher = typeof group.matcher === "string" ? group.matcher : undefined;
     for (let i = group.hooks.length - 1; i >= 0; i--) {
       const hook = group.hooks[i];
       if (typeof hook.command !== "string" || !isManaged(hook.command)) continue;
-      const match = wanted.find((w) => JSON.stringify(w) === JSON.stringify(hook));
-      if (match) {
-        wanted.splice(wanted.indexOf(match), 1); // satisfied verbatim
-      } else if (wanted.some((w) => typeof w.command === "string" && sameFamily(w.command!, hook.command!))) {
-        const w = wanted.find((x) => typeof x.command === "string" && sameFamily(x.command!, hook.command!))!;
-        group.hooks[i] = w; // stale → replace in place
-        wanted.splice(wanted.indexOf(w), 1);
-        result.updated++;
-        result.changed = true;
+      const matchIdx = wanted.findIndex(
+        (w) => sameMatcher(w.matcher, groupMatcher) && JSON.stringify(w.hook) === JSON.stringify(hook),
+      );
+      if (matchIdx >= 0) {
+        wanted.splice(matchIdx, 1); // satisfied verbatim (hook and matcher equal)
       } else {
-        group.hooks.splice(i, 1); // managed entry with no common counterpart → drop
-        result.removed++;
-        result.changed = true;
+        const familyIdx = wanted.findIndex(
+          (w) => typeof w.hook.command === "string" && sameFamily(w.hook.command, hook.command!),
+        );
+        if (familyIdx >= 0) {
+          const w = wanted[familyIdx];
+          group.hooks[i] = w.hook; // stale → replace hook in place
+          if (w.matcher === undefined) delete group.matcher;
+          else group.matcher = w.matcher; // keep the common matcher in lockstep
+          wanted.splice(familyIdx, 1);
+          result.updated++;
+          result.changed = true;
+        } else {
+          group.hooks.splice(i, 1); // managed entry with no common counterpart → drop
+          result.removed++;
+          result.changed = true;
+        }
       }
     }
   }
   if (wanted.length > 0) {
-    list.push({ hooks: [...wanted] });
+    // Append each missing managed hook as a group carrying its common matcher, so
+    // a repaired variant never gains a matcher-less catch-all group.
+    const byMatcher = new Map<string | undefined, HookEntry[]>();
+    for (const w of wanted) {
+      const bucket = byMatcher.get(w.matcher) ?? [];
+      bucket.push(w.hook);
+      byMatcher.set(w.matcher, bucket);
+    }
+    for (const [matcher, entries] of byMatcher) {
+      list.push(matcher === undefined ? { hooks: entries } : { matcher, hooks: entries });
+    }
     result.added = wanted.length;
     result.changed = true;
   }

@@ -20,7 +20,7 @@ You ARE the PM agent for this session. Load and follow [`agents/pm.md`](agents/p
 
 **Governance Enforcement**: All multi-step tasks (2+ files or 2+ sequential steps) must strictly adhere to the PM Gateway workflow:
 1. Display execution plan table first (task | agent | tier | model | platform)
-2. Only then execute the work — Codex has **no native subagent tool**, so PM loads each specialist's [`agents/<name>.md`](agents/pm.md) definition as role context and performs the steps sequentially in-session
+2. Only then execute the work — Codex's source ships a multi-agent `spawn_agent` tool (feature-gated; not wired to the workspace PM dispatch gate), so for workspace PM dispatch PM loads each specialist's [`agents/<name>.md`](agents/pm.md) definition as role context and performs the steps sequentially in-session
 3. Never bypass PM workflow — skipping the execution plan table is forbidden
 
 > **Codex CLI, Desktop App & IDE extension**: This file governs all three surfaces. Role Declaration and the Mandatory Execution Plan are the sole enforcement mechanisms for the PM Gateway on Codex — treat them as strictly binding.
@@ -66,8 +66,8 @@ Before editing any file for the **FIRST time in a session**, the agent MUST:
 |----------|:-----------:|---------|
 | Claude Code CLI | ✅ Hook (automatic) | PreToolUse `ask` mode |
 | Gemini CLI | ✅ Hook (automatic) | BeforeTool `deny` mode |
-| Antigravity | ✅ Prompt (manual) | self-enforced |
-| Codex CLI / Desktop App / IDE extension | ✅ Prompt (manual) | Pre-Edit gate not hook-wired — agent self-enforces (PM dispatch gate IS hook-wired — §1) |
+| Antigravity | ✅ Hook (automatic) | `.agents/hooks.json` PreToolUse `deny` (folder trust required); fallback: prompt |
+| Codex CLI / Desktop App / IDE extension | ✅ Prompt (manual) | Pre-Edit gate not hook-wired — agent self-enforces (PM dispatch gate IS hook-wired — §1). Desktop App and IDE extension pre-edit hook behavior is **UNVERIFIED** (an upstream report says some Desktop edits skip `PreToolUse`); keep prompt enforcement on those surfaces. |
 
 ### 3. Slash Commands & Custom Prompts
 
@@ -145,13 +145,13 @@ For the **4-level enforcement model**, **mandatory criteria**, **execution plan 
 
 **Execution Plan Boilerplate**: the table format, the Design Gate (Row 0) rule, exemption categories, and the `/sync`-as-final-step rule are the Single Source of Truth in [Execution Plan Templates §5.1](docs/governance/agents/execution-plan-templates.md#51-standard-execution-plan-template) and [§5.1.1](docs/governance/agents/execution-plan-templates.md#511-design-gate-exemptions).
 
-> **Note (Codex-specific)**: Use the literal model ID (e.g. `gpt-6.2-sol`) in the `Model` column, not a Claude-style short alias. With no native subagent tool, each plan row is executed sequentially in-session under the row's named specialist role.
+> **Note (Codex-specific)**: Use the literal model ID (e.g. `gpt-6.2-sol`) in the `Model` column, not a Claude-style short alias. The workspace PM dispatch path still executes each plan row sequentially in-session under the row's named specialist role; Codex's native `spawn_agent` multi-agent tool is not wired to the PM dispatch gate.
 
 ### 6. Execution Mechanics (Plan Mode, Task Tracking, 3-Tier)
 
 - **Plan Mode** ≙ Codex plan/approval mode: when the user requests a new feature or significant refactor, the change touches >2 files, or the approach is unclear — draft the plan, present it, and wait for explicit approval before touching code.
 - **Task Tracking** ≙ Codex `update_plan`: one plan item per atomic step, set `in_progress` before starting, `completed` immediately on verification; never leave items in progress at session end.
-- **No native subagents**: specialist "dispatch" means loading `agents/<name>.md` as role context and executing that row's work in-session. Parallelism is not available; order plan rows sequentially.
+- **Native subagent tool vs workspace dispatch**: Codex source (`codex-rs`, rust-v0.180.0) provides a multi-agent `spawn_agent` tool, so the old "no native subagent tool" claim was inaccurate; availability depends on the Codex build and feature configuration, and this workspace neither wires `spawn_agent` to the PM dispatch gate nor requires it. Specialist "dispatch" means loading `agents/<name>.md` as role context and executing that row's work in-session; order plan rows sequentially.
 
 #### Cost Optimization (3-Tier Model Strategy)
 The High/Medium/Low tier concept and its usage rules are the Single Source of Truth in [AGENTS.md §3.6 3-Tier Strategy](AGENTS.md#36-3-tier-strategy). Codex's model-ID mapping:
@@ -189,7 +189,7 @@ If a custom prompt or background script returns a non-zero exit code:
 
 All shared Git/PR rules are in [CONSTITUTION.md §3](CONSTITUTION.md#3-github-pr-workflow). Codex-specific additions:
 
-- **Platform Hook Support**: Codex does not fire the post-write lifecycle or audit hooks — run `bun scripts/hooks/post-write-lifecycle-check.ts` manually before committing; `bun scripts/audit.ts` after each task.
+- **Platform Hook Support**: Codex does not fire the post-write lifecycle or audit hooks — run `bun scripts/hooks/post-write-lifecycle-check.ts` manually before committing; `bun scripts/audit.ts` after each task. Project hooks require one-time `/hooks` trust review. Pre-edit hook behavior on Codex Desktop App and the IDE extension is unverified (an upstream report says some Desktop edits skip `PreToolUse`), so keep the GateGuard prompt process there. Existing projects receive `.codex/hooks.json` changes by JSON merge on upgrade (T-20261227-025).
 - **Commit Protection (SYNC_ACTIVE)**: Direct `git commit` or `git push` calls are **FORBIDDEN**. If you see `[FAIL] Direct git commits are restricted`, run `/sync "type: description"` instead. **`--no-verify` is forbidden.**
 - **PR Language**: Governed by [CONSTITUTION.md §3 - Mandatory English Git & PR Artifacts](CONSTITUTION.md#3-github-pr-workflow). All PR titles, bodies, and review comments must be written in English - no exceptions.
 <!-- COMMON-CODEX:END -->

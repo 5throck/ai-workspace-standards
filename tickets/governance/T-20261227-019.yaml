@@ -8,13 +8,34 @@ description: >-
   which PowerShell does not understand (inferred from source, verify first). It
   affects all Gemini hooks and the tools that compare hook commands. Source:
   docs/designs/2026-12-27-gateguard-platform-coverage-design.md.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-27T11:05:54.343+09:00'
 history:
   - at: '2026-12-27T11:05:54.343+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-27T16:33:48.156+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-27T16:33:48.183+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-27T16:33:48.209+09:00'
+    from: running
+    to: review
+  - at: '2026-12-27T16:33:48.236+09:00'
+    from: review
+    to: done
+result: >-
+  Gemini hook commands now use the GEMINI_PROJECT_DIR token (expanded by Gemini
+  CLI for bash and PowerShell); updated root/common/17 variants,
+  generate-variant, hook-dedupe and validate-templates extractors; added
+  regression test.
 error: null
 fingerprint: sha256:78d4265bc40795ba424eabe272470a6b6235aa00d59e4c21813c5a3ddfcf7a50
+evidence:
+  - >-
+    Gemini CLI 0.74.1 hookRunner.ts verified;
+    tests/unit/hook-command-project-dir.test.ts and
+    validate-templates-hook-targets.test.ts pass; audit passes.

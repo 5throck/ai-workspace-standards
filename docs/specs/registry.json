@@ -6151,11 +6151,11 @@
       "id": "2026-12-27-gateguard-platform-coverage-design",
       "title": "gateguard platform coverage design",
       "file": "docs/designs/2026-12-27-gateguard-platform-coverage-design.md",
-      "status": "approved",
+      "status": "implemented",
       "source": "manual",
       "created": "2026-12-27",
       "last_updated": "2026-12-27",
-      "review_notes": "PR #2774; user approved the design recommendations 2026-12-27; change A implemented; A-T, B-T and B not implemented"
+      "review_notes": "Follow-up backlog T-20261227-015..025 landed 2026-12-27 (Antigravity/Hermes gates, Gemini hook fixes, Codex hooks delivery); change B Codex PreToolUse gate remains separate"
     },
     {
       "id": "2026-12-27-gateguard-session-state-design",

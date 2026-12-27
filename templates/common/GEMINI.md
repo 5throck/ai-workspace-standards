@@ -26,12 +26,12 @@ You ARE the PM agent for this session. Load and follow [`agents/pm.md`](agents/p
 
 **Governance Enforcement**: All multi-step tasks (2+ files or 2+ sequential steps) must strictly adhere to the PM Gateway workflow:
 1. Display execution plan table first (task | agent | tier | model | platform)
-2. Only then use `invoke_subagent` to dispatch specialist agents
+2. Only then use `invoke_agent` (Gemini CLI) or `invoke_subagent` (Antigravity) to dispatch specialist agents
 3. Never bypass PM workflow — direct specialist invocation is forbidden
 
 > **Note**: This Role Declaration and the Mandatory Execution Plan serve as the strict system-prompt-level enforcement for the PM Gateway.
 
-> **Auto-enforcement (Gemini CLI)**: `scripts/hooks/pm-dispatch-gate.ts` runs as a BeforeTool hook on `invoke_subagent` (decision `deny`) — direct specialist dispatch is auto-denied unless a fresh PM-role session marker exists (`pm-role-bootstrap.ts` at SessionStart, 24h TTL). Detail: `scripts/hooks/pm-dispatch-gate.ts`. Antigravity does not fire hooks — self-enforce this rule.
+> **Auto-enforcement (Gemini CLI)**: `scripts/hooks/pm-dispatch-gate.ts` runs as a BeforeTool hook on `invoke_agent` (decision `deny`) — direct specialist dispatch is auto-denied unless a fresh PM-role session marker exists (`pm-role-bootstrap.ts` at SessionStart, 24h TTL). Detail: `scripts/hooks/pm-dispatch-gate.ts`. Antigravity exposes hooks through `.agents/hooks.json` (GateGuard wired), but this dispatch gate is not wired there yet — self-enforce this rule.
 
 ---
 
@@ -43,26 +43,24 @@ All three Google surfaces share the `antigravity` platform profile and this file
 
 | Surface | Instruction file | Platform dirs | Hooks | Dispatch |
 |---------|------------------|---------------|-------|----------|
-| Gemini CLI | `GEMINI.md` | `.gemini/` | BeforeTool/AfterTool/PreCompress fire | `invoke_subagent` |
-| Antigravity IDE | `GEMINI.md` | `.gemini/`, `.agents/` | Do not fire (agent self-enforces) | `invoke_subagent`; Agent Manager for parallel workspaces |
-| Antigravity CLI | `GEMINI.md` | `.gemini/`, `.agents/` | Do not fire (agent self-enforces) | `invoke_subagent` |
+| Gemini CLI | `GEMINI.md` | `.gemini/` | BeforeTool/AfterTool/PreCompress fire | `invoke_agent` |
+| Antigravity IDE | `GEMINI.md` | `.gemini/`, `.agents/` | `.agents/hooks.json` PreToolUse/PostToolUse fire (folder trust required); `.gemini/settings.json` hooks are ignored | `invoke_subagent`; Agent Manager for parallel workspaces |
+| Antigravity CLI | `GEMINI.md` | `.gemini/`, `.agents/` | `.agents/hooks.json` PreToolUse/PostToolUse fire (folder trust required); `.gemini/settings.json` hooks are ignored | `invoke_subagent` |
 
 ### 1. Active Antigravity Tool Suite Mapping & Safeguards
 Antigravity utilizes the following specialized, fine-grained toolset for filesystem and system operations. Refer to this mapping and the mandatory operational safeguards below:
 
 | Tool Category | Tool Name | Operational Guidance |
 | :--- | :--- | :--- |
-| **File Reading** | `view_file` | Read up to 800 lines at a time. Supports absolute paths. |
-| **File Creation** | `write_to_file` | Create new files. Supports `IsArtifact` and structured `ArtifactMetadata` block. |
-| **Surgical Edit** | `replace_file_content` | Replace a single contiguous block of code. Specify `StartLine`, `EndLine`, `TargetContent`, and `ReplacementContent` with 100% exact leading whitespace matching. |
-| **Multi Edit** | `multi_replace_file_content` | Perform multiple non-contiguous edits within the same file simultaneously. Order chunks descendingly (bottom-to-top) to avoid line offsets. |
+| **File Reading** | `read_file` | Read file contents (`Path`, optional `StartLine`/`EndLine`). |
+| **File Creation** | `write_file` | Create or overwrite a file (`Path`, `Content`). |
+| **Surgical Edit** | `edit_file` | Replace text in an existing file (`Path`, `Target`, `Replacement`). Call once per target for multiple edits. |
+| **Retired names** | `view_file`, `write_to_file`, `replace_file_content`, `multi_replace_file_content` | Legacy Antigravity names are no longer active and do not match hook matchers. |
 | **Search** | `grep_search` | Search codebases via Ripgrep. Keep `MatchPerLine: true` for line-by-line matches. Apply partitioning if matches exceed 50. |
 | **Command Execution** | `run_command` | Execute PowerShell/Bash shell commands. Returns task process IDs. NEVER use `cd` commands. 🚫 **STRICT BAN**: NEVER run `git commit` or `git push` directly via this tool (e.g., using `$env:SYNC_ACTIVE=1; git commit` to bypass QA gates is FORBIDDEN). All commits must go through the approved `/sync` pipeline or `bun scripts/dev-sync.ts`. |
 
-#### ⚠️ Surgical Multi-Replace Offset Safeguard
-When calling `multi_replace_file_content` with multiple `ReplacementChunks`, the line numbers of subsequent target blocks will shift if previous edits change the line count.
-- **Rule**: You **MUST** sort and process the `ReplacementChunks` from the **bottom of the file to the top** (descending order of line numbers: largest `StartLine` first).
-- This guarantees that edits made near the end of the file do not alter or corrupt the line numbers of target blocks located higher up in the file.
+#### ⚠️ Multiple Edits
+When editing multiple regions of one file, call `edit_file` once per target (or use `write_file` after reading the full file). Do not rely on retired multi-replace tool names; hooks match the active `write_file` and `edit_file` tools.
 
 #### ⚠️ Windows Terminal & Code Page Safeguard
 When executing CLI commands via `run_command` on Windows (PowerShell/CMD), the default Windows code page (e.g., CP949) often causes Unicode decoding errors.
@@ -146,10 +144,10 @@ Instantiate a new reusable subagent type with a unique name, specialized role pr
 }
 ```
 
-#### Invoke Subagent (`invoke_subagent`)
+#### Invoke Agent (`invoke_agent` on Gemini CLI · `invoke_subagent` on Antigravity)
 Spawn parallel instances to execute dedicated work concurrently. PM MUST explicitly use `"Workspace": "share"` for execution agents to ensure safe parallel file writing.
 
-> **Gate**: On Gemini CLI, `invoke_subagent` calls that bypass the PM Gateway are denied by `scripts/hooks/pm-dispatch-gate.ts` (BeforeTool, decision `deny`) unless a PM-role session marker exists — see the auto-enforcement note above.
+> **Gate**: On Gemini CLI, `invoke_agent` calls that bypass the PM Gateway are denied by `scripts/hooks/pm-dispatch-gate.ts` (BeforeTool, decision `deny`) unless a PM-role session marker exists — see the auto-enforcement note above. Antigravity uses `invoke_subagent`; the gate is not wired there yet.
 ```json
 {
   "Subagents": [
@@ -276,7 +274,7 @@ No `.mcp.json` is currently defined at the project root — MCP servers are conf
 
 All shared Git/PR rules are in [docs/context.md](docs/context.md). Gemini-specific additions:
 
-- **Platform Hook Support**: Gemini CLI supports BeforeTool/AfterTool/PreCompress hooks (stdin(JSON) → stdout(JSON)). AfterTool runs `bun scripts/hooks/post-write-lifecycle-check.ts --platform gemini` after every `write_file`/`replace`, the Gemini CLI edit tools. Gemini CLI runs project hooks only in a trusted folder; in an untrusted folder they do not run. Antigravity does NOT fire hooks (VS Code extension limitation). Claude Desktop App uses bundled CLI (hooks should fire per Anthropic docs, but workspace testing observed intermittent behavior). If hooks are not firing in your environment, run `bun scripts/hooks/post-write-lifecycle-check.ts` manually before committing.
+- **Platform Hook Support**: Gemini CLI supports BeforeTool/AfterTool/PreCompress hooks (stdin(JSON) → stdout(JSON)); hook commands use `$GEMINI_PROJECT_DIR` (Gemini expands it cross-shell, including PowerShell). AfterTool runs `bun $GEMINI_PROJECT_DIR/scripts/hooks/post-write-lifecycle-check.ts --platform gemini` after every `write_file`/`replace`, the Gemini CLI edit tools. Gemini CLI runs project hooks only in a trusted folder; in an untrusted folder they do not run. Antigravity does NOT read the `hooks` block in `.gemini/settings.json`; it has its own `.agents/hooks.json` workspace hooks (folder trust required), where GateGuard is wired on `PreToolUse` for `write_file`/`edit_file`. Claude Desktop App uses bundled CLI (hooks should fire per Anthropic docs, but workspace testing observed intermittent behavior). If hooks are not firing in your environment, run `bun scripts/hooks/post-write-lifecycle-check.ts` manually before committing.
 - **Commit Protection (SYNC_ACTIVE)**: Direct `git commit` or `git push` calls via `run_command` are **FORBIDDEN**. The pre-commit hook blocks direct commits unless executed through `/sync`. Never manipulate environment variables (e.g., `$env:SYNC_ACTIVE=1; git commit`) to bypass QA gates. If you see `[FAIL] Direct git commits are restricted`, run `/sync \"type: description\"` instead. **`--no-verify` is forbidden** — it bypasses secret scanning and all quality gates.
 - **Sequential Branch Dependency Rule**: Before running `/sync` to open a new PR while a prior PR from the same session is still open and unmerged, merge the prior PR first (or explicitly justify parallel branching in a plan/design doc). `dev-sync.ts` touches shared pipeline files (CHANGELOG.md, memory logs, VERSION_MANIFEST.md, generated READMEs) on every commit, so unmerged parallel branches conflict by default, not by exception. Full rule: context.md §3.3.
 - **PR Language**: Governed by [docs/context.md](docs/context.md). All PR titles, bodies, and review comments must be written in English - no exceptions.
@@ -296,11 +294,11 @@ Before editing any file for the **FIRST time in a session**, the agent MUST:
 | Platform | Enforcement | Details |
 |----------|:-----------:|---------|
 | Gemini CLI | ✅ Hook (automatic) | BeforeTool `deny` mode — blocked until agent investigates |
-| Antigravity | ✅ Prompt (manual) | Hooks do not fire — agent self-enforces |
+| Antigravity | ✅ Hook (automatic) | `.agents/hooks.json` PreToolUse `deny` (folder trust required); fallback: prompt |
 | Codex CLI | ✅ Prompt (manual) | Hooks not wired in Phase 1 — agent self-enforces (ADR-0077) |
 | Codex Desktop App | ✅ Prompt (manual) | Hooks not wired in Phase 1 — agent self-enforces (ADR-0077) |
 
-If the hook is not active (Antigravity), agents must still follow the 4-step process before making first edits.
+If the hook is not active (untrusted folder or fallback surface), agents must still follow the 4-step process before making first edits.
 <!-- COMMON-GEMINI:END -->
 
 <!-- COMMON-GEMINI:START -->
@@ -351,7 +349,7 @@ Since Antigravity lacks in-process agent teams, use the **multi-workspace approa
 4. Monitor progress via the Inbox
 5. Approve or redirect pending actions
 
-> **PM Gateway note**: In Antigravity sessions, the PM Gateway workflow runs within a single workspace session. For parallel work, use the Gemini CLI subagent dispatch (`invoke_subagent`) rather than Agent Teams.
+> **PM Gateway note**: In Antigravity sessions, the PM Gateway workflow runs within a single workspace session. For parallel work, use the Antigravity subagent dispatch (`invoke_subagent`; Gemini CLI uses `invoke_agent`) rather than Agent Teams.
 
 ### GEMINI.md Equivalent Settings
 
