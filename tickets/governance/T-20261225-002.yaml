@@ -15,7 +15,7 @@ description: >-
   upgrades skipped. Adjudicate each by porting the project change template-side
   (adjudicated-port procedure) or granting adopt-template explicitly, then
   re-run the wave.
-status: waiting
+status: done
 attempts: 0
 created_at: '2026-12-25T03:27:56.118+09:00'
 history:
@@ -34,9 +34,20 @@ history:
   - at: '2026-12-27T00:36:34.389+09:00'
     from: done
     to: waiting
+  - at: '2026-12-27T10:13:15.234+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-27T10:13:15.261+09:00'
+    from: review
+    to: done
 result: >-
-  Reopened 2026-12-27: closed early in PR #2765. Not met: co-architect upgrade
-  dry run without grants exits 1 with CONFLICT rows; the exit 0 cited at closure
-  needed explicit dispositions that were never applied. co-work passes.
+  Resolved: co-architect template 0.37.0 upgrade applied and open as PR
+  5throck/co-architect#498 after the blank-L0-refs no-op fix removed all
+  conflicts (billing-wall merge gate passed, auto-merge queued); co-work
+  upgraded cleanly in the 0.37.0 wave.
 error: null
 fingerprint: sha256:2d829e26fb22ee1b1042c3cbf793ac2151b07243522ab4141364a5dc3c617133
+evidence:
+  - >-
+    co-architect PR #498 opened, post-apply upgrade dry-run exits 0, 0
+    conflicts; merge-gate verdict BILLING_WALL

@@ -13,7 +13,7 @@ description: >-
   preserved; upgrade skipped. Carry the project patch hunks template-side (or
   retire the markers where superseded) and re-run the wave. No --disposition
   passed.
-status: waiting
+status: done
 attempts: 0
 created_at: '2026-12-25T03:27:57.868+09:00'
 history:
@@ -32,10 +32,21 @@ history:
   - at: '2026-12-27T00:36:34.420+09:00'
     from: done
     to: waiting
+  - at: '2026-12-27T10:13:15.289+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-27T10:13:15.316+09:00'
+    from: review
+    to: done
 result: >-
-  Reopened 2026-12-27: closed early in PR #2765. The pre-push --isolate hunk is
-  ported template-side (scripts/hooks/pre-push.ts 1.11.0). Not met: co-newbiz is
-  still on template 0.35.1 and its upgrade dry run without grants exits 1. The
-  test file cited at closure does not exist.
+  Resolved: co-newbiz template 0.37.0 upgrade applied with dispositions and open
+  as PR 5throck/co-newbiz#1365 — adopt-template .github/workflows/ci.yml (marker
+  superseded, PROJECT-JOBS kept), scripts/hooks/pre-push.ts 1.11.0 (--isolate),
+  scripts/helpers/audit-hook-sweep.ts 1.1.0, PROMOTION_CHECKLIST.md; post-apply
+  dry-run exits 0.
 error: null
 fingerprint: sha256:c055f264a17a6a4a4108801ba9afcf15ea39d2e74cbb6a6e5950f6c4c98e53b7
+evidence:
+  - >-
+    PR https://github.com/5throck/co-newbiz/pull/1365; upgrade dry-run
+    --prune-removed exits 0
