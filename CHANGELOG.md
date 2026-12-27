@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ---
 
 ## [Unreleased]
+- **[2026-12-27]**: docs(specs): **the co-workspace Admin Console round 2 plan is marked implemented.** Verified migration v4, named group-only policies, (group, variant) loop enrollments, co-governance ACL and admin UI in PR #1955 (460f38e98); `docs/specs/registry.json` and the design header move from approved to implemented. The 2026-12-27 governance ticket wave (T-20261227-001..014) is closed; project-upgrade PRs opened for co-design (#146), co-safety (#298), co-architect (#498) and co-newbiz (#1365).
 - **[2026-12-27]**: chore(release): **template release 0.37.0.** `templates/VERSION` 0.36.0 to 0.37.0; the `[Unreleased]` block of `templates/CHANGELOG.md` is cut into `[0.37.0] - 2026-12-27` (org-readiness common skill, co-newbiz variant, README disclaimer notice, template fixes). Tag published after merge with `tag-template.ts`.
 - **[2026-12-27]**: feat(co-newbiz): re-export the template with the human-session rule applied consistently to record creation and edits.
 - **[2026-12-27]**: fix(upgrade): **untouched agent mirrors are no longer reported as conflicts.** `helpers/l0-ref-policy.ts` 1.3.2 removed a blank line from template text even when it blanked no reference, so `upgrade-project.ts` saw a project mirror generated from the same source as project-evolved and skipped it.

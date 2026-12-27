@@ -1,0 +1,38 @@
+schemaVersion: 1
+id: T-20261227-007
+kind: manual
+title: 'STEP I skip co-architect: dry-run CONFLICT on agent files and skill-graph'
+priority: normal
+description: >-
+  Dry-run CONFLICT: project-evolved + template-changed on .claude/agents/*.md
+  and docs/skill-graph.md. Delivery SKIPPED, project copy preserved.
+  Carried-wave-first for next run.
+status: done
+attempts: 0
+created_at: '2026-12-27T03:26:26.424+09:00'
+history:
+  - at: '2026-12-27T03:26:26.424+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-27T10:08:21.707+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-27T10:08:21.736+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-27T10:08:21.765+09:00'
+    from: running
+    to: review
+  - at: '2026-12-27T10:08:34.303+09:00'
+    from: review
+    to: done
+result: >-
+  Resolved: co-architect template 0.37.0 upgrade re-run now exits 0 with no
+  conflicts after the blank-L0-refs no-op fix (PR #2770); applied via PR
+  5throck/co-architect#498 and post-apply dry-run exits 0.
+error: null
+fingerprint: sha256:4c3da4d95543932ffaa0e9e6dbc5f169d39cf3dce89dc8e389b298a36db2267f
+evidence:
+  - >-
+    PR https://github.com/5throck/co-architect/pull/498; upgrade dry-run
+    --prune-removed exits 0; 0 conflicts
