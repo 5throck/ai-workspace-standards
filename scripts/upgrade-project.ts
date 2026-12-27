@@ -1,5 +1,8 @@
 #!/usr/bin/env bun
-// @version 1.153.1
+// @version 1.153.2
+// v1.153.2 (2026-12-27, design docs/designs/2026-12-27-variant-owned-skill-precedence-design.md):
+//          the common skills pass no longer delivers a skill the variant ships. It overwrote an
+//          untouched variant copy, which the VARIANT SKILLS pass then preserved as drift.
 // v1.153.1 (2026-12-27, design docs/designs/2026-12-27-former-source-gate-workspace-claim-design.md):
 //          the former-source baseline gate skips WORKSPACE (seed-only) files, which delivery never
 //          overwrites. Skill records stay gated: the skills pass may rewrite them.
@@ -8564,6 +8567,7 @@ console.log("");
 // assets/, examples/) never reached existing projects after scaffolding.
 console.log("--- SYNC_IF_NEWER: skills/ ---");
 const tplSkillsDir = renderedTree(join(commonDir, "skills"));
+const variantSkillsSrc = renderedTree(join(templatesDir, "skills"));
 const seenSkills = new Set<string>();
 // Recursively deliver template files missing from the project skill directory
 // without overwriting anything that already exists (dry-run counts only).
@@ -8728,6 +8732,13 @@ if (existsSync(tplSkillsDir)) {
       if (!existsSync(tplSkillFile)) continue;
       seenSkills.add(skillName);
       if (scaffoldSkip(`skills/${skillName}/SKILL.md`)) continue;
+      // v1.153.2: a skill the variant ships is the variant's — scaffolding overlays it on the common
+      // copy, so only the VARIANT SKILLS pass delivers it. Delivering common here overwrote an
+      // untouched variant copy (baseline match), which the variant pass then preserved as drift.
+      if (existsSync(join(variantSkillsSrc, skillName, "SKILL.md"))) {
+        console.log(`  SKIP (variant-owned — delivered by VARIANT SKILLS): skills/${skillName}/`);
+        continue;
+      }
       const projSkillFile = join(projectDir, "skills", skillName, "SKILL.md");
       const tplVer = extractFrontmatterVersion(tplSkillFile);
       const copyWholeSkillDir = (): void => {
@@ -9044,7 +9055,6 @@ console.log("");
 // mirror them from templates/<variant>/skills/<name>/ so skill improvements
 // (e.g. handbook skill content) reach the project. Version/hash-based on the
 // SKILL.md frontmatter; the whole skill directory is mirrored on update.
-const variantSkillsSrc = renderedTree(join(templatesDir, "skills"));
 if (existsSync(variantSkillsSrc)) {
   console.log(`--- VARIANT SKILLS: skills/${variant}/ ---`);
   // v1.115.0: --surfaces claim-class gate — variant skills/** carry the same
