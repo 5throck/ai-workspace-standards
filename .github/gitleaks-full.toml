@@ -321,3 +321,15 @@ paths = [
 regexes = [
   '''^fedcba9876543210$''',
 ]
+
+[[allowlists]]
+description = "co-workspace-variable-migrations.test.ts: synthetic secret-shaped sentinel values created by the test itself and destroyed on teardown, not credentials (triaged 2026-12-27, weekly health check #2738 class; values read unredacted and confirmed to be local test sentinels 'sk-*-sentinel-*' with no external system accepting them). condition = 'and': exact path AND exact values only, so any other value in this file is still reported."
+condition = "and"
+paths = [
+  '''^tests/unit/co-workspace-variable-migrations\.test\.ts$''',
+]
+regexes = [
+  '''^sk-put-sentinel-abcdef123456$''',
+  '''^sk-put-sentinel-second-9999$''',
+  '''^sk-attach-sentinel-1234567890$''',
+]
