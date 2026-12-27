@@ -5,6 +5,8 @@ All notable changes to the template variants are documented here.
 > Release-cut rule (T-20261129-010): when `templates/VERSION` bumps, the corresponding section must be cut from [Unreleased] in the same train.
 
 ## [Unreleased]
+### Fixed
+- **[2026-12-27]**: fix(templates): the 17 variant `.gemini/settings.json` files match the Gemini CLI edit tools (`write_file`, `replace`), so GateGuard and the lifecycle check run there as in `templates/common`; `docs/context.md` 2.37 describes the GateGuard marker files instead of the removed PID-keyed state.
 
 ## [0.37.0] - 2026-12-27
 ### Added

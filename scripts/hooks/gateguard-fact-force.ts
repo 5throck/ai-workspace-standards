@@ -2,18 +2,38 @@
 /**
  * gateguard-fact-force.ts — Pre-edit fact-forcing quality gate.
  * Triggered by PreToolUse (Claude Code) or BeforeTool (Gemini CLI).
- * Blocks first edit per file per process until importers are investigated.
+ * Blocks first edit per file per session until importers are investigated.
  *
  * Platform coverage:
  *   Claude Code CLI  — automatic via PreToolUse hook (ask mode)
  *   Claude Desktop App — should fire via bundled CLI (fallback: prompt)
- *   Gemini CLI       — automatic via BeforeTool hook (deny mode)
+ *   Gemini CLI       — automatic via BeforeTool hook (deny mode), trusted folders only
  *   Antigravity      — hooks do not fire (prompt enforcement)
  *
- * State semantics: the hook process is spawned fresh on every tool call, so
- * first-edit tracking is per-invocation only (in-memory Map, no persistence).
+ * State semantics: every tool call starts a new process, so "already asked" is a
+ * marker file, one per session and file, outside the repository. Its name is
+ * sha256(session_id + NUL + absolute file path) and its content is the write time.
+ *   - ask mode: the marker is written after the edit succeeds (`--record`, started
+ *     by the PostToolUse hook post-write-lifecycle-check.ts), so a denied edit
+ *     asks again.
+ *   - deny mode: the marker is written when the hook denies, so the retry passes.
+ *     If it cannot be written, the edit is allowed with a warning on stderr.
+ * A marker is valid for 7 days. The directory is GATEGUARD_STATE_DIR, or
+ * <os.tmpdir()>/ai-workspace-gateguard. Without a `session_id` there is no marker:
+ * ask mode gates every edit, deny mode allows the edit with a warning on stderr.
+ * A damaged or unreadable marker counts as absent.
+ * GateGuard is a reminder, not a security boundary.
  *
- * @version 1.3.5
+ * @version 1.5.0
+ *
+ * v1.5.0 (2026-12-27, spec docs/designs/2026-12-27-gateguard-platform-coverage-design.md):
+ * Gemini reads `tool_input.file_path` (no Gemini edit tool sends `path`); a Gemini
+ * denial is JSON on stdout with exit 0, which removes the "hook failed" warning;
+ * deny mode without a `session_id` allows the edit, so no file can be locked.
+ *
+ * v1.4.0 (2026-12-27, spec docs/designs/2026-12-27-gateguard-session-state-design.md):
+ * ask once per file per session. Marker files replace the in-memory Map, which was
+ * empty in every new process; `--record` added for the PostToolUse step.
  *
  * v1.3.5 (2026-12-24): the importer search requires the literal module name on a line
  * before running the import regex (`-e name --and -e regex`). Same matches, a fraction
@@ -35,8 +55,10 @@
  * the bump. No behavior change.
  */
 
-import { readFileSync } from "node:fs";
-import { basename } from "node:path";
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, dirname, join, resolve } from "node:path";
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -57,13 +79,16 @@ const GIT_GREP_GLOBS = ["*.ts", "*.tsx", "*.js", "*.jsx"];
 // Timeout for git grep: 3 seconds
 const GREP_TIMEOUT_MS = 3000;
 
-// ---------------------------------------------------------------------------
-// Module-level state — tracks first edit per file per process.
-// The hook is spawned as a new process for every tool call, so this Map
-// effectively holds state only for the duration of a single invocation.
-// ---------------------------------------------------------------------------
+// A marker older than this no longer counts.
+const MARKER_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-const _firstEditSeen = new Map<string, boolean>();
+interface HookPayload {
+  hook_event_name?: unknown;
+  session_id?: unknown;
+  cwd?: unknown;
+  tool_name?: string;
+  tool_input?: Record<string, unknown>;
+}
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -92,6 +117,48 @@ function isSafePath(filePath: string): boolean {
 function isGovernedConfig(filePath: string): boolean {
   const normalized = normalizePath(filePath);
   return GOVERNED_CONFIG_PATHS.some((name) => normalized.endsWith("/" + name) || normalized === name);
+}
+
+/** Marker path for one session and file, or null when the payload has no usable session_id. */
+function markerPathFor(data: HookPayload, filePath: string): string | null {
+  const sessionId = data.session_id;
+  if (typeof sessionId !== "string" || sessionId === "") return null;
+  const cwd = typeof data.cwd === "string" && data.cwd !== "" ? data.cwd : process.cwd();
+  const absolutePath = normalizePath(resolve(cwd, filePath));
+  // Hashed, so untrusted input cannot traverse paths and two inputs cannot share a name.
+  const name = createHash("sha256").update(`${sessionId}\0${absolutePath}`).digest("hex");
+  const stateDir = process.env.GATEGUARD_STATE_DIR || join(tmpdir(), "ai-workspace-gateguard");
+  return join(stateDir, `${name}.marker`);
+}
+
+/** True when the marker holds a write time within the last MARKER_TTL_MS. Errors count as absent. */
+function hasValidMarker(markerPath: string): boolean {
+  try {
+    const text = readFileSync(markerPath, "utf-8");
+    if (!/^\d+$/.test(text)) return false;
+    const age = Date.now() - Number(text);
+    return age >= 0 && age <= MARKER_TTL_MS;
+  } catch {
+    return false;
+  }
+}
+
+/** Write through a temporary file and a rename. Returns false instead of throwing. */
+function writeMarker(markerPath: string): boolean {
+  const tmpPath = `${markerPath}.${process.pid}.tmp`;
+  try {
+    mkdirSync(dirname(markerPath), { recursive: true });
+    writeFileSync(tmpPath, String(Date.now()), "utf-8");
+    renameSync(tmpPath, markerPath);
+    return true;
+  } catch {
+    try {
+      rmSync(tmpPath, { force: true });
+    } catch {
+      // Nothing to clean up: the state directory itself is unusable.
+    }
+    return false;
+  }
 }
 
 /**
@@ -206,26 +273,28 @@ function main(): void {
   }
 
   // 3. Parse JSON
-  let data: { tool_name?: string; tool_input?: Record<string, unknown> };
+  let data: HookPayload;
   try {
-    data = JSON.parse(stdinJson) as typeof data;
+    data = JSON.parse(stdinJson) as HookPayload;
   } catch {
     // Malformed JSON — don't block
     process.exit(0);
     return;
   }
 
-  // 4. Extract file path based on platform
-  const toolInput = data.tool_input ?? {};
-  let filePath: string | undefined;
+  // 4. Extract file path — Claude Code and Gemini CLI edit tools both send `file_path`
+  const toolInput = data?.tool_input ?? {};
+  const filePath = toolInput.file_path as string | undefined;
 
-  if (platform === "claude") {
-    filePath = toolInput.file_path as string | undefined;
-  } else {
-    filePath = toolInput.path as string | undefined;
+  if (typeof filePath !== "string" || filePath === "") {
+    process.exit(0);
+    return;
   }
 
-  if (!filePath) {
+  // --record (PostToolUse): the edit succeeded, so remember it. Silent, always exit 0.
+  if (args.includes("--record")) {
+    const recorded = data.hook_event_name === "PostToolUse" ? markerPathFor(data, filePath) : null;
+    if (recorded) writeMarker(recorded);
     process.exit(0);
     return;
   }
@@ -238,15 +307,13 @@ function main(): void {
     return;
   }
 
-  // 6. Check if this is the first edit to this file in this process
-  if (_firstEditSeen.has(normalizedFile)) {
-    // Subsequent edit — pass through
+  // 6. Already handled in this session — stay silent, so the normal permission flow applies.
+  // Checked before the importer search, which can take up to GREP_TIMEOUT_MS.
+  const markerPath = markerPathFor(data, filePath);
+  if (markerPath && hasValidMarker(markerPath)) {
     process.exit(0);
     return;
   }
-
-  // Mark as seen
-  _firstEditSeen.set(normalizedFile, true);
 
   // 7. First edit — determine gating strategy
   const isConfig = isGovernedConfig(normalizedFile);
@@ -272,15 +339,29 @@ function main(): void {
 
   // 8. References found — block or ask depending on platform and mode
   const refList = references.join(", ");
-  const reason = `${GATEKEEP_TAG} First edit to '${normalizedFile}'. Found ${references.length} ${refLabel}: ${refList}. Investigate ${refLabel} before proceeding.`;
+  let reason = `${GATEKEEP_TAG} First edit to '${normalizedFile}'. Found ${references.length} ${refLabel}: ${refList}. Investigate ${refLabel} before proceeding.`;
+
+  // Deny mode has no user answer, so the denial itself is what gets remembered.
+  // If it cannot be remembered, every retry would be denied and the file could
+  // never be edited: allow with a warning instead.
+  if (platform === "gemini" || mode === "deny") {
+    if (!markerPath || !writeMarker(markerPath)) {
+      const cause = markerPath ? "the GateGuard marker could not be written" : "the payload has no session_id";
+      process.stderr.write(`${reason} Allowed: ${cause}.\n`);
+      process.exit(0);
+      return;
+    }
+    reason += " Then retry the edit.";
+  }
 
   // Gemini always uses deny mode regardless of --mode flag
   // Claude defaults to ask mode; --mode deny overrides to hard block
   if (platform === "gemini") {
-    // Gemini BeforeTool contract: legacy top-level decision JSON on stdout, exit 2
+    // Gemini BeforeTool contract: top-level decision JSON on stdout, exit 0.
+    // Exit 2 also blocks, but the CLI then warns the user that the hook failed.
     const response = { decision: "deny" as const, reason };
     process.stdout.write(JSON.stringify(response) + "\n");
-    process.exit(2);
+    process.exit(0);
   } else if (mode === "deny") {
     // Claude hard block — exit 2 routes stderr to Claude as the denial reason
     process.stderr.write(reason + "\n");

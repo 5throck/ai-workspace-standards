@@ -9,7 +9,7 @@
   "hooks": {
     "BeforeTool": [
       {
-        "matcher": "write_file|replace_file_content|multi_replace_file_content",
+        "matcher": "^(write_file|replace)$",
         "hooks": [
           {
             "type": "command",
@@ -55,7 +55,7 @@
     ],
     "AfterTool": [
       {
-        "matcher": "write_file|replace_file_content|multi_replace_file_content",
+        "matcher": "^(write_file|replace)$",
         "hooks": [
           {
             "type": "command",

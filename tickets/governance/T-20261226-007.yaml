@@ -33,25 +33,28 @@ history:
   - at: '2026-12-27T00:36:34.449+09:00'
     from: done
     to: backlog
-  - at: '2026-12-27T10:13:15.344+09:00'
+  - at: '2026-12-27T08:44:34.165+09:00'
     from: backlog
     to: waiting
-  - at: '2026-12-27T10:13:15.371+09:00'
+  - at: '2026-12-27T08:44:34.196+09:00'
     from: waiting
-    to: running
-  - at: '2026-12-27T10:13:15.398+09:00'
-    from: running
     to: review
-  - at: '2026-12-27T10:13:15.426+09:00'
+  - at: '2026-12-27T08:44:34.226+09:00'
     from: review
     to: done
 result: >-
-  Resolved: co-newbiz audit-hook-sweep.ts conflict adjudicated as adopt-template
-  (template 1.1.0; project copy was unmodified 1.0.0) and applied in PR
-  5throck/co-newbiz#1365; combined upgrade now completes with ERROR 0.
+  Both conditions of the 2026-12-27 reopen are met: co-newbiz is on template
+  0.37.0 (pull request 1364) and the rows this ticket names are gone from its
+  upgrade dry run. co-newbiz scripts/helpers/audit-hook-sweep.ts is
+  byte-identical to the template 1.1.0 copy, so the CONFLICT row no longer
+  appears.
 error: null
 fingerprint: sha256:6ca2f508d329dc26b464d449d6fb687c6c74ae41a159c8dfae6ebfc266028d21
 evidence:
   - >-
-    PR https://github.com/5throck/co-newbiz/pull/1365; post-apply upgrade
-    dry-run --prune-removed exits 0
+    co-newbiz main b35f956cb: template-version.txt version=0.37.0;
+    audit-hook-sweep.ts identical to
+    templates/common/scripts/helpers/audit-hook-sweep.ts
+  - >-
+    upgrade-project --dry-run --prune-removed 2026-12-27:
+    helpers/audit-hook-sweep.ts OK 1.1.0, no CONFLICT row for it

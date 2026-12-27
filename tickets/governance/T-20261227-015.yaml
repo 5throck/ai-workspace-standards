@@ -1,0 +1,21 @@
+schemaVersion: 1
+id: T-20261227-015
+kind: manual
+title: Add a GateGuard pre-edit gate for Antigravity in .agents/hooks.json
+priority: low
+description: >-
+  Antigravity does not read the hooks block in the Gemini settings file, so it
+  has no gate. Verify the hook format, tool names, payload fields and session id
+  in the vendor documentation first, then correct the statements that say
+  Antigravity has no hooks. Agents apply the gate by prompt until then. Source:
+  docs/designs/2026-12-27-gateguard-platform-coverage-design.md.
+status: backlog
+attempts: 0
+created_at: '2026-12-27T11:05:54.017+09:00'
+history:
+  - at: '2026-12-27T11:05:54.017+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:3da5153b6138233ae32e81d7b681abcfe8c015b63be995898fe8ea2ccdd385b0

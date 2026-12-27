@@ -10,7 +10,13 @@
  *   Gemini CLI       — automatic via AfterTool hook (--platform gemini)
  *   Antigravity      — hooks do not fire (prompt enforcement)
  *
- * @version 1.3.0
+ * @version 1.4.1
+ * v1.4.1 (2026-12-27, spec docs/designs/2026-12-27-gateguard-platform-coverage-design.md):
+ * Gemini mode reads `tool_input.file_path` and checks it as a path relative to the
+ * payload `cwd`; a file outside that directory is ignored.
+ * v1.4.0 (2026-12-27, spec docs/designs/2026-12-27-gateguard-session-state-design.md):
+ * Claude mode first records the successful edit for GateGuard
+ * (gateguard-fact-force.ts --record).
  * v1.3.0: use the shared skill-version parser, including quoted YAML versions.
  * v1.2.0 (spec 2026-09-25-verifier-platform-expansion-design site 9, D9):
  * checks 1-4 generalize to all four platforms, mapping-aware (.codex/prompts
@@ -20,7 +26,7 @@
 
 import { $ } from "bun";
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { isAbsolute, join, relative, resolve } from "node:path";
 import { extractFrontmatterVersionAndReviewed } from "../helpers/skills-registry.ts";
 
 const YELLOW = "\x1b[33m";
@@ -111,11 +117,44 @@ function checkFiles(changed: string[]): number {
   return lifecycleIssues;
 }
 
+/**
+ * The edited file as a path relative to `cwd`, with "/" separators — the form the
+ * checks match. Gemini sends a relative or an absolute path. Null when the file is
+ * outside `cwd`.
+ */
+function repositoryRelative(filePath: string, cwd: string): string | null {
+  const rel = relative(cwd, resolve(cwd, filePath)).replace(/\\/g, "/");
+  if (rel === "" || rel === ".." || rel.startsWith("../") || isAbsolute(rel)) return null;
+  return rel;
+}
+
+/**
+ * Tell GateGuard the edit succeeded, so it does not ask about this file again in
+ * this session. The child reads this hook's stdin; its result is ignored.
+ * CLAUDE_PROJECT_DIR is set in a hook run. By hand there is no payload, and
+ * waiting for stdin would block.
+ */
+function recordGateGuardEdit(): void {
+  if (!process.env.CLAUDE_PROJECT_DIR) return;
+  try {
+    Bun.spawnSync([process.execPath, join(import.meta.dir, "gateguard-fact-force.ts"), "--record"], {
+      stdin: "inherit",
+      stdout: "ignore",
+      stderr: "ignore",
+      timeout: 5000,
+    });
+  } catch {
+    // Non-blocking: without a marker GateGuard only asks again.
+  }
+}
+
 async function main() {
   // Determine platform from CLI flag
   const args = process.argv.slice(2);
   const platformIdx = args.indexOf("--platform");
   const isGemini = platformIdx !== -1 && args[platformIdx + 1] === "gemini";
+
+  if (!isGemini) recordGateGuardEdit();
 
   let changed: string[];
 
@@ -129,7 +168,7 @@ async function main() {
       return;
     }
 
-    let data: { tool_name?: string; tool_input?: Record<string, unknown> };
+    let data: { cwd?: unknown; tool_name?: string; tool_input?: Record<string, unknown> };
     try {
       data = JSON.parse(stdinJson) as typeof data;
     } catch {
@@ -139,11 +178,14 @@ async function main() {
 
     // Extract file path from Gemini AfterTool tool_input
     const toolInput = data.tool_input ?? {};
-    const filePath = (toolInput.path as string | undefined)?.replace(/\\/g, "/");
+    const filePath = toolInput.file_path;
+    if (typeof filePath !== "string" || filePath === "") return;
 
-    if (!filePath) return;
+    const cwd = typeof data.cwd === "string" && data.cwd !== "" ? data.cwd : process.cwd();
+    const relativePath = repositoryRelative(filePath, cwd);
+    if (relativePath === null) return;
 
-    changed = [filePath];
+    changed = [relativePath];
   } else {
     // Claude PostToolUse mode: get all changed files from git diff
     try {

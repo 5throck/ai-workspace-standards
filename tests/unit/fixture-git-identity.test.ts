@@ -58,6 +58,7 @@
  *          the fail-closed direction (a differently-styled leak still refuses), and the
  *          both-sides seam wiring of both probes.
  *
+ * @version 1.15.0 (2026-12-27: registry gains upgrade-variant-owned-skill.test.ts)
  * @version 1.14.0 (2026-12-26: registry gains upgrade-project-disclaimer.test.ts)
  * @version 1.13.0 (2026-12-25: registry gains upgrade-project-registry-rows.test.ts and upgrade-project-wrong-title.test.ts — split from the name-and-registry suite for the windows per-file CI budget)
  * @version 1.12.0 (2026-12-25: registry gains upgrade-project-name-and-registry.test.ts — project name in a linked worktree and main-registry rows)
@@ -147,6 +148,7 @@ const FIXTURE_GIT_ADOPTED_SUITES: string[] = [
   "upgrade-stub-shape-guards.test.ts",
   "upgrade-template-advance-guards.test.ts",
   "upgrade-template-advance.test.ts",
+  "upgrade-variant-owned-skill.test.ts",
   "upgrade-lane-coverage.test.ts",
   "upgrade-variant-scripts-walk.test.ts",
   "upgrade-variant-delivery.test.ts",

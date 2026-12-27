@@ -18,6 +18,14 @@
 # are absent from its route table), so no HUMAN_ONLY_ROUTES rule is required.
 version: 1
 exclusions:
+  - id: candidate-exclusion-route
+    kind: route
+    route: "POST /api/brownfield/{}/targets/{}/exclude"
+    reason: Long List exclusion requires a human web session.
+  - id: deal-shape-verdict-route
+    kind: route
+    route: "POST /api/opportunities/{}/deal-shapes"
+    reason: The S7 verdict requires a human web session.
   - id: capability-dd-activity
     kind: activity
     ref: capability-dd

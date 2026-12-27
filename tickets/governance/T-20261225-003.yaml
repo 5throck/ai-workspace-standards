@@ -32,21 +32,28 @@ history:
   - at: '2026-12-27T00:36:34.420+09:00'
     from: done
     to: waiting
-  - at: '2026-12-27T10:13:15.289+09:00'
+  - at: '2026-12-27T08:44:34.103+09:00'
     from: waiting
     to: review
-  - at: '2026-12-27T10:13:15.316+09:00'
+  - at: '2026-12-27T08:44:34.135+09:00'
     from: review
     to: done
 result: >-
-  Resolved: co-newbiz template 0.37.0 upgrade applied with dispositions and open
-  as PR 5throck/co-newbiz#1365 — adopt-template .github/workflows/ci.yml (marker
-  superseded, PROJECT-JOBS kept), scripts/hooks/pre-push.ts 1.11.0 (--isolate),
-  scripts/helpers/audit-hook-sweep.ts 1.1.0, PROMOTION_CHECKLIST.md; post-apply
-  dry-run exits 0.
+  Both conditions of the 2026-12-27 reopen are met: co-newbiz is on template
+  0.37.0 (pull request 1364) and the rows this ticket names are gone from its
+  upgrade dry run. Both LOCAL-PATCH markers are retired: ci.yml keeps the
+  25-minute limit and scripts/hooks/pre-push.ts is byte-identical to template
+  1.11.0 with --isolate.
 error: null
 fingerprint: sha256:c055f264a17a6a4a4108801ba9afcf15ea39d2e74cbb6a6e5950f6c4c98e53b7
 evidence:
   - >-
-    PR https://github.com/5throck/co-newbiz/pull/1365; upgrade dry-run
-    --prune-removed exits 0
+    co-newbiz main b35f956cb: template-version.txt version=0.37.0; no
+    LOCAL-PATCH id in .github/workflows/ci.yml or scripts/hooks/pre-push.ts
+  - >-
+    upgrade-project --dry-run --prune-removed 2026-12-27: no MARKER_LOSS row;
+    pre-push.ts OK 1.11.0; ci.yml no change
+  - >-
+    Separate from this ticket: the same dry run still exits 1 on the accepted
+    PROMOTION_CHECKLIST.md keep, whose review hash is bound to the directory it
+    was accepted in
