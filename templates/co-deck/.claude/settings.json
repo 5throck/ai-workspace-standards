@@ -156,7 +156,8 @@
             "timeout": 10,
             "statusMessage": "Checking Orca dispatch model flag..."
           }
-        ]
+        ],
+        "matcher": "Bash"
       }
     ],
     "UserPromptSubmit": [],

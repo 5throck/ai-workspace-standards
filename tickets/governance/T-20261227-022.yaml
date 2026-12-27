@@ -7,13 +7,33 @@ description: >-
   sync-variant-settings does not manage the GateGuard or AfterTool entries and
   no validator compares matchers, so a stale variant matcher passes every check.
   Source: docs/designs/2026-12-27-gateguard-platform-coverage-design.md.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-27T11:05:54.595+09:00'
 history:
   - at: '2026-12-27T11:05:54.595+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-27T16:33:48.478+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-27T16:33:48.505+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-27T16:33:48.532+09:00'
+    from: running
+    to: review
+  - at: '2026-12-27T16:33:48.559+09:00'
+    from: review
+    to: done
+result: >-
+  Added gemini-hooks-parity validator (matcher equality and no flat entries),
+  sync-variant-settings v1.7.0 syncs managed matchers, repaired 17 variant
+  .gemini/settings.json matcher drift.
 error: null
 fingerprint: sha256:f89c46a050c4c212eeee64c6d9f16137c111b6f0f73d8ddcf03d8528435f6813
+evidence:
+  - >-
+    tests/unit/validate-templates-instruction-parity.test.ts and
+    sync-variant-settings.test.ts pass; bun scripts/sync-variant-settings.ts
+    --check in sync; validate-templates 0 errors.

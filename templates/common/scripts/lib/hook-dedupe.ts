@@ -43,7 +43,11 @@
  *          sync-variant-settings --check (MANAGED_SUBSTRINGS now includes
  *          agent-model-gate).
  *
- * @version 1.4.0
+ * @version 1.5.0
+ *
+ * v1.5.0 (2026-12-27, T-20261227-019): commandPathRefs strips the cross-shell
+ *           `$GEMINI_PROJECT_DIR/`, `$CLAUDE_PROJECT_DIR/` and `$GEMINI_CWD/`
+ *           project-root tokens used by Gemini hook commands (PowerShell-safe).
  *
  * v1.1.0 (2026-10-31, design docs/designs/2026-10-31-graft-trail-migration-design.md
  *           R2.4 arm (a), U-20261031-009): dropMissingPathHookEntries() — the
@@ -266,7 +270,10 @@ function commandPathRefs(command: string): string[] {
     const token = rawToken.trim();
     if (!token || !COMMAND_PATH_EXTENSIONS.test(token)) continue;
     if (token.startsWith("/") || token.includes("..")) continue;
-    refs.push(token.replace(/^\$\{CLAUDE_PROJECT_DIR:-\.\}\//, ""));
+    const stripped = token
+      .replace(/^\$\{CLAUDE_PROJECT_DIR:-\.\}\//, "")
+      .replace(/^\$(?:CLAUDE_PROJECT_DIR|GEMINI_PROJECT_DIR|GEMINI_CWD)\//, "");
+    refs.push(stripped);
   }
   return refs;
 }

@@ -1,5 +1,10 @@
 #!/usr/bin/env bun
-// @version 1.3.1
+// @version 1.4.0
+// v1.4.0 (2026-12-27, T-20261227-017 — design
+//           docs/designs/2026-12-27-gateguard-platform-coverage-design.md):
+//           Gemini CLI dispatch tool is `invoke_agent` (not `invoke_subagent`),
+//           so the BeforeTool matcher and the hook now match `invoke_agent`
+//           (legacy `invoke_subagent` remains accepted for old payloads).
 // v1.3.1 (2026-12-05): Claude `Agent` verdicts (ask and the AUTH-GATE deny) now print the
 //           supported PreToolUse shape (hookSpecificOutput.permissionDecision) instead of
 //           top-level `decision`, which the harness reported as "PreToolUse:Agent hook
@@ -36,7 +41,7 @@
 //           pm-role-bootstrap never ran (it had; the marker had merely aged out).
 /**
  * pm-dispatch-gate.ts — PreToolUse (Claude, tool `Agent`) / BeforeTool (Gemini,
- * tool `invoke_subagent`) identity gate enforcing the PM Gateway
+ * tool `invoke_agent`) identity gate enforcing the PM Gateway
  * single-point-of-entry rule (AGENTS.md §3.1).
  *
  * A session that HAS booted into the PM role (pm-role-bootstrap marker, fresh
@@ -47,7 +52,7 @@
  *     `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask",
  *     "permissionDecisionReason": ...}}` — the user is shown the reason and confirms or
  *     denies (top-level `decision: "ask"` is not a valid PreToolUse value, v1.3.1).
- *   - Gemini CLI (tool `invoke_subagent`, BeforeTool): `{"decision":"deny",
+ *   - Gemini CLI (tool `invoke_agent`, BeforeTool): `{"decision":"deny",
  *     "reason": ...}` — Gemini BeforeTool has no ask concept; deny returns the
  *     reason to the calling agent so it can route via PM.
  *
@@ -97,7 +102,9 @@ const MARKER_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 // hook mirrors that TTL so the consumer and producer agree on freshness.
 const AUTH_ARTIFACT_TTL_MS = 24 * 60 * 60 * 1000;
 
-const SPECIALIST_DISPATCH_TOOLS = new Set(["Agent", "invoke_subagent"]);
+const SPECIALIST_DISPATCH_TOOLS = new Set(["Agent", "invoke_agent"]);
+/** Legacy Gemini matcher alias: pre-2026-12 settings files used `invoke_subagent`. */
+const GEMINI_DISPATCH_TOOLS = new Set(["invoke_agent", "invoke_subagent"]);
 
 /** Payloads that dispatch rostered specialists carry the specialist name in
  * one of these tool_input keys; unknown schemas (desktop apps) fail closed to
@@ -316,7 +323,7 @@ export function evaluate(payload: HookPayload): GateDecision | null {
   if (marker) return null;
 
   // No marker: dispatch blocked. Decision verb is platform-specific.
-  const decision: "ask" | "deny" = payload.tool_name === "invoke_subagent" ? "deny" : "ask";
+  const decision: "ask" | "deny" = GEMINI_DISPATCH_TOOLS.has(payload.tool_name as string) ? "deny" : "ask";
   const reason =
     `[PM-GATE] workspace rule AGENTS.md §3.1: specialist agents are dispatched ` +
     `through PM. This session tried to dispatch "${specialist}" directly but ` +
@@ -331,7 +338,7 @@ function main(): void {
     const payload = JSON.parse(readFileSync(0, "utf-8")) as HookPayload;
     const decision = evaluate(payload);
     if (decision) {
-      if (payload.tool_name === "invoke_subagent") {
+      if (GEMINI_DISPATCH_TOOLS.has(payload.tool_name as string)) {
         // Gemini BeforeTool contract: legacy top-level decision JSON.
         process.stdout.write(`${JSON.stringify(decision)}\n`);
       } else {

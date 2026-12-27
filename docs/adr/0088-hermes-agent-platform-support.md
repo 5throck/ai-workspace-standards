@@ -1,5 +1,5 @@
 ---
-status: Accepted
+status: Accepted (Amended 2026-12-27)
 date: 2026-09-25
 author: PM
 ---
@@ -28,6 +28,23 @@ Requirement (user, 2026-09-24): projects scaffolded from `templates/co-*` should
 - **Positive**: co-* scaffolded projects gain a first-class Hermes integration from scaffold time with zero skill rewrites — skills remain platform-neutral markdown served identically to all five mirrors; the existing four surfaces are byte-for-byte unaffected; baseline compatibility already existed via `.agents/skills` and now becomes governed and primary-path.
 - **Cost**: a fifth mirror copy (disk + drift surface) — absorbed by the existing idempotent pipeline and now watched by the freshness validator; N-platform constant refactor remains deferred (second consecutive deferral — tracked in the follow-up ticket with `verify-platform-lifecycle.ts` generalization).
 - **Neutral**: `--platform hermes` joins the scaffold profiles *(Amended by ADR-0100, 2026-10-10: `adopt-project`/`migrate-project` now accept `hermes`, and it composes in comma-separated lists; see docs/adr/0100-eight-tool-platform-profiles.md)*; `all` includes `.hermes/`; existing fleet repos receive `.hermes/` on their next routine `upgrade-project` run (no dedicated rollout — `.agents/skills` already provides a working fallback).
+
+## Amendment 2 (2026-12-27) — Hermes has user-config shell hooks
+
+Verified against hermes-agent 0.19.0 source/docs during the GateGuard platform-coverage review
+(design `docs/designs/2026-12-27-gateguard-platform-coverage-design.md`, T-20261227-016): Hermes
+has a **shell-hooks system** declared in the user's `~/.hermes/config.yaml` (`hooks.pre_tool_call`,
+`post_tool_call`, `pre_llm_call`, `on_session_start`, ...) plus plugin hooks. A `pre_tool_call`
+shell hook can block a tool call with stdout JSON (`{"action": "block", "message": ...}` or
+`{"decision": "block", "reason": ...}`) or exit code 2; hooks are approved by the user on first
+use per `(event, command)` pair. A repository cannot deliver this config.
+
+This supersedes the earlier "Hermes has no hook system" statements (Decision/Consequences prose and
+the `platform_surfaces.platforms.hermes.hooks.supported: false` registry row). The registry now
+records `hooks.supported: true`; the workspace provides `scripts/install-hermes-hooks.ts`
+(`--dry-run`/`--apply`/`--uninstall`, never run automatically) to add the GateGuard
+`pre_tool_call` hook, and `scripts/hooks/gateguard-fact-force.ts --platform hermes`. Without the
+installer, Hermes sessions stay prompt-backed as before.
 
 ## References
 

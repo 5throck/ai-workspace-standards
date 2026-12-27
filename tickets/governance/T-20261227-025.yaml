@@ -8,13 +8,32 @@ description: >-
   projects will not receive a new Codex hook entry such as a pre-edit gate.
   Agents apply the gate by prompt until then. Source:
   docs/designs/2026-12-27-gateguard-platform-coverage-design.md.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-27T11:05:54.836+09:00'
 history:
   - at: '2026-12-27T11:05:54.836+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-27T16:33:48.801+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-27T16:33:48.827+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-27T16:33:48.854+09:00'
+    from: running
+    to: review
+  - at: '2026-12-27T16:33:48.880+09:00'
+    from: review
+    to: done
+result: >-
+  upgrade-policy.ts v1.72.0 adds .codex/hooks.json to JSON_MERGE_FILES so
+  existing projects receive template hook entries by union merge while
+  preserving project-only hooks; config.toml stays ADD_IF_MISSING.
 error: null
 fingerprint: sha256:8727aef5b8612bc4d8eb0cd38dff86ead3fa69c3c3d894714e6dbaeb9b2804fb
+evidence:
+  - >-
+    tests/unit/upgrade-policy.test.ts resolveClaim and merge cases pass;
+    upgrade-policy suite and audit pass.

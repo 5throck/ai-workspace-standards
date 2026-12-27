@@ -6,11 +6,12 @@
 // VARIANT-INJECT wrapper injection for promoted context.md files.
 
 import { describe, expect, it } from 'bun:test';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import {
   ensureVariantInjectMarkers,
+  generateGeminiSettings,
   generateSkillDirectories,
   normalizeAgentFrontmatter,
 } from '../../scripts/helpers/generate-variant.ts';
@@ -326,6 +327,31 @@ describe('generateSkillDirectories (v1.17.0 — whole-dir skill-asset parity, T-
       expect(readFileSync(join(claudeSkill, 'references', 'AUTHORING.md'), 'utf8')).toBe('# Authoring\n');
     } finally {
       rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
+});
+
+
+describe('generateGeminiSettings (v1.22.0 — T-20261227-021)', () => {
+  it('writes AfterTool (not PostToolUse) with the Gemini matcher and project-dir command', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gen-gemini-'));
+    try {
+      const file = generateGeminiSettings(dir);
+      const settings = JSON.parse(readFileSync(file, 'utf-8')) as {
+        hooks: Record<string, Array<{ matcher?: string; hooks?: Array<{ command: string }> }>>;
+      };
+      expect(settings.hooks.PostToolUse).toBeUndefined();
+      const after = settings.hooks.AfterTool;
+      expect(after).toHaveLength(1);
+      expect(after[0].matcher).toBe('^(write_file|replace)$');
+      const command = after[0].hooks?.[0]?.command ?? '';
+      expect(command).toContain('$GEMINI_PROJECT_DIR/scripts/hooks/post-write-lifecycle-check.ts');
+      expect(command).toContain('--platform gemini');
+      expect(command).not.toContain('PostToolUse');
+      // SessionStart git hooks entry is group-shaped with hooks array.
+      expect(Array.isArray(settings.hooks.SessionStart[0].hooks)).toBe(true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 });

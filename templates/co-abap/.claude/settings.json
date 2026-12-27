@@ -121,7 +121,8 @@
             "timeout": 10,
             "statusMessage": "Checking Orca dispatch model flag..."
           }
-        ]
+        ],
+        "matcher": "Bash"
       }
     ],
     "TeammateIdle": [
@@ -156,7 +157,10 @@
     "UserPromptSubmit": [],
     "Stop": []
   },
-  "enabledMcpjsonServers": ["abap", "trail"],
+  "enabledMcpjsonServers": [
+    "abap",
+    "trail"
+  ],
   "effortLevel": "high",
   "attribution": {
     "commit": "",

@@ -151,9 +151,9 @@ describe('delete-guard hook — detection', () => {
     expect(r.stdout.trim()).toBe('');
     expect(r.stderr).toContain('[DELETE-GUARD]');
   });
-  test('incident command (gemini) — deny, exit 2', () => {
+  test('incident command (gemini) — deny, exit 0 JSON', () => {
     const r = runHook(payload('rm -rf Projects'), { platform: 'gemini' });
-    expect(r.exitCode).toBe(2);
+    expect(r.exitCode).toBe(0);
     const parsed = JSON.parse(r.stdout.trim());
     expect(parsed.decision).toBe('deny');
     expect(parsed.reason).toContain('[DELETE-GUARD]');
@@ -301,12 +301,12 @@ describe('delete-guard hook — marker protocol', () => {
     // Listing Projects does not cover Projects/co-x.
     runHook(payload('ls -la Projects', 'sess-scoped'));
     const r = runHook(payload('rm -rf Projects/co-x', 'sess-scoped'), { platform: 'gemini' });
-    expect(r.exitCode).toBe(2);
+    expect(r.exitCode).toBe(0);
     expect(JSON.parse(r.stdout.trim()).decision).toBe('deny');
 
     // A different session has no marker at all.
     const other = runHook(payload('rm -rf Projects', 'sess-other'), { platform: 'gemini' });
-    expect(other.exitCode).toBe(2);
+    expect(other.exitCode).toBe(0);
   });
 
   test('stale marker (> 30 min) does not downgrade', () => {
@@ -318,7 +318,7 @@ describe('delete-guard hook — marker protocol', () => {
       'utf-8',
     );
     const r = runHook(payload('rm -rf Projects', 'sess-stale'), { platform: 'gemini' });
-    expect(r.exitCode).toBe(2);
+    expect(r.exitCode).toBe(0);
   });
 
   test('listing verb coverage: find -maxdepth / du -s / stat / tree record; du without -s does not', () => {
@@ -334,7 +334,7 @@ describe('delete-guard hook — marker protocol', () => {
     // `du Projects` without -s is not the protocol's bounded listing.
     runHook(payload('du Projects', 'sess-du-bare'));
     const r = runHook(payload('rm -rf Projects', 'sess-du-bare'), { platform: 'gemini' });
-    expect(r.exitCode).toBe(2);
+    expect(r.exitCode).toBe(0);
   });
 });
 

@@ -7,13 +7,29 @@ description: >-
   delete-guard.ts denies with exit 2 on Gemini, so the CLI shows a false
   hook-failed warning next to the reason. Source:
   docs/designs/2026-12-27-gateguard-platform-coverage-design.md.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-27T11:05:54.426+09:00'
 history:
   - at: '2026-12-27T11:05:54.426+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-27T16:33:48.263+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-27T16:33:48.290+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-27T16:33:48.316+09:00'
+    from: running
+    to: review
+  - at: '2026-12-27T16:33:48.343+09:00'
+    from: review
+    to: done
+result: >-
+  delete-guard.ts v1.3.0 Gemini denials now print decision JSON on stdout with
+  exit 0; tests updated.
 error: null
 fingerprint: sha256:3866eaa291ecacfe966224188ce563c74b9b488fa05632a0e89b538fc77c333f
+evidence:
+  - tests/unit/delete-guard.test.ts passes; SCRIPTS/lifecycle/audit green.

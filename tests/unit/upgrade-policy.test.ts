@@ -368,6 +368,13 @@ describe('upgrade-policy resolveClaim — default-policy inversion (the gap fix)
     expect(resolveClaim('.codex/config.toml', VARIANT)).toEqual({ policy: 'ADD_IF_MISSING', pass: TEMPLATE_TREE_SYNC_PASS });
   });
 
+  test('.codex/hooks.json is JSON_MERGE via TEMPLATE TREE SYNC (T-20261227-025)', () => {
+    // Routed by JSON_MERGE_FILES membership, which must stay ABOVE the blanket
+    // `.codex/**` ADD_IF_MISSING claim, or existing projects never receive new hooks.
+    expect(JSON_MERGE_FILES).toContain('.codex/hooks.json');
+    expect(resolveClaim('.codex/hooks.json', VARIANT)).toEqual({ policy: 'JSON_MERGE', pass: TEMPLATE_TREE_SYNC_PASS });
+  });
+
   test('docs workspaces are WORKSPACE seeds (add-if-missing only)', () => {
     for (const rel of ['docs/designs/a.md', 'docs/drafts/b.md', 'docs/lifecycle/agents/pm.md', 'docs/threat-models/tm.md']) {
       expect(resolveClaim(rel, VARIANT)).toEqual({ policy: 'WORKSPACE', pass: TEMPLATE_TREE_SYNC_PASS });
@@ -652,5 +659,32 @@ describe('deliverableCommonAssetDirs — common-dir enumeration (Defect 2)', () 
 
   test('COMMON_DIR_DELIVERY carries INFO severity', () => {
     expect(DECISION_SEVERITY_CONTRACT.COMMON_DIR_DELIVERY).toBe('INFO');
+  });
+});
+
+
+describe('upgrade-policy Codex hooks merge (T-20261227-025)', () => {
+  test('mergeSettingsData unions template hooks into existing Codex hooks and keeps project-only hooks', () => {
+    const template = {
+      hooks: {
+        SessionStart: [{ hooks: [{ type: 'command', command: 'bun bootstrap.ts' }] }],
+        PreToolUse: [{ matcher: 'apply_patch', hooks: [{ type: 'command', command: 'bun gateguard.ts --platform codex' }] }],
+      },
+    };
+    const project = {
+      hooks: {
+        SessionStart: [{ hooks: [{ type: 'command', command: 'bun bootstrap.ts' }] }],
+        PreToolUse: [{ matcher: 'apply_patch', hooks: [{ type: 'command', command: 'bun project-only.ts' }] }],
+        Notification: [{ hooks: [{ type: 'command', command: 'bun notify.ts' }] }],
+      },
+    };
+    const result = mergeSettingsData(template, project);
+    const merged = result.merged as typeof template & { hooks: Record<string, unknown[]> };
+    expect(merged.hooks.PreToolUse).toEqual([
+      { matcher: 'apply_patch', hooks: [{ type: 'command', command: 'bun gateguard.ts --platform codex' }] },
+      { matcher: 'apply_patch', hooks: [{ type: 'command', command: 'bun project-only.ts' }] },
+    ]);
+    expect(merged.hooks.Notification).toHaveLength(1);
+    expect(merged.hooks.SessionStart).toHaveLength(1);
   });
 });

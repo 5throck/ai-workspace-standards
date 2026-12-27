@@ -65,7 +65,7 @@ function runScript(script: string, input: string): RunResult {
 
 // Claude `Agent` verdicts use the supported PreToolUse shape (hookSpecificOutput.permissionDecision);
 // top-level `decision` is schema-invalid there and surfaced as "PreToolUse:Agent hook failed".
-// Gemini `invoke_subagent` keeps the legacy top-level decision contract.
+// Gemini `invoke_agent` keeps the legacy top-level decision contract.
 function claudeVerdict(stdout: string): { decision: string; reason: string } {
   const out = JSON.parse(stdout);
   expect(out.decision).toBeUndefined();
@@ -134,10 +134,10 @@ describe('pm-dispatch-gate (subprocess, stdin hook path)', () => {
     expect(decision.reason).toContain('AGENTS.md');
   });
 
-  it('answers deny for a rostered Gemini invoke_subagent dispatch with no fresh marker', () => {
+  it('answers deny for a rostered Gemini invoke_agent dispatch with no fresh marker', () => {
     const sessionId = freshSession('gate');
     const res = runGate({
-      tool_name: 'invoke_subagent',
+      tool_name: 'invoke_agent',
       tool_input: { subagent_name: 'docs-writer' },
       session_id: sessionId,
     });

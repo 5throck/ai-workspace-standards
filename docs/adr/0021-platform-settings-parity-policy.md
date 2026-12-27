@@ -43,7 +43,7 @@ Adopt a **3-tier classification** for platform settings, declared in `docs/templ
 
 > **Platform Hook Advisories:**
 > - **Claude Desktop App**: Uses bundled CLI. Hooks configured in `.claude/settings.json` should fire per Anthropic documentation. However, workspace testing (2026-05) observed that some hooks did not fire. Treat Desktop App hook support as "verified by Anthropic, conditionally supported in practice."
-> - **Antigravity (VS Code extension)**: Does NOT fire hooks. Shares `.gemini/settings.json` with Gemini CLI, but hooks are not executed in the Antigravity runtime.
+> - **Antigravity**: Does NOT read the `hooks` block in `.gemini/settings.json` (shared with Gemini CLI for settings, but those hooks are not executed in the Antigravity runtime). *Amended 2026-12-27:* Antigravity has its own workspace hooks file `.agents/hooks.json` (vendor docs https://antigravity.google/docs/hooks, `PreToolUse`/`PostToolUse`, folder trust required); GateGuard is wired there. This does not change the settings-parity classification. *Amended 2026-12-27:* Gemini CLI has its own hooks in `.gemini/settings.json`.
 > - **Gemini CLI**: Supports BeforeTool, AfterTool, and PreCompress hooks with stdin(JSON) → stdout(JSON) protocol.
 
 The governing principle is **Functional Equivalence** — each platform implements equivalent *intent* using its own capabilities, not identical file content.
@@ -58,7 +58,7 @@ The lifecycle table in `CLAUDE.md §10` was updated to document four propagation
 - `common-contract.json` becomes the single source of truth for platform capability boundaries
 - New settings additions require explicit tier classification before implementation
 - VA-04 provides automated enforcement — settings parity is no longer enforced by human memory
-- The `gemini_only` tier contains Gemini CLI hook events (`BeforeTool`, `AfterTool`, `PreCompress`) that have no Claude Code equivalent. Note: Antigravity (VS Code extension) shares `.gemini/settings.json` but does NOT fire hooks.
+- The `gemini_only` tier contains Gemini CLI hook events (`BeforeTool`, `AfterTool`, `PreCompress`) that have no Claude Code equivalent. Note: Antigravity shares `.gemini/settings.json` but does NOT read its `hooks` block; its own `.agents/hooks.json` hook surface is a separate file (2026-12-27 amendment).
 
 ## Amendment 1 (2026-08-01) — ECC Phase 2 Hardening
 

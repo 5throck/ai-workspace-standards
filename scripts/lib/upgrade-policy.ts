@@ -1,4 +1,5 @@
-// @version 1.71.1
+// @version 1.72.0
+// v1.72.0 (2026-12-27, T-20261227-025 — design docs/designs/2026-12-27-gateguard-platform-coverage-design.md): `.codex/hooks.json` joins JSON_MERGE_FILES so existing projects receive new Codex hook entries by array-union merge while project-only hooks survive. `.codex/config.toml` stays ADD_IF_MISSING.
 // v1.71.1 (2026-12-26): comment only — the README pair's one exception to PRESERVE (DISCLAIMER pass).
 // v1.71.0 (design 2026-12-23-co-newbiz-variant-template §9.2): templateSourceError — a variant.json that cannot say reliably whether the project is a template source is an error, never silently 'not a source'.
 // v1.70.0 (2026-12-23, design docs/designs/2026-12-23-co-newbiz-variant-template-design.md §4/§9): resolveClaim consults lib/variant-delivery.ts first (scaffold-only / add-if-missing classes per variant; empty table = no change); deliveryClassFor, isScaffoldOnly, isScaffoldOnlyDir and isTemplateSourceProject added; claimAllowsScriptDelivery also refuses ADD_IF_MISSING scripts.
@@ -632,6 +633,7 @@ export const WORKSPACE_DOC_DIRS = [
 export const JSON_MERGE_FILES = [
   ".claude/settings.json",
   ".gemini/settings.json",
+  ".codex/hooks.json",
   ".mcp.json",
   "opencode.json",
   ".agents/mcp.json",
@@ -1109,8 +1111,10 @@ export function resolveClaim(
   ) {
     return { policy: "SYNC", pass: "sync-skills.ts (platform mirror)" };
   }
-  // Codex project config is per-project by nature (project MCP servers + codex hooks, e.g.
+  // Codex project config is per-project by nature (project MCP servers + codex config, e.g.
   // co-abap/co-safety): seed add-if-missing only, never overwrite an existing file (ADR-0076 D4).
+  // `.codex/hooks.json` is the exception: it resolves JSON_MERGE above (T-20261227-025), so new
+  // template hook entries reach existing projects while project-only hooks are preserved.
   //
   // Rationale for keeping ADD_IF_MISSING (registry completeness R4.2, design D7, v1.16.0):
   // `.codex/config.toml` project copies are genuinely customized (co-abap carries

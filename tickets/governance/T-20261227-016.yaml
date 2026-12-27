@@ -10,13 +10,34 @@ description: >-
   config, so it needs an installer for user settings and an ADR-0088 amendment.
   Agents apply the gate by prompt until then. Source:
   docs/designs/2026-12-27-gateguard-platform-coverage-design.md.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-27T11:05:54.095+09:00'
 history:
   - at: '2026-12-27T11:05:54.095+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-27T16:33:47.941+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-27T16:33:47.968+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-27T16:33:47.995+09:00'
+    from: running
+    to: review
+  - at: '2026-12-27T16:33:48.022+09:00'
+    from: review
+    to: done
+result: >-
+  Added Hermes pre_tool_call GateGuard support (--platform hermes),
+  user-settings installer scripts/install-hermes-hooks.ts with
+  --dry-run/--apply/--uninstall and helper hermes-hooks-edit.ts; corrected
+  Hermes no-hooks statements and amended ADR-0088.
 error: null
 fingerprint: sha256:611dd5c4e6a4b2f6282bc792eafd4bfdd6dbdb8707da4a737af4b5eb9eaf16df
+evidence:
+  - >-
+    tests/unit/hook-gateguard.test.ts Hermes cases and
+    tests/unit/hermes-hooks-edit.test.ts pass; installer dry-run/apply/uninstall
+    exercised in temp HERMES_HOME; audit passes.
