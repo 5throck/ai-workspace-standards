@@ -5,6 +5,7 @@
  * @version 1.0.0
  */
 import { describe, test, expect } from 'bun:test';
+import { join } from 'node:path';
 import {
   hasHermesGateguardHook,
   removeHermesGateguardHook,
@@ -99,8 +100,8 @@ describe('Hermes GateGuard config editor (T-20261227-016)', () => {
     const cmd = buildHermesHookCommand('/usr/local/bin/bun', '/ws/with space/scripts/hooks/gateguard-fact-force.ts');
     expect(cmd).toContain('"/ws/with space/scripts/hooks/gateguard-fact-force.ts"');
     expect(cmd).toContain('--platform hermes');
-    expect(hermesConfigPath({ env: { HERMES_HOME: '/tmp/h' }, homedir: () => '/home/u' })).toBe('/tmp/h/config.yaml');
-    expect(hermesConfigPath({ env: {}, homedir: () => '/home/u', platform: 'linux' })).toBe('/home/u/.hermes/config.yaml');
+    expect(hermesConfigPath({ env: { HERMES_HOME: '/tmp/h' }, homedir: () => '/home/u' })).toBe(join('/tmp/h', 'config.yaml'));
+    expect(hermesConfigPath({ env: {}, homedir: () => '/home/u', platform: 'linux' })).toBe(join('/home/u', '.hermes', 'config.yaml'));
   });
 
   test('CRLF files keep CRLF endings', () => {
