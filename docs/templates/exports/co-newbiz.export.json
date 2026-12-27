@@ -77,6 +77,13 @@
   "exclude": [
     {
       "paths": [
+        "skills/handbook/references/AUTHORING_GUIDELINES.md",
+        "skills/script-lifecycle-manager/SKILL.md"
+      ],
+      "reason": "Inherited common assets with scaffold-rendered variant placeholders"
+    },
+    {
+      "paths": [
         "app/web-next/public/mockups/bms-v2.html",
         "scripts/co-newbiz/{backfill-*-report,seed-*-matrix,register-*-assumptions,fix-*-link}.ts"
       ],
@@ -453,12 +460,15 @@
         "scripts/lib/skill-graph-compat.ts",
         "scripts/lib/skills-used.ts",
         "scripts/lib/snapshot-freshness.ts",
+        "scripts/lib/source-files.ts",
         "scripts/lib/spec-landing.ts",
         "scripts/lib/spec-record-gates.ts",
         "scripts/lib/ssrf.ts",
+        "scripts/lib/template-hash.ts",
         "scripts/lib/template-vintage.ts",
         "scripts/lib/trail-block-parity.ts",
         "scripts/lib/upgrade-policy.ts",
+        "scripts/lib/variant-delivery.ts",
         "scripts/lib/variant-overlay-guard.ts",
         "scripts/lib/workspace-hygiene.ts",
         "scripts/lib/worktree-prep.ts",
@@ -483,6 +493,7 @@
         "scripts/skill-session-review.ts",
         "scripts/spec-register.ts",
         "scripts/sync-agent-mirrors.ts",
+        "scripts/sync-disclaimer.ts",
         "scripts/sync-md.ts",
         "scripts/sync-skill-status.ts",
         "scripts/sync-skills.ts",

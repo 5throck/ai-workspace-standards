@@ -1,4 +1,4 @@
-// @version 2.0.0
+// @version 2.0.1
 /**
  * Shared MCP tool registry — ADR-0154 §1, design 2026-10-08-wave-m-mcp-parity §3.1.
  *
@@ -388,7 +388,6 @@ export function toolsFor(_transport: McpTransportKind): RegistryTool[] {
   return [...REGISTRY];
 }
 
-const DESTRUCTIVE_TOOLS = new Set(["exclude_candidate"]);
 function titleFromName(name: string): string {
   return name
     .split("_")
@@ -401,7 +400,7 @@ function annotationsFor(t: RegistryTool): ToolAnnotations {
   return {
     title: titleFromName(t.name),
     readOnlyHint: t.kind === "read",
-    destructiveHint: DESTRUCTIVE_TOOLS.has(t.name),
+    destructiveHint: false,
     idempotentHint: t.kind === "read",
     openWorldHint: t.kind === "generate" || t.kind === "review",
     ...(t.annotations ?? {}),
