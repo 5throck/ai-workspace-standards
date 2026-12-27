@@ -1,6 +1,6 @@
 # co-workspace Admin Console — round 2: working group creation, policy CRUD, user/group-centric tenant loop
 
-> **Status:** Approved plan (2026-11-09, user gate) — pending implementation, as amended by the unit-model amendment below (2026-11-09, user decision; four-role review ratified). Extends `docs/designs/2026-11-09-gw-admin-console-design.md`.
+> **Status:** implemented (PR #1955, commit 460f38e98) — originally approved 2026-11-09 (user gate), as amended by the unit-model amendment below (2026-11-09, user decision; four-role review ratified). Extends `docs/designs/2026-11-09-gw-admin-console-design.md`.
 
 ## Handoff notes (for implementing with another tool)
 - **Repo:** `/Users/operator/git/ai_workspace`. Service: `services/co-workspace` (Bun + TypeScript, SQLite via `bun:sqlite`). Tests live in `tests/unit/co-workspace-*.test.ts`.

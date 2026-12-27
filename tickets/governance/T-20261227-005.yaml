@@ -1,0 +1,42 @@
+schemaVersion: 1
+id: T-20261227-005
+kind: manual
+title: >-
+  STEP I skip co-design: PROJECT_KEEP_STALE tokens.json and playground/bun.lock
+  — stale accepted keep blocks upgrade
+priority: normal
+description: >-
+  Dry-run PROJECT_KEEP_STALE: accepted project hash is stale against current
+  template tuple. Requires exact-path re-review before upgrade can proceed.
+  Carried-wave-first for next run.
+status: done
+attempts: 0
+created_at: '2026-12-27T03:26:22.795+09:00'
+history:
+  - at: '2026-12-27T03:26:22.795+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-27T10:08:21.527+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-27T10:08:21.559+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-27T10:08:21.589+09:00'
+    from: running
+    to: review
+  - at: '2026-12-27T10:08:34.234+09:00'
+    from: review
+    to: done
+result: >-
+  Resolved: template 0.37.0 adjudications applied on co-design (PR
+  5throck/co-design#146) — adopt-template playground/bun.lock; tokens.json keep
+  retired after the template port made both copies equal; post-apply upgrade
+  dry-run exits 0 with no project keeps.
+error: null
+fingerprint: sha256:a1b0767cf88de3937b4b7418cb966e63daa25f3bd15cd3cfd6894d5a88e4c7bd
+evidence:
+  - >-
+    PR https://github.com/5throck/co-design/pull/146; upgrade dry-run
+    --prune-removed exits 0; projectKeeps empty in
+    .claude/last-upgrade-delivery.json

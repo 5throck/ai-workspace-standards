@@ -1,0 +1,36 @@
+schemaVersion: 1
+id: T-20261227-004
+kind: manual
+title: >-
+  auto template release failed: working tree is not clean — --release requires a
+  clean tree (foreign WIP present)
+priority: high
+status: done
+attempts: 0
+created_at: '2026-12-27T03:23:47.811+09:00'
+history:
+  - at: '2026-12-27T03:23:47.811+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-27T10:01:01.056+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-27T10:01:01.085+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-27T10:01:01.115+09:00'
+    from: running
+    to: review
+  - at: '2026-12-27T10:01:01.144+09:00'
+    from: review
+    to: done
+result: >-
+  Resolved: template 0.37.0 was released on main in PR #2772 (commit 8efacc38a,
+  merged dc32ea7cf) and tag template-v0.37.0 is published; the release blocker
+  is cleared.
+error: null
+fingerprint: sha256:af4e6db8f07f40f2f7a048991c84a4addfaa125fd057c046a75e4d6c6003d148
+evidence:
+  - >-
+    templates/VERSION=0.37.0; git tag template-v0.37.0 exists; origin/main
+    contains Merge pull request #2772 chore/release-v0.37.0

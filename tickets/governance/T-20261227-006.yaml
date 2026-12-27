@@ -1,0 +1,41 @@
+schemaVersion: 1
+id: T-20261227-006
+kind: manual
+title: >-
+  STEP I skip co-safety: PROJECT_KEEP_STALE domain-onboarding-guide.md — stale
+  accepted keep blocks upgrade
+priority: normal
+description: >-
+  Dry-run PROJECT_KEEP_STALE: accepted project hash is stale against current
+  template tuple. Requires exact-path re-review before upgrade can proceed.
+  Carried-wave-first for next run.
+status: done
+attempts: 0
+created_at: '2026-12-27T03:26:24.726+09:00'
+history:
+  - at: '2026-12-27T03:26:24.727+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-27T10:08:21.618+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-27T10:08:21.647+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-27T10:08:21.677+09:00'
+    from: running
+    to: review
+  - at: '2026-12-27T10:08:34.275+09:00'
+    from: review
+    to: done
+result: >-
+  Resolved: template 0.37.0 adjudications applied on co-safety (PR
+  5throck/co-safety#298) — adopt-template
+  docs/_shared/domain-onboarding-guide.md and domain-onboarding-guide_ko.md;
+  post-apply upgrade dry-run exits 0.
+error: null
+fingerprint: sha256:80312d37634606260ba911acd1686b147bfb167732e9a08d3c94db786e1250d9
+evidence:
+  - >-
+    PR https://github.com/5throck/co-safety/pull/298 (all CI checks SUCCESS);
+    upgrade dry-run --prune-removed exits 0

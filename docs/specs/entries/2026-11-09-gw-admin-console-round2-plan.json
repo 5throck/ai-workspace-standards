@@ -2,8 +2,9 @@
   "id": "2026-11-09-gw-admin-console-round2-plan",
   "title": "gw admin console round2 plan",
   "file": "docs/designs/2026-11-09-gw-admin-console-round2-plan.md",
-  "status": "approved",
+  "status": "implemented",
   "source": "manual",
   "created": "2026-11-30",
-  "last_updated": "2026-11-30"
+  "last_updated": "2026-12-27",
+  "review_notes": "Verified implemented: migration v4, named group-only policies, (group,variant) loop enrollments, co-governance ACL and admin UI shipped in PR #1955 (460f38e98); co-workspace admin/migration/tenant-loop test suites pass (152 pass)."
 }

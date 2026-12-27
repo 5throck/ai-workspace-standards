@@ -1,0 +1,40 @@
+schemaVersion: 1
+id: T-20261227-008
+kind: manual
+title: 'STEP I skip co-newbiz: dry-run DELIVERY CONFLICTS + MARKER_LOSS on ci.yml'
+priority: normal
+description: >-
+  Dry-run DELIVERY CONFLICTS on 4 files including MARKER_LOSS on
+  .github/workflows/ci.yml (LOCAL-PATCH marker count 1→0, id U-20261223-001).
+  Delivery SKIPPED, project copy preserved. Carried-wave-first for next run.
+status: done
+attempts: 0
+created_at: '2026-12-27T03:26:28.166+09:00'
+history:
+  - at: '2026-12-27T03:26:28.166+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-27T10:08:21.795+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-27T10:08:21.824+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-27T10:08:21.853+09:00'
+    from: running
+    to: review
+  - at: '2026-12-27T10:08:34.330+09:00'
+    from: review
+    to: done
+result: >-
+  Resolved: co-newbiz template 0.37.0 upgrade applied with dispositions (PR
+  5throck/co-newbiz#1365) — adopt-template .github/workflows/ci.yml (marker
+  superseded, PROJECT-JOBS kept), scripts/hooks/pre-push.ts 1.11.0 (--isolate),
+  scripts/helpers/audit-hook-sweep.ts 1.1.0, PROMOTION_CHECKLIST.md (keep
+  revoked); post-apply dry-run exits 0.
+error: null
+fingerprint: sha256:b789fc4f49b8af7e446565e4fed197d2f5891cd93e33de53d0a8751555b9cedf
+evidence:
+  - >-
+    PR https://github.com/5throck/co-newbiz/pull/1365; upgrade dry-run
+    --prune-removed exits 0; LOCAL-PATCH markers gone from ci.yml/pre-push.ts
