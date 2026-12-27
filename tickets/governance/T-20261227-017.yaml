@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: T-20261227-017
+kind: manual
+title: >-
+  Fix the PM dispatch gate on Gemini CLI, which matches a tool name that does
+  not exist
+priority: normal
+description: >-
+  The Gemini settings and pm-dispatch-gate.ts use invoke_subagent; the Gemini
+  CLI tool is invoke_agent, so the gate never runs. Correct the related
+  statements in GEMINI.md and CONSTITUTION.md section 11.2. Source:
+  docs/designs/2026-12-27-gateguard-platform-coverage-design.md.
+status: backlog
+attempts: 0
+created_at: '2026-12-27T11:05:54.172+09:00'
+history:
+  - at: '2026-12-27T11:05:54.172+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:2baa0e4f78f931558caa8ae33129d02c2ef49e78716bbe2810a71da6fd812aae

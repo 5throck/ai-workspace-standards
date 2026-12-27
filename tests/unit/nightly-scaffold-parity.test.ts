@@ -64,7 +64,7 @@ describe("skill version hooks", () => {
       for (const [line, shouldWarn] of [["version: 1.2.0", false], ['version: "1.2.0"', false], ["version: '1.2.0'", false], ["name: example", true]] as const) {
         writeFileSync(path, `---\n${line}\n---\n`);
         const result = spawnSync(process.execPath, [join(repo, "scripts/hooks/post-write-lifecycle-check.ts"), "--platform", "gemini"], {
-          cwd: root, encoding: "utf8", input: JSON.stringify({ tool_input: { path: ".gemini/skills/example/SKILL.md" } }),
+          cwd: root, encoding: "utf8", input: JSON.stringify({ tool_input: { file_path: ".gemini/skills/example/SKILL.md" } }),
         });
         expect(result.status).toBe(0);
         expect(result.stdout.includes("missing 'version:")).toBe(shouldWarn);

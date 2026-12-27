@@ -741,12 +741,12 @@ Claude Desktop App fires the Claude Code event names through its bundled CLI; ho
 Before the first edit of any file per session, agents MUST investigate importers, data schemas, and scope constraints. Enforced via:
 
 - **Claude Code**: PreToolUse hook (`scripts/hooks/gateguard-fact-force.ts`) — `ask` mode (default; `--mode deny` available)
-- **Gemini CLI**: BeforeTool hook (same script, `--platform gemini`) — `deny` mode (always, ignores `--mode` flag)
+- **Gemini CLI**: BeforeTool hook on `write_file` and `replace` (same script, `--platform gemini`) — `deny` mode (always, ignores `--mode` flag); project hooks run only in a trusted folder
 - **Claude Desktop App**: Should fire via bundled CLI; fallback: agent self-enforces via prompt
 - **Antigravity**: Hooks do not fire — agent self-enforces via prompt
 - **Manual**: `/gateguard` command or `gateguard` skill invocation
 
-**State semantics**: The gate asks once per file per session. Every tool call starts a new hook process, so the state is one marker file per session and file, kept outside the repository (`GATEGUARD_STATE_DIR`, else `<os.tmpdir()>/ai-workspace-gateguard`) and valid for 7 days. In `ask` mode the marker is written after the edit succeeds (the PostToolUse lifecycle hook runs `gateguard-fact-force.ts --record`), so a denied edit asks again. In `deny` mode the marker is written when the hook denies, so the retry after the investigation passes. A payload without `session_id` is gated on every edit, and no state error blocks an edit. The gate is a reminder, not a security boundary.
+**State semantics**: The gate asks once per file per session. Every tool call starts a new hook process, so the state is one marker file per session and file, kept outside the repository (`GATEGUARD_STATE_DIR`, else `<os.tmpdir()>/ai-workspace-gateguard`) and valid for 7 days. In `ask` mode the marker is written after the edit succeeds (the PostToolUse lifecycle hook runs `gateguard-fact-force.ts --record`), so a denied edit asks again. In `deny` mode the marker is written when the hook denies, so the retry after the investigation passes. Without a `session_id` no marker can be stored: `ask` mode asks on every edit, and `deny` mode allows the edit with a warning on stderr. No state error blocks an edit. The gate is a reminder, not a security boundary.
 
 **Non-code file scope**: High-value config files (`CLAUDE.md`, `GEMINI.md`, `AGENTS.md`, `CONSTITUTION.md`, `package.json`) are gated via reference-based search — `git grep` finds files that reference the target filename. If references exist, the edit is gated (ask/deny). If no references, the edit passes through.
 

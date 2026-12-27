@@ -1,0 +1,19 @@
+schemaVersion: 1
+id: T-20261227-021
+kind: manual
+title: Stop generate-variant from writing a Gemini PostToolUse hook entry
+priority: low
+description: >-
+  Gemini CLI has no PostToolUse event (its post-tool event is AfterTool), yet
+  generate-variant.ts writes such an entry. Source:
+  docs/designs/2026-12-27-gateguard-platform-coverage-design.md.
+status: backlog
+attempts: 0
+created_at: '2026-12-27T11:05:54.512+09:00'
+history:
+  - at: '2026-12-27T11:05:54.512+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:b55ffd5f23730e6a3f6916d587cf32d8e81c46e2d35386f11767c2588c27f9c4

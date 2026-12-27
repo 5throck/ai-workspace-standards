@@ -10,7 +10,10 @@
  *   Gemini CLI       — automatic via AfterTool hook (--platform gemini)
  *   Antigravity      — hooks do not fire (prompt enforcement)
  *
- * @version 1.4.0
+ * @version 1.4.1
+ * v1.4.1 (2026-12-27, spec docs/designs/2026-12-27-gateguard-platform-coverage-design.md):
+ * Gemini mode reads `tool_input.file_path` and checks it as a path relative to the
+ * payload `cwd`; a file outside that directory is ignored.
  * v1.4.0 (2026-12-27, spec docs/designs/2026-12-27-gateguard-session-state-design.md):
  * Claude mode first records the successful edit for GateGuard
  * (gateguard-fact-force.ts --record).
@@ -23,7 +26,7 @@
 
 import { $ } from "bun";
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { isAbsolute, join, relative, resolve } from "node:path";
 import { extractFrontmatterVersionAndReviewed } from "../helpers/skills-registry.ts";
 
 const YELLOW = "\x1b[33m";
@@ -115,6 +118,17 @@ function checkFiles(changed: string[]): number {
 }
 
 /**
+ * The edited file as a path relative to `cwd`, with "/" separators — the form the
+ * checks match. Gemini sends a relative or an absolute path. Null when the file is
+ * outside `cwd`.
+ */
+function repositoryRelative(filePath: string, cwd: string): string | null {
+  const rel = relative(cwd, resolve(cwd, filePath)).replace(/\\/g, "/");
+  if (rel === "" || rel === ".." || rel.startsWith("../") || isAbsolute(rel)) return null;
+  return rel;
+}
+
+/**
  * Tell GateGuard the edit succeeded, so it does not ask about this file again in
  * this session. The child reads this hook's stdin; its result is ignored.
  * CLAUDE_PROJECT_DIR is set in a hook run. By hand there is no payload, and
@@ -154,7 +168,7 @@ async function main() {
       return;
     }
 
-    let data: { tool_name?: string; tool_input?: Record<string, unknown> };
+    let data: { cwd?: unknown; tool_name?: string; tool_input?: Record<string, unknown> };
     try {
       data = JSON.parse(stdinJson) as typeof data;
     } catch {
@@ -164,11 +178,14 @@ async function main() {
 
     // Extract file path from Gemini AfterTool tool_input
     const toolInput = data.tool_input ?? {};
-    const filePath = (toolInput.path as string | undefined)?.replace(/\\/g, "/");
+    const filePath = toolInput.file_path;
+    if (typeof filePath !== "string" || filePath === "") return;
 
-    if (!filePath) return;
+    const cwd = typeof data.cwd === "string" && data.cwd !== "" ? data.cwd : process.cwd();
+    const relativePath = repositoryRelative(filePath, cwd);
+    if (relativePath === null) return;
 
-    changed = [filePath];
+    changed = [relativePath];
   } else {
     // Claude PostToolUse mode: get all changed files from git diff
     try {
