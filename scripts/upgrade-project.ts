@@ -1,5 +1,9 @@
 #!/usr/bin/env bun
-// @version 1.153.2
+// @version 1.153.3
+// v1.153.3 (2026-12-27, trail 0.32.0 propagation): delivered instruction files refresh a
+//          tool-owned trail block that diverged from the template (refreshTrailBlock), and an
+//          unmodified delivered .trail/{hook.cjs,README.md,.gitignore} skeleton (project hash ==
+//          recorded baseline) follows a template refresh; trail-init-modified copies stay untouched.
 // v1.153.2 (2026-12-27, design docs/designs/2026-12-27-variant-owned-skill-precedence-design.md):
 //          the common skills pass no longer delivers a skill the variant ships. It overwrote an
 //          untouched variant copy, which the VARIANT SKILLS pass then preserved as drift.
@@ -1975,7 +1979,7 @@ import {
 } from "./lib/managed-block-merge.ts";
 import { mergeSkeletonSections } from "./lib/platform-skeleton-merge.ts";
 import { applyCiWorkflowMerge } from "./lib/ci-workflow-merge.ts";
-import { extractTrailBlock, swapGraftForTrail } from "./lib/trail-block-parity.ts";
+import { extractTrailBlock, refreshTrailBlock, swapGraftForTrail } from "./lib/trail-block-parity.ts";
 import {
   capturePreDelivery,
   changedDeliveredSubjects,
@@ -6646,6 +6650,30 @@ function swapDeliveredEraBlocks(rel: string, templatePath: string, destPath: str
   );
 }
 
+// Trail upgrade propagation: the tool-owned trail block sits outside every managed zone, so a
+// vendor text update (trail 0.32.0 Learnings section) landed template-side never reached delivered
+// instruction files. Refresh a divergent trail block to the template block (only when the project
+// carries exactly one block; missing/duplicate stay validator findings).
+function refreshDeliveredTrailBlock(rel: string, templatePath: string, destPath: string, pass: string): void {
+  if (!ERA_SWAP_RELS.has(rel) || !existsSync(destPath)) return;
+  const templateContent = readFileSync(templatePath, "utf8");
+  const destContent = readFileSync(destPath, "utf8");
+  const updated = refreshTrailBlock(destContent, templateContent);
+  if (updated === null) return;
+  console.log(`  ${dryTag}TRAIL BLOCK REFRESH: ${rel} — tool-owned trail block refreshed to the template block`);
+  if (!dryRun) {
+    writeFileSync(destPath, updated, "utf8");
+    noteDelivered(rel);
+  }
+  recordDecision(
+    rel,
+    "TOOL_ERA_SWAP",
+    pass,
+    "ADOPT",
+    "tool-owned trail doc block refreshed to the template block (trail upgrade propagation)",
+  );
+}
+
 // Union of the selected profiles' instruction files (literal sites: upgrade-policy drift guard).
 if (selectedProfiles.includes("claude")) MERGE_FILES.push("CLAUDE.md");
 if (selectedProfiles.includes("antigravity")) MERGE_FILES.push("GEMINI.md");
@@ -6725,6 +6753,7 @@ for (const rel of MERGE_FILES) {
     }
   }
   swapDeliveredEraBlocks(rel, src, dest, "MERGE");
+  refreshDeliveredTrailBlock(rel, src, dest, "MERGE");
   mergeChanged++;
 }
 if (ciMergeFailed) {
@@ -6824,6 +6853,7 @@ for (const rel of DOCS_MERGE_FILES) {
     }
   }
   swapDeliveredEraBlocks(rel, src, dest, "DOCS_MERGE");
+  refreshDeliveredTrailBlock(rel, src, dest, "DOCS_MERGE");
   mergeChanged++;
 }
 for (const rel of DOCS_OVERWRITE_FILES) {
@@ -10242,6 +10272,30 @@ if (surfacesAllowsPass(TEMPLATE_TREE_SYNC_PASS)) {
       // config (co-abap, co-safety) are never touched; the graft section there is a
       // one-time manual TOML edit, not a file overwrite.
       if (existsSync(dest)) {
+        // Trail upgrade propagation: an unmodified delivered trail skeleton (project bytes equal
+        // the recorded baseline) follows a template refresh; a trail-init-modified copy keeps
+        // its own bytes (project hash != baseline) and stays SEED_SKIP.
+        if (rel === ".trail/hook.cjs" || rel === ".trail/README.md" || rel === ".trail/.gitignore") {
+          const prior = priorBaselines[rel];
+          const destText = readFileSync(dest, "utf8");
+          if (prior && baselineKeyFor(rel, destText) === prior.hash) {
+            const templateText = readFileSync(abs, "utf8");
+            if (destText !== templateText) {
+              console.log(`  ${dryTag}TRAIL SKELETON REFRESH: ${rel} — refreshed to the template copy`);
+              if (!dryRun) writeFileSync(dest, templateText, "utf8");
+              recordDecision(
+                rel,
+                claim.policy,
+                TEMPLATE_TREE_SYNC_PASS,
+                "ADOPT",
+                "unmodified delivered trail skeleton refreshed to the template copy (trail upgrade propagation)",
+              );
+              noteDelivered(rel);
+              treeChanged++;
+              continue;
+            }
+          }
+        }
         // D3 decision log: SEED_SKIP (INFO) — project-owned, seed withheld.
         recordDecision(
           rel,

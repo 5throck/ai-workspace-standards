@@ -10,7 +10,7 @@
 
 - **Agents**: 9
 - **Skills**: 62
-- **Scripts**: 164 *(top-level CLI scripts; library/helper modules under `scripts/lib/`, `scripts/helpers/`, `scripts/hooks/`, and `scripts/validators/` plus experiment files under `scripts/experiments/` are excluded here — `scripts/SCRIPTS.md` is the full registry)*
+- **Scripts**: 165 *(top-level CLI scripts; library/helper modules under `scripts/lib/`, `scripts/helpers/`, `scripts/hooks/`, and `scripts/validators/` plus experiment files under `scripts/experiments/` are excluded here — `scripts/SCRIPTS.md` is the full registry)*
 - **Commands**: 7
 
 ---
@@ -220,6 +220,7 @@
 | sync-skills-to-l2.ts | 2.1.0 | scripts/sync-skills-to-l2.ts | crypto, fs, path |
 | sync-skills.ts | 1.12.0 | scripts/sync-skills.ts | fs, path |
 | sync-template-deps.ts | 1.0.1 | scripts/sync-template-deps.ts | fs, path |
+| sync-trail-blocks.ts | 1.0.0 | scripts/sync-trail-blocks.ts | fs, path |
 | sync-variant-settings.ts | 1.6.0 | scripts/sync-variant-settings.ts | fs, path, url |
 | tag-template.ts | 1.2.0 | scripts/tag-template.ts | bun, fs, path |
 | team-builder.ts | 1.5.0 | scripts/team-builder.ts | fs, path |
@@ -237,7 +238,7 @@
 | trail-mcp-doctor.ts | 1.0.0 | scripts/trail-mcp-doctor.ts | child_process, fs, os, path, url |
 | translate-readme.ts | 1.0.0 | scripts/translate-readme.ts | bun, crypto, fs, path, url |
 | typecheck.ts | 1.2.0 | scripts/typecheck.ts | fs, path |
-| upgrade-project.ts | 1.153.2 | scripts/upgrade-project.ts | child_process, crypto, fs, os, path |
+| upgrade-project.ts | 1.153.3 | scripts/upgrade-project.ts | child_process, crypto, fs, os, path |
 | validate-agents.ts | 1.4.2 | scripts/validate-agents.ts | fs, path, process |
 | validate-decisions.ts | 1.5.0 | scripts/validate-decisions.ts | child_process, fs, js-yaml, path, process |
 | validate-doc-folder.ts | 1.11.0 | scripts/validate-doc-folder.ts | fs, path |

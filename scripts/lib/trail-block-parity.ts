@@ -1,6 +1,10 @@
 // trail-block-parity.ts — TB-01 primitives (validate-templates.ts arm) +
 // graft-era block swap (upgrade-project delivered-side detector, U-20261112-010).
-// @version 1.1.0
+// @version 1.2.0
+// v1.2.0 (2026-12-27): refreshTrailBlock(template, project) refreshes the
+//        tool-owned trail block in a delivered instruction file to the current
+//        template block (trail upgrade propagation; existing divergent blocks
+//        were outside every managed zone and never updated).
 // Trail AGENTS.md block presence + byte-parity across the template tree.
 //
 // The trail block (`<!-- trail:start -->…<!-- trail:end -->`) is TOOL-OWNED —
@@ -97,4 +101,19 @@ export function swapGraftForTrail(
   const projectBlock = extractGraftBlock(projectContent);
   if (projectBlock === null) return null;
   return projectContent.split(projectBlock).join(replacementBlock);
+}
+
+/** Refresh a project's current trail block to the template's trail block.
+ *  Returns the rewritten content, or null when the template has no trail
+ *  block, the project does not carry exactly one block (missing/duplicate are
+ *  reported by the validator), or the project block already matches after
+ *  normalization. Idempotent: a second call is a no-op. */
+export function refreshTrailBlock(projectContent: string, templateContent: string): string | null {
+  const templateBlock = extractTrailBlock(templateContent);
+  if (templateBlock === null) return null;
+  if (countTrailBlocks(projectContent) !== 1) return null;
+  if (compareTrailBlock(templateBlock, projectContent) === null) return null;
+  const projectBlock = extractTrailBlock(projectContent)!;
+  const updated = projectContent.split(projectBlock).join(templateBlock);
+  return updated === projectContent ? null : updated;
 }
