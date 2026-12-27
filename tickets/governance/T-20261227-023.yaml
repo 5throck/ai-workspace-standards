@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: T-20261227-023
+kind: manual
+title: Verify hook support for zcode and OpenCode, and the Codex subagent statement
+priority: low
+description: >-
+  No vendor hook documentation was found for zcode and OpenCode plugin hooks
+  were not checked. CODEX.md says Codex has no subagent tool, but its source has
+  spawn_agent. Verify against vendor sources before changing any statement.
+  Source: docs/designs/2026-12-27-gateguard-platform-coverage-design.md.
+status: backlog
+attempts: 0
+created_at: '2026-12-27T11:05:54.679+09:00'
+history:
+  - at: '2026-12-27T11:05:54.679+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:e6e356506b8ba24e63236bfdfec98dfc71dfaf7a1c23ce6d13481e46a34b300b

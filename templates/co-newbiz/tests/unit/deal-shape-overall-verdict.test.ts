@@ -1,4 +1,4 @@
-// @version 1.0.0
+// @version 1.0.1
 /**
  * ADR-0201 / migration 0198: the S7 deal-shape evaluation is overall-viability-first. Real scratch SQLite through the full
  * migration chain: the 0198 rebuild (legacy rows copied verbatim, both partial unique indexes, rollback guard), the
@@ -335,24 +335,11 @@ describe("REST /api/opportunities/:id/deal-shapes (overall-first contract)", () 
 });
 
 describe("MCP tool schema text (ADR-0011: REST client only)", () => {
-  test("record_deal_shape_evaluation documents the union body, live_token and replace-the-set; get documents the token", async () => {
+  test("MCP describes the read tool and does not publish verdict writes", async () => {
     const { REGISTRY } = await import("../../mcp/co-newbiz/registry.ts");
-    const rec = REGISTRY.find((t) => t.name === "record_deal_shape_evaluation")!;
-    expect(rec.routes).toEqual(["POST /api/opportunities/{opportunityId}/deal-shapes"]);
-    const hint = JSON.stringify(rec);
-    for (const needle of [
-      "viable: false",
-      "viable: true",
-      "shapes",
-      "live_token",
-      "REPLACES",
-      "get_deal_shape_evaluations",
-      "deal_shape_stale",
-    ])
-      expect(hint).toContain(needle);
-    expect(rec.description).not.toMatch(/Record ONE deal-shape verdict/);
+    expect(REGISTRY.find((t) => t.name === "record_deal_shape_evaluation")).toBeUndefined();
     const get = REGISTRY.find((t) => t.name === "get_deal_shape_evaluations")!;
-    expect(get.description).toContain("live_token");
+    expect(get.description).toContain("web app");
     expect(get.description).toMatch(/not_viable/);
   });
 });

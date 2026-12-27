@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: T-20261227-025
+kind: manual
+title: Deliver Codex hook changes to existing projects
+priority: low
+description: >-
+  The upgrade policy for .codex/hooks.json is ADD_IF_MISSING, so existing
+  projects will not receive a new Codex hook entry such as a pre-edit gate.
+  Agents apply the gate by prompt until then. Source:
+  docs/designs/2026-12-27-gateguard-platform-coverage-design.md.
+status: backlog
+attempts: 0
+created_at: '2026-12-27T11:05:54.836+09:00'
+history:
+  - at: '2026-12-27T11:05:54.836+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:8727aef5b8612bc4d8eb0cd38dff86ead3fa69c3c3d894714e6dbaeb9b2804fb

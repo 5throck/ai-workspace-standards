@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: T-20261227-016
+kind: manual
+title: >-
+  Add a Hermes pre_tool_call gate and correct the statements that Hermes has no
+  hooks
+priority: low
+description: >-
+  Hermes has a pre-tool hook that can block a tool, set in the user's own
+  config, so it needs an installer for user settings and an ADR-0088 amendment.
+  Agents apply the gate by prompt until then. Source:
+  docs/designs/2026-12-27-gateguard-platform-coverage-design.md.
+status: backlog
+attempts: 0
+created_at: '2026-12-27T11:05:54.095+09:00'
+history:
+  - at: '2026-12-27T11:05:54.095+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:611dd5c4e6a4b2f6282bc792eafd4bfdd6dbdb8707da4a737af4b5eb9eaf16df

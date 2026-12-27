@@ -1,8 +1,34 @@
-import { describe, test, expect } from 'bun:test';
-import { spawnSync } from 'node:child_process';
+import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const HOOK_PATH = join(import.meta.dir, '../../scripts/hooks/post-write-lifecycle-check.ts');
+
+let stateDir = '';
+// Not a git repository and without scripts/audit.ts, so the hook's other steps end at once.
+let projectDir = '';
+
+beforeEach(() => {
+  stateDir = mkdtempSync(join(tmpdir(), 'gateguard-state-'));
+  projectDir = mkdtempSync(join(tmpdir(), 'post-write-project-'));
+});
+
+afterEach(() => {
+  rmSync(stateDir, { recursive: true, force: true });
+  rmSync(projectDir, { recursive: true, force: true });
+});
+
+function postToolUsePayload(): string {
+  return JSON.stringify({
+    session_id: 'session-a',
+    cwd: projectDir,
+    hook_event_name: 'PostToolUse',
+    tool_name: 'Edit',
+    tool_input: { file_path: 'some-file.ts', old_string: 'x', new_string: 'y' },
+  });
+}
 
 interface HookResult {
   exitCode: number;
@@ -23,6 +49,7 @@ function runHook(stdinJson: string, extraArgs: string[] = [], timeoutMs = 30000)
     encoding: 'utf-8',
     timeout: timeoutMs,
     cwd: import.meta.dir.replace(/[/\\]tests[/\\]unit$/, ''),
+    env: { ...process.env, GATEGUARD_STATE_DIR: stateDir },
   });
 
   return {
@@ -37,7 +64,7 @@ describe('post-write-lifecycle-check hook script', () => {
     const input = JSON.stringify({
       tool_name: 'write_file',
       tool_input: {
-        path: 'README.md',
+        file_path: 'README.md',
         content: '# Test',
       },
     });
@@ -47,7 +74,7 @@ describe('post-write-lifecycle-check hook script', () => {
     expect(result.exitCode).toBe(0);
   });
 
-  test('Gemini mode — no path in tool_input — non-blocking', () => {
+  test('Gemini mode — no file_path in tool_input — non-blocking', () => {
     const input = JSON.stringify({
       tool_name: 'write_file',
       tool_input: { content: '# Test' },
@@ -91,4 +118,94 @@ describe('post-write-lifecycle-check hook script', () => {
     },
     120000,
   );
+
+  test(
+    'Claude hook run — records the edit for GateGuard',
+    () => {
+      const result = spawnSync('bun', [HOOK_PATH], {
+        input: postToolUsePayload(),
+        encoding: 'utf-8',
+        timeout: 30000,
+        cwd: projectDir,
+        env: { ...process.env, GATEGUARD_STATE_DIR: stateDir, CLAUDE_PROJECT_DIR: projectDir },
+      });
+
+      expect(result.status).toBe(0);
+      const names = readdirSync(stateDir);
+      expect(names).toHaveLength(1);
+      expect(names[0]).toEndWith('.marker');
+    },
+    60000,
+  );
+
+  test(
+    'run by hand (no CLAUDE_PROJECT_DIR) — no marker and no wait for stdin',
+    async () => {
+      const env: NodeJS.ProcessEnv = { ...process.env, GATEGUARD_STATE_DIR: stateDir };
+      delete env.CLAUDE_PROJECT_DIR;
+      const child = spawn('bun', [HOOK_PATH], { cwd: projectDir, env, stdio: ['pipe', 'ignore', 'ignore'] });
+      // stdin is written but never closed: a script that waits for it would not exit.
+      child.stdin.write(postToolUsePayload());
+      const killer = setTimeout(() => child.kill('SIGKILL'), 30000);
+      const code = await new Promise<number | null>((done) => child.on('exit', done));
+      clearTimeout(killer);
+      child.stdin.end();
+
+      expect(code).toBe(0);
+      expect(readdirSync(stateDir)).toEqual([]);
+    },
+    60000,
+  );
+});
+
+// ---------------------------------------------------------------------------
+// Gemini AfterTool paths
+// (docs/designs/2026-12-27-gateguard-platform-coverage-design.md, cases 8-9)
+// ---------------------------------------------------------------------------
+
+/** Run the Gemini lifecycle check for one file, with the temporary project as cwd. */
+function runGeminiCheck(filePath: string): { status: number | null; stdout: string } {
+  const result = spawnSync('bun', [HOOK_PATH, '--platform', 'gemini'], {
+    input: JSON.stringify({
+      session_id: 'session-a',
+      cwd: projectDir,
+      hook_event_name: 'AfterTool',
+      tool_name: 'replace',
+      tool_input: { file_path: filePath, old_string: 'x', new_string: 'y' },
+    }),
+    encoding: 'utf-8',
+    timeout: 30000,
+    cwd: projectDir,
+  });
+  return { status: result.status, stdout: (result.stdout as string) || '' };
+}
+
+function writeStaleAgentFile(dir: string): string {
+  mkdirSync(join(dir, 'agents'), { recursive: true });
+  const file = join(dir, 'agents', 'stale.md');
+  writeFileSync(file, '---\nlast_updated: 2000-01-01\n---\n', 'utf-8');
+  return file;
+}
+
+describe('post-write-lifecycle-check Gemini paths', () => {
+  test('8: a relative and an absolute path of a stale agent file both warn', () => {
+    const file = writeStaleAgentFile(projectDir);
+    for (const filePath of ['agents/stale.md', file]) {
+      const result = runGeminiCheck(filePath);
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain('agents/stale.md');
+      expect(result.stdout).toContain('last_updated is 2000-01-01');
+    }
+  });
+
+  test('9: a file outside the project is ignored', () => {
+    const outside = mkdtempSync(join(tmpdir(), 'post-write-outside-'));
+    try {
+      const result = runGeminiCheck(writeStaleAgentFile(outside));
+      expect(result.status).toBe(0);
+      expect(result.stdout).toBe('');
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
 });

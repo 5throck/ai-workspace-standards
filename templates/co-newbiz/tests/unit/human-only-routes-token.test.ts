@@ -109,6 +109,8 @@ test("propose and machine paths stay open to a token", async () => {
     ["POST", "/api/projects/x/business-case/generate"],
     ["POST", "/api/projects/x/waivers"],
     ["POST", "/api/synergy/analyses"],
+    ["POST", "/api/our-company/members/x/competitors"],
+    ["POST", "/api/market-overview/industry/x/chain-links"],
   ]) {
     expect(authenticate(bearer(method, path, {})).ok).toBe(true);
   }

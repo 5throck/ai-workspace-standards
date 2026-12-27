@@ -1,4 +1,4 @@
-// @version 1.0.0
+// @version 1.0.1
 /**
  * Typed JSON Schemas for tool `body` arguments — P0-1 of the MCP contract
  * improvement (design 2026-12-17-mcp-contract-improvements-design).
@@ -80,11 +80,6 @@ export const BODY_SCHEMAS: Readonly<Record<string, JsonSchemaObject>> = {
     required: ["sourced_regional_model"],
   },
   draft_universe_criteria: { type: "object", properties: {}, additionalProperties: true },
-  exclude_candidate: {
-    type: "object",
-    properties: { reason: { type: "string" }, gate_evaluation_id: { type: "string" } },
-    additionalProperties: true,
-  },
   generate_business_case: {
     type: "object",
     properties: { regenerate: { type: "boolean" } },
@@ -214,46 +209,6 @@ export const BODY_SCHEMAS: Readonly<Record<string, JsonSchemaObject>> = {
     type: "object",
     properties: { workstream: { type: "string" }, severity: { type: "string" }, description: { type: "string" } },
     additionalProperties: true,
-  },
-  record_deal_shape_evaluation: {
-    type: "object",
-    properties: {
-      viable: { type: "boolean" },
-      rationale: { type: "string" },
-      evidence_ref: { type: "string" },
-      live_token: { type: "string", description: "Read from get_deal_shape_evaluations before recording." },
-      intent: { type: "string", enum: ["integration", "capability_access"], description: "Required when viable=true." },
-      shapes: {
-        type: "array",
-        minItems: 1,
-        maxItems: 8,
-        description: "Required when viable=true; unique shapes.",
-        items: {
-          type: "object",
-          additionalProperties: true,
-          properties: {
-            shape: {
-              type: "string",
-              enum: [
-                "full_acquisition",
-                "majority_stake",
-                "spv",
-                "holdco_route",
-                "joint_venture",
-                "minority_stake",
-                "license_in",
-                "co_development",
-              ],
-            },
-            rationale: { type: "string" },
-            evidence_ref: { type: "string" },
-          },
-          required: ["shape", "rationale"],
-        },
-      },
-    },
-    additionalProperties: true,
-    required: ["viable", "rationale", "live_token"],
   },
   record_deal_structure: {
     type: "object",

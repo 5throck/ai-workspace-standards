@@ -1,4 +1,4 @@
-// @version 1.0.0
+// @version 1.0.1
 // Human-only mutations (ADR-0154 §5, boundary #2): each records a human decision
 // or approval, so it is exercised from a human web session only. Two callers
 // enforce this list: authenticate() refuses every bearer credential (personal API
@@ -18,6 +18,8 @@ export const HUMAN_ONLY_ROUTES: readonly HumanOnlyRule[] = [
   { method: "POST", pattern: "/api/opportunities/:id/gate-decisions" },
   { method: "POST", pattern: "/api/projects/:id/gate-decisions" },
   { method: "POST", pattern: "/api/opportunities/:id/route-decision" },
+  { method: "POST", pattern: "/api/opportunities/:id/deal-shapes" },
+  { method: "POST", pattern: "/api/brownfield/:oppId/targets/:targetId/exclude" },
   { method: "POST", pattern: "/api/projects/:id/business-case/adopt" },
   { method: "POST", pattern: "/api/projects/:id/business-case/legacy-cleanup" },
   { method: "POST", pattern: "/api/projects/:id/business-case/s5-reimport" },
