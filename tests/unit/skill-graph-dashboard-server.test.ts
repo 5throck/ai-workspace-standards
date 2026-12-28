@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync, mkdirSync, writeFileSync, readFileSync, symlinkSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { RefreshRateLimiter, REFRESH_MIN_INTERVAL_MS } from "../../scripts/lib/skill-graph-dashboard-refresh-limit.ts";
+import { localDateISO } from "../../scripts/lib/local-date.ts";
 
 // ── Fixture workspace + real server subprocess ───────────────────────────────
 
@@ -10,6 +11,7 @@ const fixtureRoot = mkdtempSync(join(tmpdir(), "sgd-server-root-"));
 const projectsDir = mkdtempSync(join(tmpdir(), "sgd-server-proj-"));
 const PORT = 18971;
 const BASE = `http://127.0.0.1:${PORT}`;
+const SNAPSHOT_DATE = localDateISO();
 
 function graphJson(nodes: Array<Record<string, unknown>>, edges: Array<Record<string, unknown>>) {
   return JSON.stringify({ version: 2, graph_profile: "deg/v2", nodes, edges });
@@ -49,8 +51,8 @@ writeFileSync(
   JSON.stringify({ name: "co-design", version: "1.1.0", hub: { role: "provider", consumes: [] } }),
 );
 writeFileSync(
-  join(fixtureRoot, "memory", "skill-graph-metrics", "snapshot-2026-12-19.json"),
-  JSON.stringify({ date: "2026-12-19", projects: { "co-design": { nodes: 3, edges: 2, skills: 1 } }, convergence: { converged: ["x"] }, fanIn2: { threshold: 2, capabilities: [] } }),
+  join(fixtureRoot, "memory", "skill-graph-metrics", `snapshot-${SNAPSHOT_DATE}.json`),
+  JSON.stringify({ date: SNAPSHOT_DATE, projects: { "co-design": { nodes: 3, edges: 2, skills: 1 } }, convergence: { converged: ["x"] }, fanIn2: { threshold: 2, capabilities: [] } }),
 );
 writeFileSync(
   join(projectsDir, "co-design", "docs", "skill-graph.json"),
@@ -143,8 +145,8 @@ describe("HTTP security contract", () => {
       "/api/neighborhood?id=adr:0001&direction=sideways",
       "/api/compare?perPage=1000",
       "/api/compare?type=virus",
-      "/api/changes?from=nope&to=2026-12-19",
-      "/api/changes?level=dots&from=2026-12-19&to=2026-12-19",
+      `/api/changes?from=nope&to=${SNAPSHOT_DATE}`,
+      `/api/changes?level=dots&from=${SNAPSHOT_DATE}&to=${SNAPSHOT_DATE}`,
       "/api/analytics/centrality?damping=42",
       "/api/analytics/centrality?direction=up",
       "/api/project?key=" + "x".repeat(201),
@@ -266,13 +268,13 @@ describe("API smoke on the fixture workspace", () => {
   });
 
   test("changes: missing rows 404 uniformly; valid aggregate works", async () => {
-    const bad = await fetch(`${BASE}/api/changes?from=2026-11-01&to=2026-12-19`);
+    const bad = await fetch(`${BASE}/api/changes?from=2026-11-01&to=2026-11-02`);
     expect(bad.status).toBe(404);
-    const good = await (await fetch(`${BASE}/api/changes?from=2026-12-19&to=2026-12-19`)).json();
+    const good = await (await fetch(`${BASE}/api/changes?from=${SNAPSHOT_DATE}&to=${SNAPSHOT_DATE}`)).json();
     expect(good.detailAvailable).toBe(true);
     expect(Object.keys(good.aggregate.projectsDelta)).toEqual(["co-design"]);
     // no backfill rows in fixture → uniform 404 with an explicit reason (design contract)
-    const nodesRes = await fetch(`${BASE}/api/changes?from=2026-12-19&to=2026-12-19&level=nodes`);
+    const nodesRes = await fetch(`${BASE}/api/changes?from=${SNAPSHOT_DATE}&to=${SNAPSHOT_DATE}&level=nodes`);
     expect(nodesRes.status).toBe(404);
     const nodes = await nodesRes.json();
     expect(nodes.error.code).toBe("not_found");
