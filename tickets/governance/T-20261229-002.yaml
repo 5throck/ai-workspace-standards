@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: T-20261229-002
+kind: manual
+title: 'STEP I skip co-security: PROJECT_KEEP_STALE decisions/gates.yaml'
+priority: normal
+description: >-
+  Dry-run 2026-12-29: upgrade-project exits 1 with PROJECT_KEEP_STALE for
+  decisions/gates.yaml (accepted keep is stale against current template tuple).
+  Exact-path re-review required (--keep-review) or revoke; project files
+  untouched. Carried-wave-first.
+status: backlog
+attempts: 0
+created_at: '2026-12-29T03:15:18.833+09:00'
+history:
+  - at: '2026-12-29T03:15:18.833+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:6d91b55ebfb7db1bc135bb0d9ca0b2f2ab2a7cbe32cb994b20c86190947dc005

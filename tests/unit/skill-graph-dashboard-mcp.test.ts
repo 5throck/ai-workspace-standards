@@ -2,6 +2,7 @@ import { test, expect, describe, beforeAll, afterAll } from "bun:test";
 import { mkdtempSync, rmSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { localDateISO } from "../../scripts/lib/local-date.ts";
 
 // ── MCP read-only stdio server (design: "MCP exposes local enrollment, consent
 // review, payload preview, status ... over the same local reporting engine" —
@@ -9,6 +10,7 @@ import { join } from "node:path";
 
 const root = mkdtempSync(join(tmpdir(), "sgd-mcp-"));
 const MCP = join(import.meta.dir, "..", "..", "scripts", "skill-graph-dashboard-mcp.ts");
+const SNAPSHOT_DATE = localDateISO();
 
 beforeAll(() => {
   mkdirSync(join(root, "docs"), { recursive: true });
@@ -30,8 +32,8 @@ beforeAll(() => {
     }),
   );
   writeFileSync(
-    join(root, "memory", "skill-graph-metrics", "snapshot-2026-12-19.json"),
-    JSON.stringify({ date: "2026-12-19", projects: { "co-a": { nodes: 3, edges: 2, skills: 1 } }, convergence: { converged: [] } }),
+    join(root, "memory", "skill-graph-metrics", `snapshot-${SNAPSHOT_DATE}.json`),
+    JSON.stringify({ date: SNAPSHOT_DATE, projects: { "co-a": { nodes: 3, edges: 2, skills: 1 } }, convergence: { converged: [] } }),
   );
 });
 
@@ -90,7 +92,7 @@ describe("MCP read-only stdio server (E)", () => {
       { jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "compare_projects", arguments: {} } },
       { jsonrpc: "2.0", id: 6, method: "tools/call", params: { name: "topology", arguments: {} } },
       { jsonrpc: "2.0", id: 7, method: "tools/call", params: { name: "history", arguments: { limit: 5 } } },
-      { jsonrpc: "2.0", id: 8, method: "tools/call", params: { name: "changes", arguments: { from: "2026-12-19", to: "2026-12-19", level: "aggregate" } } },
+      { jsonrpc: "2.0", id: 8, method: "tools/call", params: { name: "changes", arguments: { from: SNAPSHOT_DATE, to: SNAPSHOT_DATE, level: "aggregate" } } },
       { jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "no_such_tool", arguments: {} } },
       { jsonrpc: "2.0", id: 10, method: "tools/call", params: { name: "get_node", arguments: {} } },
       { jsonrpc: "2.0", id: 11, method: "tools/call", params: { name: "analytics_svd", arguments: {} } },
