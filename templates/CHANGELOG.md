@@ -5,6 +5,10 @@ All notable changes to the template variants are documented here.
 > Release-cut rule (T-20261129-010): when `templates/VERSION` bumps, the corresponding section must be cut from [Unreleased] in the same train.
 
 ## [Unreleased]
+
+## [0.38.0] - 2026-12-28
+### Changed
+- **[2026-12-29]**: auto-release 2026-12-29: 87 delivered paths (A 2 / M 85 / D 0 / R 0)
 ### Fixed
 - **[2026-12-27]**: fix(templates): `co-abap` and `co-architect` `.codex/hooks.json` add the `PreToolUse` GateGuard entry for `apply_patch`, ahead of the common template. It does nothing until the script reads Codex patches.
 - **[2026-12-27]**: fix(templates): the 17 variant `.gemini/settings.json` files match the Gemini CLI edit tools (`write_file`, `replace`), so GateGuard and the lifecycle check run there as in `templates/common`; `docs/context.md` 2.37 describes the GateGuard marker files instead of the removed PID-keyed state.

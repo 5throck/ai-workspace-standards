@@ -6,6 +6,8 @@
 
 | Date | Summary |
 |------|---------|
+| [2026-12-29](2026-12-29.md) | chore(templates): auto-release v0.38.0 |
+| [2026-12-29](2026-12-29.md) | chore(runner): 2026-12-29 daily reports, tickets, and memory block |
 | [2026-12-29](2026-12-29.md) | test(skill-graph): derive dashboard fixture date from local today |
 | [2026-12-27](2026-12-27.md) | fix(tickets): reopen four tickets closed before their acceptance was met |
 | [2026-12-27](2026-12-27.md) | chore: merge main into the co-workspace removal branch |

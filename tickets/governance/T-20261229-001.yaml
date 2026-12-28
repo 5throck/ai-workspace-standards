@@ -1,0 +1,21 @@
+schemaVersion: 1
+id: T-20261229-001
+kind: manual
+title: 'STEP I skip co-newbiz: dry-run CONFLICT scripts/lib/trail-block-parity.ts'
+priority: normal
+description: >-
+  Dry-run 2026-12-29: upgrade-project exits 1 with CONFLICT on
+  scripts/lib/trail-block-parity.ts (project 1.1.0 vs template 1.2.0;
+  project-evolved since last delivery AND template changed). Project copy
+  preserved; delivery skipped. Resolve template-side or via adjudicated port,
+  then re-run the wave. Carried-wave-first.
+status: backlog
+attempts: 0
+created_at: '2026-12-29T03:15:16.880+09:00'
+history:
+  - at: '2026-12-29T03:15:16.880+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:b4386c04fc38526750fd4ba215c77b7fb53b731bdf05de732424a99030cccce9
