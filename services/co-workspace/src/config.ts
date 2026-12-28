@@ -73,6 +73,13 @@ export interface GatewayConfig {
   hermesToolsets?: string;
   /** `process` (default) or `docker` (per-turn ephemeral sibling container). */
   isolation: "process" | "docker";
+  /** Conversation-resume slice 2 (ADR 0119): question-history storage posture. Default
+   * OFF — `protected-volume` records the operator attestation that the ENTIRE gateway
+   * data directory (databases, SQLite sidecars, backup directories, exported snapshots,
+   * restore staging) sits on access-controlled encrypted-at-rest storage. First release:
+   * dedicated Docker-isolated deployments only (enforced below); the gateway verifies
+   * nothing about the storage itself — that stays operator responsibility. */
+  questionHistory: "off" | "protected-volume";
   runtimeImage: string;
   dockerBin: string;
   /** Label value tagging this gateway's sibling turn containers so the boot reaper only removes its own. */
@@ -155,6 +162,11 @@ export interface GatewayConfig {
   variablesKeyring?: string;
   /** Process-isolation acknowledgement for plain variables (CO_WORKSPACE_VARS_PROCESS_ACK=1). */
   variablesProcessAck: boolean;
+  /** Browser reconnect (design 2026-12-28): default-off. When true, an eligible native modular-browser
+   * chat run (cookie session + explicit client capability) keeps its ORIGINAL run alive across a
+   * response-transport loss for a fixed 30-second grace window and exposes the read-only
+   * GET /tenants/:tenantId/runs/:runId/recovery endpoint. Off = existing disconnect behavior. */
+  browserReconnect: boolean;
 }
 
 export const SERVICE_ROOT = resolve(import.meta.dir, "..");
@@ -351,6 +363,18 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   }
   const apiKeysFile = env.CO_WORKSPACE_API_KEYS_FILE || undefined;
   const apiKeysEnv = [...apiKeys];
+  // Conversation-resume slice 2: the question-history infrastructure switch. Invalid
+  // settings and incompatible modes are rejected at boot (fail-fast, D5 convention):
+  // `protected-volume` attestation requires dedicated Docker-isolated deployment —
+  // process isolation and attached teams stay on answer-only history.
+  const questionHistoryRaw = (env.CO_WORKSPACE_QUESTION_HISTORY ?? "off").trim().toLowerCase();
+  if (questionHistoryRaw !== "off" && questionHistoryRaw !== "protected-volume") {
+    throw new Error("CO_WORKSPACE_QUESTION_HISTORY must be 'off' or 'protected-volume'");
+  }
+  const questionHistory = questionHistoryRaw as "off" | "protected-volume";
+  if (questionHistory === "protected-volume" && (env.CO_WORKSPACE_ISOLATION ?? "process") !== "docker") {
+    throw new Error("CO_WORKSPACE_QUESTION_HISTORY=protected-volume requires CO_WORKSPACE_ISOLATION=docker (dedicated Docker-isolated deployments only)");
+  }
   apiKeys = [...new Set([...apiKeys, ...readKeysFile(apiKeysFile)])];
   const cfg: GatewayConfig = {
     host: env.CO_WORKSPACE_HOST ?? "127.0.0.1",
@@ -391,6 +415,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     tenantMaxTokens: numOr0(env.CO_WORKSPACE_TENANT_MAX_TOKENS),
     hermesToolsets: env.CO_WORKSPACE_HERMES_TOOLSETS || undefined,
     isolation: env.CO_WORKSPACE_ISOLATION === "docker" ? "docker" : "process",
+    questionHistory,
     runtimeImage: env.CO_WORKSPACE_RUNTIME_IMAGE ?? "co-workspace-runtime:latest",
     dockerBin: env.CO_WORKSPACE_DOCKER_BIN ?? "docker",
     instanceId: env.CO_WORKSPACE_INSTANCE_ID || "default",
@@ -402,6 +427,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     atlasEnabled: env.CO_WORKSPACE_ATLAS_ENABLED === "true" || env.CO_WORKSPACE_ATLAS_ENABLED === "1",
     webUi: env.CO_WORKSPACE_WEB_UI === "modular" ? "modular" : "legacy",
     csrfRequired: env.CO_WORKSPACE_CSRF_REQUIRED === "true",
+    browserReconnect: env.CO_WORKSPACE_BROWSER_RECONNECT === "true" || env.CO_WORKSPACE_BROWSER_RECONNECT === "1",
     trustProxy: env.CO_WORKSPACE_TRUST_PROXY === "true" || env.CO_WORKSPACE_TRUST_PROXY === "1",
     tenantMaxPerPrincipal: numOr0(env.CO_WORKSPACE_TENANT_MAX_PER_PRINCIPAL),
     allowAnonProvisioning: env.CO_WORKSPACE_ALLOW_ANON_PROVISIONING === "true",

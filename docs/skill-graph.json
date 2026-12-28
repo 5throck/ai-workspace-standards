@@ -508,6 +508,11 @@
       "layer": "L0"
     },
     {
+      "id": "adr:0119",
+      "type": "adr",
+      "layer": "L0"
+    },
+    {
       "id": "agent:co-abap/architect",
       "type": "agent",
       "layer": "variant:co-abap",
@@ -10419,8 +10424,8 @@
         "templates/co-safety/skills/sync/SKILL.md"
       ],
       "usage": {
-        "sessions": 10,
-        "last_used": "2026-12-27"
+        "sessions": 12,
+        "last_used": "2026-12-29"
       }
     },
     {
@@ -10943,8 +10948,8 @@
         "templates/common/skills/sync/SKILL.md"
       ],
       "usage": {
-        "sessions": 10,
-        "last_used": "2026-12-27"
+        "sessions": 12,
+        "last_used": "2026-12-29"
       }
     },
     {
@@ -11653,8 +11658,8 @@
         ".hermes/skills/sync/SKILL.md"
       ],
       "usage": {
-        "sessions": 10,
-        "last_used": "2026-12-27"
+        "sessions": 12,
+        "last_used": "2026-12-29"
       }
     },
     {

@@ -6,6 +6,7 @@
 // loop); the spoken reply is the <=200-char summary, the full answer stays on screen.
 
 import { el } from "./dom.js";
+import { actionIcon } from "./icons.js";
 import {
   voiceTransition,
   shouldAutoSend,
@@ -18,7 +19,7 @@ import {
 
 const TTS_REARM_DEBOUNCE_MS = 250; // TTS audio tails persist past utterance.onend
 
-export function mountVoice(app, container, { setInput, inputEl, submit }) {
+export function mountVoice(app, container, { setInput, inputEl, submit, hint = null }) {
   const tr = app.tr;
   const w = app.doc.defaultView ?? globalThis;
   const storage = app.storage;
@@ -43,16 +44,32 @@ export function mountVoice(app, container, { setInput, inputEl, submit }) {
   const langSel = el("select", { class: "langSel ws-voice-lang ws-hidden", "aria-label": tr("workspace.voiceLang"), title: tr("workspace.voiceLang") });
   for (const lang of VOICE_LANGUAGES) langSel.append(el("option", { value: lang, text: lang }));
   langSel.value = voiceLang;
-  const orbBtn = el("button", { class: "ws-btn ws-voice-orb ws-hidden", type: "button", "aria-pressed": "false", "aria-label": tr("workspace.voiceTitle"), title: tr("workspace.voiceTitle"), text: "🎙" });
+  // Action icon (visual-usability design): waveform pictogram + the visible localized
+  // label "Voice conversation". The button name stays stable; the active state is
+  // exposed with aria-pressed, and the auto-send disclosure is aria-describedby-linked.
+  const orbLabel = el("span", { class: "ws-voice-label" });
+  const orbBtn = el("button", { class: "ws-btn ws-voice-orb ws-hidden", type: "button", "aria-pressed": "false" });
+  orbBtn.append(actionIcon("waveform"), orbLabel);
+  if (hint && hint.id) orbBtn.setAttribute("aria-describedby", hint.id);
   container.append(statusEl, langSel, orbBtn);
 
   function applyVoiceUi() {
-    statusEl.textContent = STATUS_KEYS[voiceState] ? tr(STATUS_KEYS[voiceState]) : "";
-    orbBtn.classList.toggle("ws-hidden", !voiceEnabled || !supported);
-    langSel.classList.toggle("ws-hidden", !voiceEnabled || !supported);
-    orbBtn.setAttribute("aria-pressed", voiceMode ? "true" : "false");
+    const available = voiceEnabled && supported;
+    // Localized copy is re-applied on every paint so a locale switch updates the label,
+    // the stable accessible name, the auto-send description and the status text.
+    orbLabel.textContent = tr("workspace.voiceConversation");
+    orbBtn.setAttribute("aria-label", tr("workspace.voiceConversation")); // stable name
     orbBtn.title = voiceMode ? tr("workspace.voiceOnTitle") : tr("workspace.voiceTitle");
-    orbBtn.setAttribute("aria-label", orbBtn.title);
+    langSel.setAttribute("aria-label", tr("workspace.voiceLang"));
+    langSel.title = tr("workspace.voiceLang");
+    if (hint) {
+      hint.textContent = tr("workspace.voiceAutoSendHint");
+      hint.classList.toggle("ws-hidden", !available);
+    }
+    statusEl.textContent = STATUS_KEYS[voiceState] ? tr(STATUS_KEYS[voiceState]) : "";
+    orbBtn.classList.toggle("ws-hidden", !available);
+    langSel.classList.toggle("ws-hidden", !available);
+    orbBtn.setAttribute("aria-pressed", voiceMode ? "true" : "false");
     orbBtn.classList.toggle("listening", voiceMode && voiceState === "listening");
     orbBtn.classList.toggle("thinking", voiceMode && voiceState === "thinking");
     orbBtn.classList.toggle("speaking", voiceMode && voiceState === "speaking");

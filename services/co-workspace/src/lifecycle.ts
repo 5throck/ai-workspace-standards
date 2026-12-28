@@ -558,6 +558,7 @@ export async function deleteTenantData(state: GatewayState, rec: TenantRecord, a
     state.registry.delete(tenantId);
     state.chatLocks.delete(tenantId);
     state.activeProcs.delete(tenantId);
+    state.activeProcRuns.delete(tenantId);
     state.audit.record(actor, "tenant.detach", tenantId, `attached ${rec.attachHub ? basename(rec.attachHub) : rec.projectDir}`);
     // Export trigger (round-2 amendment C): the tenant left the registry, so its coverage
     // set changed. Emitted HERE — inside the shared delete implementation — so every caller
@@ -604,6 +605,7 @@ export async function deleteTenantData(state: GatewayState, rec: TenantRecord, a
   state.registry.delete(tenantId);
   state.chatLocks.delete(tenantId);
   state.activeProcs.delete(tenantId);
+  state.activeProcRuns.delete(tenantId);
   // Shared teams (D-S1/§14): the delete audit names the owner group — the deleted context
   // belonged to the whole group, not one principal.
   state.audit.record(actor, "tenant.delete", tenantId, rec.teamKind === "shared" ? `${rec.variant} owner=${rec.ownerPrincipal ?? "group:?"}` : rec.variant);

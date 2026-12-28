@@ -149,6 +149,15 @@ instance by hand is not.
 
 ---
 
+### 2.3 Question history (slice 2, ADR 0119)
+
+When `CO_WORKSPACE_QUESTION_HISTORY=protected-volume` and teams are opted in,
+`tenants/turns.db` snapshots include the `turn_questions` child rows (redacted question
+excerpts). Restore procedure: bring the gateway OFFLINE with the question-history switch
+OFF, restore the snapshot, re-apply every recorded privacy purge and team deletion to the
+restored store (kept outside the restorable data directory), then serve and re-enable.
+Snapshots age out under the approved retention schedule.
+
 ## 3. Retention policy
 
 The backup command enforces this policy. A backup that has never been restored is a hope,

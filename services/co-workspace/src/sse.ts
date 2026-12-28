@@ -67,11 +67,24 @@ export interface SseSink {
  * enqueue/close safe after cancel, clears timers, and kills the turn this stream started.
  * Every runtime now registers its live process via the uniform `onSpawn` contract
  * (2026-10-03 review H1), so a disconnect kills the turn regardless of runtime. */
+export interface SseStreamOptions {
+  /** Browser reconnect (design 2026-12-28): an ELIGIBLE native browser run is decoupled
+   * from the response transport — a client disconnect (stream cancel) closes only this
+   * response; the original run continues during its bounded grace window instead of
+   * killing the runtime. Server-side close() (revocation/guard) still kills. */
+  deferTransportCancel?: boolean;
+  /** Called once on client-disconnect cancel when deferTransportCancel is set. */
+  onTransportLoss?: () => void;
+}
+
 export function sseStream(
   run: (sink: SseSink) => Promise<void>,
   redaction?: RedactionSet,
+  opts?: SseStreamOptions,
 ): ReadableStream<Uint8Array> {
   let closed = false;
+  let serverClosed = false;
+  let transportReported = false;
   let proc: { kill: (code?: number) => void } | undefined;
   const timers = new Set<ReturnType<typeof setInterval>>();
   let controller!: ReadableStreamDefaultController<Uint8Array>;
@@ -82,12 +95,27 @@ export function sseStream(
     for (const t of timers) clearInterval(t);
     timers.clear();
   };
+  // Report the FIRST transport loss exactly once — whether the server observes it through
+  // ReadableStream.cancel() or through a failed sink write. The recovery grace/guard timers
+  // are owned by the run (not this sink) and are already armed by onTransportLoss.
+  const reportTransportLoss = () => {
+    if (!opts?.deferTransportCancel || transportReported || serverClosed) return;
+    transportReported = true;
+    try {
+      opts.onTransportLoss?.();
+    } catch {
+      /* stream teardown must never throw */
+    }
+  };
   const write = (chunk: Uint8Array) => {
     try {
       controller.enqueue(chunk);
     } catch {
-      closed = true;
-      clearTimers();
+      if (!closed) {
+        closed = true;
+        clearTimers();
+        reportTransportLoss();
+      }
     }
   };
   const sink: SseSink = {
@@ -107,11 +135,14 @@ export function sseStream(
     },
     onProc(p) {
       proc = p;
-      if (closed) p.kill(); // cancelled while queued behind another turn
+      // Deferred transport cancel: a late runtime stays alive for the grace window; the
+      // recovery deadline/guard cancels the run through the exact-run cancel path.
+      if (closed && !opts?.deferTransportCancel) p.kill(); // cancelled while queued behind another turn
     },
     close() {
       if (closed) return;
       closed = true;
+      serverClosed = true;
       clearTimers();
       try {
         proc?.kill(); // revocation stops the turn — no further writes, no authorized replay
@@ -151,6 +182,12 @@ export function sseStream(
     cancel() {
       closed = true;
       clearTimers();
+      if (opts?.deferTransportCancel) {
+        // Eligible browser reconnect run: transport loss only ends this response stream;
+        // the original run keeps its lock/runtime and is governed by the server grace.
+        reportTransportLoss();
+        return;
+      }
       try {
         proc?.kill();
       } catch {

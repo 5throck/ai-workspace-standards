@@ -1,0 +1,681 @@
+{
+ "generatedFor": "docs/designs/2026-12-27-co-workspace-visual-usability-design.md",
+ "combos": "375/1280 × dark/light × 100%/140% text × en/ko (16)",
+ "baseline": {
+  "targets": {
+   "send": {
+    "minW": 58.03,
+    "minH": 32,
+    "maxW": 81.64,
+    "maxH": 40,
+    "goal": 44,
+    "belowGoalCombos": 16
+   },
+   "attach": {
+    "minW": 30,
+    "minH": 28,
+    "maxW": 34,
+    "maxH": 33,
+    "goal": 44,
+    "belowGoalCombos": 16
+   },
+   "removeReady": {
+    "minW": 10.94,
+    "minH": 13,
+    "maxW": 13.34,
+    "maxH": 18,
+    "goal": 44,
+    "belowGoalCombos": 16
+   },
+   "retry": {
+    "minW": 22.98,
+    "minH": 15,
+    "maxW": 26.22,
+    "maxH": 20,
+    "goal": 44,
+    "belowGoalCombos": 16
+   },
+   "removeFailed": {
+    "minW": 10.94,
+    "minH": 13,
+    "maxW": 13.34,
+    "maxH": 18,
+    "goal": 44,
+    "belowGoalCombos": 16
+   },
+   "fileOpen": {
+    "minW": 156.14,
+    "minH": 29,
+    "maxW": 261.81,
+    "maxH": 36,
+    "goal": 24,
+    "belowGoalCombos": 0
+   },
+   "fileDownload": {
+    "minW": 69.19,
+    "minH": 29,
+    "maxW": 103.86,
+    "maxH": 36,
+    "goal": 24,
+    "belowGoalCombos": 0
+   },
+   "tabFiles": {
+    "minW": 101.33,
+    "minH": 35,
+    "maxW": 125,
+    "maxH": 42,
+    "goal": 24,
+    "belowGoalCombos": 0
+   },
+   "tabHistory": {
+    "minW": 101.33,
+    "minH": 35,
+    "maxW": 125,
+    "maxH": 42,
+    "goal": 24,
+    "belowGoalCombos": 0
+   },
+   "searchConversations": {
+    "minW": 72.66,
+    "minH": 40,
+    "maxW": 193.61,
+    "maxH": 40,
+    "goal": 24,
+    "belowGoalCombos": 0
+   },
+   "accountSettings": {
+    "minW": 177.78,
+    "minH": 29,
+    "maxW": 313.84,
+    "maxH": 36,
+    "goal": 24,
+    "belowGoalCombos": 0
+   },
+   "topbarIconBtn": {
+    "minW": 24.67,
+    "minH": 23,
+    "maxW": 29.73,
+    "maxH": 29,
+    "goal": 24,
+    "belowGoalCombos": 8
+   },
+   "appearanceSummary": {
+    "minW": 72.66,
+    "minH": 40,
+    "maxW": 120.39,
+    "maxH": 40,
+    "goal": 24,
+    "belowGoalCombos": 0
+   },
+   "teamRow": {
+    "minW": 161.06,
+    "minH": 32,
+    "maxW": 318.17,
+    "maxH": 38,
+    "goal": 24,
+    "belowGoalCombos": 0
+   },
+   "teamDelete": {
+    "minW": 26.83,
+    "minH": 32,
+    "maxW": 52.94,
+    "maxH": 38,
+    "goal": 24,
+    "belowGoalCombos": 0
+   },
+   "historySearchInput": {
+    "minW": 280,
+    "minH": 31,
+    "maxW": 351,
+    "maxH": 37,
+    "goal": 24,
+    "belowGoalCombos": 0
+   },
+   "historySearchSubmit": {
+    "minW": 280,
+    "minH": 29,
+    "maxW": 351,
+    "maxH": 36,
+    "goal": 24,
+    "belowGoalCombos": 0
+   },
+   "historyHit": {
+    "minW": 280,
+    "minH": 132.17,
+    "maxW": 351,
+    "maxH": 332.38,
+    "goal": 24,
+    "belowGoalCombos": 0
+   },
+   "historyOlder": {
+    "minW": 280,
+    "minH": 29,
+    "maxW": 351,
+    "maxH": 36,
+    "goal": 24,
+    "belowGoalCombos": 0
+   },
+   "stop": {
+    "minW": 64.36,
+    "minH": 29,
+    "maxW": 84.36,
+    "maxH": 36,
+    "goal": 44,
+    "belowGoalCombos": 16
+   }
+  },
+  "borders": {
+   "historySearchInput": {
+    "minVsOwn": 1.55,
+    "minVsOutside": 1.55
+   },
+   "composerBox": {
+    "minVsOwn": 1.55,
+    "minVsOutside": 1.46
+   },
+   "searchConversationsBtn": {
+    "minVsOwn": 1.55,
+    "minVsOutside": 1.55
+   },
+   "accountSettingsBtn": {
+    "minVsOwn": 1.55,
+    "minVsOutside": 1.36
+   },
+   "historyHit": {
+    "minVsOwn": 1.55,
+    "minVsOutside": 1.55
+   },
+   "attachRetry": {
+    "minVsOwn": 1.46,
+    "minVsOutside": 1.46
+   },
+   "attachChip": {
+    "minVsOwn": 1.46,
+    "minVsOutside": 1.55
+   },
+   "tab": {
+    "minVsOwn": 8.83,
+    "minVsOutside": 8.83
+   }
+  },
+  "text": {
+   "assistantMessage": {
+    "minRatio": 13.94
+   },
+   "mutedStatus": {
+    "minRatio": 5.85
+   },
+   "metaText": {
+    "minRatio": 5.11
+   },
+   "composerDraft": {
+    "minRatio": 15.15
+   }
+  },
+  "focus": {
+   "attach": {
+    "stops": 16,
+    "missingRing": 0,
+    "minRingContrast": 3.53
+   },
+   "tab": {
+    "stops": 80,
+    "missingRing": 0,
+    "minRingContrast": 2.63
+   },
+   "fileOpen": {
+    "stops": 16,
+    "missingRing": 0,
+    "minRingContrast": 3.53
+   },
+   "fileDownload": {
+    "stops": 16,
+    "missingRing": 0,
+    "minRingContrast": 3.53
+   },
+   "historySearchInput": {
+    "stops": 16,
+    "missingRing": 0,
+    "minRingContrast": 3.53
+   },
+   "other": {
+    "stops": 216,
+    "missingRing": 0,
+    "minRingContrast": 2.79
+   },
+   "historyHit": {
+    "stops": 320,
+    "missingRing": 0,
+    "minRingContrast": 3.53
+   },
+   "historyOlder": {
+    "stops": 16,
+    "missingRing": 0,
+    "minRingContrast": 3.53
+   },
+   "searchConversations": {
+    "stops": 16,
+    "missingRing": 0,
+    "minRingContrast": 3.53
+   },
+   "teamRow": {
+    "stops": 16,
+    "missingRing": 0,
+    "minRingContrast": 3.31
+   },
+   "teamDelete": {
+    "stops": 16,
+    "missingRing": 0,
+    "minRingContrast": 3.31
+   },
+   "accountSettings": {
+    "stops": 16,
+    "missingRing": 0,
+    "minRingContrast": 3.31
+   },
+   "remove": {
+    "stops": 32,
+    "missingRing": 0,
+    "minRingContrast": 3.42
+   },
+   "retry": {
+    "stops": 16,
+    "missingRing": 0,
+    "minRingContrast": 3.42
+   },
+   "composer": {
+    "stops": 16,
+    "missingRing": 0,
+    "minRingContrast": 8.83
+   }
+  },
+  "typography": {
+   "ko": {
+    "fontStackSample": "Inter, system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "usedQuestionFonts": [
+     {
+      "family": "Apple SD Gothic Neo",
+      "postScript": "AppleSDGothicNeo-Regular",
+      "glyphs": 46
+     },
+     {
+      "family": ".SF NS",
+      "postScript": ".SFNS-Regular",
+      "glyphs": 19
+     },
+     {
+      "family": "Apple Color Emoji",
+      "postScript": "AppleColorEmoji",
+      "glyphs": 1
+     }
+    ],
+    "usedFileFonts": [],
+    "bodyFontSize100": 15.04,
+    "composerEqualsBody": true,
+    "msgAtLeastBody": false,
+    "minQuestionLineHeight": 1.2,
+    "minExcerptLineHeight": 1.5,
+    "minTextareaLineHeight": 1.2,
+    "wordBreak": [
+     "normal"
+    ]
+   }
+  },
+  "overflow": {
+   "horizontalOverflowCombos": 0,
+   "croppedItems": 0,
+   "outOfViewportItems": 0
+  },
+  "panelAccessFailures": 0,
+  "recoveryFailures": 0
+ },
+ "after": {
+  "targets": {
+   "send": {
+    "minW": 62.03,
+    "minH": 44,
+    "maxW": 85.64,
+    "maxH": 46,
+    "goal": 44,
+    "belowGoalCombos": 0
+   },
+   "attach": {
+    "minW": 44,
+    "minH": 44,
+    "maxW": 44,
+    "maxH": 44,
+    "goal": 44,
+    "belowGoalCombos": 0
+   },
+   "removeReady": {
+    "minW": 44,
+    "minH": 44,
+    "maxW": 44,
+    "maxH": 44,
+    "goal": 44,
+    "belowGoalCombos": 0
+   },
+   "retry": {
+    "minW": 44,
+    "minH": 44,
+    "maxW": 44,
+    "maxH": 44,
+    "goal": 44,
+    "belowGoalCombos": 0
+   },
+   "removeFailed": {
+    "minW": 44,
+    "minH": 44,
+    "maxW": 44,
+    "maxH": 44,
+    "goal": 44,
+    "belowGoalCombos": 0
+   },
+   "fileOpen": {
+    "minW": 156.14,
+    "minH": 29,
+    "maxW": 261.81,
+    "maxH": 36,
+    "goal": 24,
+    "belowGoalCombos": 0
+   },
+   "fileDownload": {
+    "minW": 69.19,
+    "minH": 29,
+    "maxW": 103.86,
+    "maxH": 36,
+    "goal": 24,
+    "belowGoalCombos": 0
+   },
+   "tabFiles": {
+    "minW": 101.33,
+    "minH": 35,
+    "maxW": 125,
+    "maxH": 42,
+    "goal": 24,
+    "belowGoalCombos": 0
+   },
+   "tabHistory": {
+    "minW": 101.33,
+    "minH": 35,
+    "maxW": 125,
+    "maxH": 42,
+    "goal": 24,
+    "belowGoalCombos": 0
+   },
+   "searchConversations": {
+    "minW": 72.66,
+    "minH": 40,
+    "maxW": 193.61,
+    "maxH": 40,
+    "goal": 24,
+    "belowGoalCombos": 0
+   },
+   "accountSettings": {
+    "minW": 93.23,
+    "minH": 29,
+    "maxW": 250.72,
+    "maxH": 36,
+    "goal": 24,
+    "belowGoalCombos": 0
+   },
+   "topbarIconBtn": {
+    "minW": 25.23,
+    "minH": 24,
+    "maxW": 30.52,
+    "maxH": 30,
+    "goal": 24,
+    "belowGoalCombos": 0
+   },
+   "appearanceSummary": {
+    "minW": 72.66,
+    "minH": 40,
+    "maxW": 120.39,
+    "maxH": 40,
+    "goal": 24,
+    "belowGoalCombos": 0
+   },
+   "teamRow": {
+    "minW": 161.06,
+    "minH": 32,
+    "maxW": 318.17,
+    "maxH": 38,
+    "goal": 24,
+    "belowGoalCombos": 0
+   },
+   "teamDelete": {
+    "minW": 26.83,
+    "minH": 32,
+    "maxW": 52.94,
+    "maxH": 38,
+    "goal": 24,
+    "belowGoalCombos": 0
+   },
+   "historySearchInput": {
+    "minW": 280,
+    "minH": 31,
+    "maxW": 351,
+    "maxH": 37,
+    "goal": 24,
+    "belowGoalCombos": 0
+   },
+   "historySearchSubmit": {
+    "minW": 280,
+    "minH": 29,
+    "maxW": 351,
+    "maxH": 36,
+    "goal": 24,
+    "belowGoalCombos": 0
+   },
+   "historyHit": {
+    "minW": 280,
+    "minH": 159.38,
+    "maxW": 351,
+    "maxH": 355.16,
+    "goal": 24,
+    "belowGoalCombos": 0
+   },
+   "historyOlder": {
+    "minW": 280,
+    "minH": 29,
+    "maxW": 351,
+    "maxH": 36,
+    "goal": 24,
+    "belowGoalCombos": 0
+   },
+   "stop": {
+    "minW": 72.36,
+    "minH": 44,
+    "maxW": 92.36,
+    "maxH": 44,
+    "goal": 44,
+    "belowGoalCombos": 0
+   }
+  },
+  "borders": {
+   "historySearchInput": {
+    "minVsOwn": 4.43,
+    "minVsOutside": 4.33
+   },
+   "composerBox": {
+    "minVsOwn": 4.43,
+    "minVsOutside": 4.16
+   },
+   "searchConversationsBtn": {
+    "minVsOwn": 4.33,
+    "minVsOutside": 4.33
+   },
+   "accountSettingsBtn": {
+    "minVsOwn": 4.33,
+    "minVsOutside": 3.87
+   },
+   "historyHit": {
+    "minVsOwn": 4.33,
+    "minVsOutside": 4.33
+   },
+   "attachRetry": {
+    "minVsOwn": 4.16,
+    "minVsOutside": 4.16
+   },
+   "attachChip": {
+    "minVsOwn": 4.16,
+    "minVsOutside": 4.43
+   },
+   "tab": {
+    "minVsOwn": 8.83,
+    "minVsOutside": 8.83
+   }
+  },
+  "text": {
+   "assistantMessage": {
+    "minRatio": 13.94
+   },
+   "mutedStatus": {
+    "minRatio": 5.85
+   },
+   "metaText": {
+    "minRatio": 5.11
+   },
+   "composerDraft": {
+    "minRatio": 15.15
+   }
+  },
+  "focus": {
+   "attach": {
+    "stops": 32,
+    "missingRing": 0,
+    "minRingContrast": 8.83
+   },
+   "tab": {
+    "stops": 80,
+    "missingRing": 0,
+    "minRingContrast": 8.83
+   },
+   "fileOpen": {
+    "stops": 16,
+    "missingRing": 0,
+    "minRingContrast": 8.83
+   },
+   "fileDownload": {
+    "stops": 16,
+    "missingRing": 0,
+    "minRingContrast": 8.83
+   },
+   "historySearchInput": {
+    "stops": 16,
+    "missingRing": 0,
+    "minRingContrast": 8.83
+   },
+   "other": {
+    "stops": 216,
+    "missingRing": 0,
+    "minRingContrast": 7.73
+   },
+   "historyHit": {
+    "stops": 320,
+    "missingRing": 0,
+    "minRingContrast": 8.83
+   },
+   "historyOlder": {
+    "stops": 16,
+    "missingRing": 0,
+    "minRingContrast": 8.83
+   },
+   "searchConversations": {
+    "stops": 16,
+    "missingRing": 0,
+    "minRingContrast": 8.83
+   },
+   "teamRow": {
+    "stops": 16,
+    "missingRing": 0,
+    "minRingContrast": 7.73
+   },
+   "teamDelete": {
+    "stops": 16,
+    "missingRing": 0,
+    "minRingContrast": 7.73
+   },
+   "accountSettings": {
+    "stops": 16,
+    "missingRing": 0,
+    "minRingContrast": 7.73
+   },
+   "remove": {
+    "stops": 32,
+    "missingRing": 0,
+    "minRingContrast": 8.31
+   },
+   "retry": {
+    "stops": 16,
+    "missingRing": 0,
+    "minRingContrast": 8.31
+   },
+   "composer": {
+    "stops": 32,
+    "missingRing": 0,
+    "minRingContrast": 8.83
+   },
+   "send": {
+    "stops": 16,
+    "missingRing": 0,
+    "minRingContrast": 8.83
+   }
+  },
+  "typography": {
+   "ko": {
+    "fontStackSample": "Inter, system-ui, -apple-system, \"Segoe UI\", sans-serif, \"Apple SD Gothic Neo\", \"Malgun Gothic\", \"Noto Sans KR\", sans-serif",
+    "usedQuestionFonts": [
+     {
+      "family": "Apple SD Gothic Neo",
+      "postScript": "AppleSDGothicNeo-Regular",
+      "glyphs": 46
+     },
+     {
+      "family": ".SF NS",
+      "postScript": ".SFNS-Regular",
+      "glyphs": 19
+     },
+     {
+      "family": "Apple Color Emoji",
+      "postScript": "AppleColorEmoji",
+      "glyphs": 1
+     }
+    ],
+    "usedFileFonts": [
+     {
+      "family": "Apple SD Gothic Neo",
+      "postScript": "AppleSDGothicNeo-Regular",
+      "glyphs": 13
+     },
+     {
+      "family": ".SF NS",
+      "postScript": ".SFNS-Regular",
+      "glyphs": 70
+     },
+     {
+      "family": "Apple Color Emoji",
+      "postScript": "AppleColorEmoji",
+      "glyphs": 2
+     }
+    ],
+    "bodyFontSize100": 15.04,
+    "composerEqualsBody": true,
+    "msgAtLeastBody": true,
+    "minQuestionLineHeight": 1.55,
+    "minExcerptLineHeight": 1.55,
+    "minTextareaLineHeight": 1.5,
+    "wordBreak": [
+     "keep-all"
+    ]
+   }
+  },
+  "overflow": {
+   "horizontalOverflowCombos": 0,
+   "croppedItems": 0,
+   "outOfViewportItems": 0
+  },
+  "panelAccessFailures": 0,
+  "recoveryFailures": 0
+ }
+}

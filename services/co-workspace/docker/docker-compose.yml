@@ -60,6 +60,15 @@ services:
     # Crash output hardening: core dumps disabled for the gateway container.
     ulimits:
       core: 0
+    # Log bounds (design 2026-12-27-co-workspace-web-ownership-design): explicit json-file
+    # rotation instead of the unbounded daemon default — a ~30 MiB ceiling per container
+    # (3 files x 10 MiB). Read how to use it in docs/operator-runbook.md §8.1; data
+    # durability is the online backup + host-cron pair in docs/backup-restore.md §2.1-2.2.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     ports:
       # D6 loopback default; set CO_WORKSPACE_PUBLISH=0.0.0.0 in .env to expose on all
       # interfaces — turn on auth first (CO_WORKSPACE_LOGIN_REQUIRED / CO_WORKSPACE_API_KEYS).
@@ -82,6 +91,10 @@ services:
       # (boot warns when used) — prefer the file. Values are never interpolated into argv.
       CO_WORKSPACE_VARIABLES: ${CO_WORKSPACE_VARIABLES:-off}
       CO_WORKSPACE_VARS_PROCESS_ACK: ${CO_WORKSPACE_VARS_PROCESS_ACK:-}
+      # Conversation-resume slice 2 (ADR 0119): question-history storage posture — off by
+      # default; `protected-volume` is the operator attestation (docker isolation required).
+      CO_WORKSPACE_QUESTION_HISTORY: ${CO_WORKSPACE_QUESTION_HISTORY:-off}
+      CO_WORKSPACE_BROWSER_RECONNECT: ${CO_WORKSPACE_BROWSER_RECONNECT:-false}
       CO_WORKSPACE_VARS_KEYRING_FILE: ${CO_WORKSPACE_VARS_KEYRING_FILE:-/run/secrets/co_workspace_keyring}
       CO_WORKSPACE_VARS_KEYRING: ${CO_WORKSPACE_VARS_KEYRING:-}
       CO_WORKSPACE_QUOTA_WINDOW: ${CO_WORKSPACE_QUOTA_WINDOW:-lifetime}

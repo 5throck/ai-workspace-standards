@@ -849,10 +849,32 @@ To find the raw JSON log file on the host:
 docker compose ps -q co-workspace | xargs docker inspect --format '{{.LogPath}}'
 ```
 
-**Log retention gap**: the compose files configure no `max-size` / `max-file`. Container
-logs grow until the daemon rotates them or the container is recreated. Either set the
-daemon's default `log-opts` on the host, or accept manual cleanup. This is a documented
-gap, not a configured control.
+**Log retention (configured)**: both long-running containers set an explicit
+`json-file` driver with rotation — `max-size: 10m`, `max-file: 3` (~30 MiB ceiling per
+container) — on the gateway (`docker-compose.yml`, inherited by the dev, isolation and
+volume overlays) and on the broker (`docker-compose.isolation.yml`, which both isolation
+modes layer). Turning containers are short-lived and follow the daemon default. Recreate
+the container (`docker compose up -d`) for a compose logging change to take effect;
+older log files are rotated away, not merged. Logs are **not** part of the backup: the
+data-durability path is the verified online backup (`VACUUM INTO` snapshots with
+`PRAGMA integrity_check` and retention pruning) plus the host-scheduled cron/systemd
+invocations documented in [`backup-restore.md`](backup-restore.md) §2.1–§2.2 — the
+repository installs no scheduler; backup scheduling stays a host responsibility.
+
+### 8.2 Question-history storage posture (conversation-resume slice 2, ADR 0119)
+
+`CO_WORKSPACE_QUESTION_HISTORY` is **off** by default. `protected-volume` records the
+operator ATTESTATION that the entire gateway data directory — databases, SQLite sidecars
+(WAL/SHM), adjacent backup directories, exported snapshots, and restore staging — sits on
+access-controlled encrypted-at-rest storage, unreachable by runtime containers and team
+file routes. Boot refuses `protected-volume` without `CO_WORKSPACE_ISOLATION=docker`
+(first release: dedicated Docker-isolated deployments only). Verification of encryption
+and backup destinations is operator responsibility; authorized host access to the mounted
+storage can see database contents. Teams are opted in per-team by their owner through
+`POST /tenants/:id/questions/retention` (audited without text). Disabling either the
+switch or a team's setting stops capture and hides the question fields immediately; the
+transcript purge removes stored questions with the answer text. Restores follow
+[backup-restore.md](backup-restore.md) — apply recorded purges before re-enabling.
 
 Bare metal: the process writes to stdout/stderr; capture that stream with your supervisor.
 

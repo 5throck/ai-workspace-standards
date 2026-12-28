@@ -161,6 +161,13 @@ export async function purgeTenantTranscripts(
       `tenant=${tenantId} runtime=${runtimes.join(",")} files=${targets.length}`,
     );
 
+    // Slice 2 (ADR 0119): clear saved questions AND answer text in ONE transaction while
+    // the lock is held — AFTER the intent audit (an audit failure leaves all rows intact
+    // and the seal holds for an idempotent retry) and BEFORE the first deletion / seal
+    // clear. Counters, attribution, usage and audit records survive; empty purged
+    // answers render as absent in the transcript view.
+    state.turns.purgeConversationText(tenantId);
+
     // Clear resume state after intent audit and before the first deletion.
     if (typeof recOrTenantId !== "string" && recOrTenantId.conversationId !== undefined) {
       delete recOrTenantId.conversationId;
