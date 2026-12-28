@@ -55,12 +55,13 @@ try {
 const ROOTS: string[] = [];
 let seq = 0;
 
-function fakeHermes(startsLog: string): string {
+function fakeHermes(startsLog: string, releaseGate: string): string {
   return `#!/usr/bin/env bun
-import { appendFileSync } from "node:fs";
+import { appendFileSync, existsSync } from "node:fs";
 const input = await Bun.stdin.text();
 const tag = /TAG=([A-Za-z0-9_-]+)/.exec(input)?.[1] ?? "t";
 appendFileSync(${JSON.stringify(startsLog)}, tag + "\\n");
+const releaseGate = ${JSON.stringify(releaseGate)};
 const sleepMs = Number(/SLEEP=(\\d+)/.exec(input)?.[1] ?? 0);
 const resultOnly = input.includes("RESULT_ONLY");
 const diverge = input.includes("DIVERGE");
@@ -75,7 +76,16 @@ if (resultOnly) {
   console.log(JSON.stringify({ type: "result", session_id: sys.session_id ?? null, exit_code: 0, text: "Result only answer.", tokens: { input: 1, output: 1, total: 2 }, duration_ms: 5, timestamp: 4 }));
 } else if (diverge) {
   console.log(JSON.stringify({ type: "text", text: "Partial answer one.", timestamp: 2 }));
-  if (sleepMs > 0) await Bun.sleep(sleepMs);
+  // Observable barrier: stay active after streaming the partial until the test releases
+  // the gate, so the proxy drop always lands while this run is still running.
+  const gateDeadline = Date.now() + 15000;
+  while (!existsSync(releaseGate)) {
+    if (Date.now() >= gateDeadline) {
+      console.error("fake-hermes: DIVERGE release gate did not open within 15000ms: " + releaseGate);
+      process.exit(1);
+    }
+    await Bun.sleep(10);
+  }
   console.log(JSON.stringify({ type: "result", session_id: sys.session_id ?? null, exit_code: 0, text: "A different saved answer.", tokens: { input: 1, output: 1, total: 2 }, duration_ms: 5, timestamp: 4 }));
 } else if (longLen > 0) {
   const long = "A".repeat(longLen);
@@ -118,6 +128,7 @@ interface Env {
   server: ReturnType<typeof createServer>;
   port: number;
   startsLog: string;
+  releaseGate: string;
   ownerCookie: string;
   memberCookie: string;
   ownerId: string;
@@ -138,8 +149,9 @@ async function startEnv(opts: { timing?: { graceMs?: number; guardMs?: number };
   mkdirSync(seed, { recursive: true });
   mkdirSync(bin, { recursive: true });
   const startsLog = join(root, "starts.log");
+  const releaseGate = join(root, "release.gate");
   const fake = join(bin, "fake-hermes.ts");
-  writeFileSync(fake, fakeHermes(startsLog));
+  writeFileSync(fake, fakeHermes(startsLog, releaseGate));
   chmodSync(fake, 0o755);
   const state = createState(
     loadConfig({
@@ -199,7 +211,7 @@ async function startEnv(opts: { timing?: { graceMs?: number; guardMs?: number };
   const memberId = `member${n}`;
   const extraId = `extra${n}`;
   return {
-    root, state, server, port, startsLog, ownerId, memberId, extraId,
+    root, state, server, port, startsLog, releaseGate, ownerId, memberId, extraId,
     ownerCookie: await login(ownerId, "rcb-password-1"),
     memberCookie: await login(memberId, "rcb-password-2"),
     extraCookie: await login(extraId, "rcb-password-3"),
@@ -291,6 +303,16 @@ function lastAssistant(page: import("playwright").Page) {
 
 function runtimeStarts(env: Env): string[] {
   return existsSync(env.startsLog) ? readFileSync(env.startsLog, "utf8").split("\n").filter(Boolean) : [];
+}
+
+async function waitForPersistedRun(env: Env, tenantId: string, timeoutMs = 10_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const run = [...env.state.runs.values()].find((r) => r.tenantId === tenantId && Boolean(r.turnId) && r.recovery?.eligible);
+    if (run && run.state === "completed" && run.recovery?.persistedTurnId === run.turnId) return run;
+    await Bun.sleep(20);
+  }
+  throw new Error(`run for ${tenantId} did not complete and persist within ${timeoutMs}ms`);
 }
 
 async function historyCount(env: Env, tenantId: string, cookie = env.ownerCookie): Promise<number> {
@@ -452,11 +474,17 @@ describe("browser reconnect — real Chromium A4 outage/recovery (skips without 
           if (r.method() === "POST" && r.url().endsWith(`/tenants/${main}/chat`)) chatPosts++;
           if (r.method() === "GET" && r.url().includes(`/tenants/${main}/runs/`) && r.url().endsWith("/recovery")) recoveryGets++;
         });
-        await submit(page, "TAG=diverge SLEEP=150 DIVERGE");
+        const prompt = "TAG=diverge DIVERGE";
+        await submit(page, prompt);
         await page.waitForFunction(() => (document.querySelector(".ws-msg.assistant .body")?.textContent ?? "").includes("Partial answer one."), undefined, { timeout: 10_000 });
+        // The fixture parks on its release gate after the partial, so the runtime is
+        // observably still active when the transport is cut.
+        expect([...env.state.runs.values()].some((r) => r.tenantId === main && r.state === "running")).toBe(true);
         proxy.dropAndBlock();
         await page.waitForFunction(() => ([...document.querySelectorAll(".ws-msg.assistant")].pop()?.querySelector(".state")?.textContent ?? "").includes("Reconnecting"), undefined, { timeout: 5_000 });
-        await Bun.sleep(300); // runtime finishes with a conflicting stored answer during the outage
+        writeFileSync(env.releaseGate, "release\n");
+        const settledRun = await waitForPersistedRun(env, main);
+        expect(env.state.turns.findByTurnId(main, settledRun.turnId!)?.finalText).toBe("A different saved answer.");
         proxy.resume();
         await page.waitForFunction(() => {
           const b = [...document.querySelectorAll(".ws-msg.assistant")].pop() as HTMLElement | undefined;
@@ -466,11 +494,13 @@ describe("browser reconnect — real Chromium A4 outage/recovery (skips without 
         expect(await lastAssistant(page).locator(".body").textContent()).toBe("Partial answer one."); // snapshot of visible partial, never the conflicting saved answer
         expect((await lastAssistant(page).locator(".state").textContent()) ?? "").toContain("outcome unknown");
         expect(await lastAssistant(page).locator(".ws-copy-answer").count()).toBe(0);
-        expect(await page.locator(".ws-composer textarea").inputValue()).toBe("TAG=diverge SLEEP=150 DIVERGE");
+        expect(await page.locator(".ws-composer textarea").inputValue()).toBe(prompt);
         expect(chatPosts).toBe(1);
         expect(runtimeStarts(env).filter((t) => t === "diverge")).toHaveLength(1);
         expect(errors).toEqual([]);
       } finally {
+        // Release a parked fake runtime if the test failed before its barrier point.
+        writeFileSync(env.releaseGate, "release\n");
         await browser.close();
         await proxy.close();
         env.server.stop(true);
