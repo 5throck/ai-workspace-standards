@@ -9,13 +9,35 @@ description: >-
   project-evolved since last delivery AND template changed). Project copy
   preserved; delivery skipped. Resolve template-side or via adjudicated port,
   then re-run the wave. Carried-wave-first.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-29T03:15:16.880+09:00'
 history:
   - at: '2026-12-29T03:15:16.880+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-29T05:17:44.070+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-29T05:17:44.106+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-29T05:17:44.138+09:00'
+    from: running
+    to: review
+  - at: '2026-12-29T05:17:44.345+09:00'
+    from: review
+    to: done
+result: >-
+  Resolved: co-newbiz upgraded with --disposition
+  adopt-template=scripts/lib/trail-block-parity.ts; PR #1367 merged; post-merge
+  verify-delivered exit 0 (19 paths).
 error: null
 fingerprint: sha256:b4386c04fc38526750fd4ba215c77b7fb53b731bdf05de732424a99030cccce9
+evidence:
+  - >-
+    dry-run with adopt-template exit 0 -> apply exit 0 -> candidate
+    verify-delivered exit 0
+  - >-
+    PR 5throck/co-newbiz#1367 merged (fc96e84f) -> project main fast-forwarded +
+    verify-delivered exit 0
