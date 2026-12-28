@@ -17,9 +17,10 @@
  *     and composer controls — every stop has a visible ring, ring contrast ≥ 3:1 against
  *     its adjacent surface, logical order (search field → hit → older; attach → composer
  *     → send);
- *   - Korean: computed font list keeps the workspace font first + explicit Korean
- *     fallbacks (Apple SD Gothic Neo / Malgun Gothic / Noto Sans KR), the used platform
- *     font for Korean question text is Korean-capable (CDP platform fonts), composer and
+ *   - Korean: product computed font list keeps the workspace font first + explicit Korean
+ *     fallbacks (Apple SD Gothic Neo / Malgun Gothic / Noto Sans KR), a deterministic
+ *     test-only Hangul fixture renders Korean glyphs (CDP family + glyph coverage checked),
+ *     while composer and
  *     body keep the reading size, metadata uses a smaller token, wrapped Korean text has
  *     line-height ≥ 1.4 and word wrapping without cropped glyphs;
  *   - no horizontal overflow at 140% for 375/1280 in both themes; key controls reachable
@@ -33,7 +34,7 @@
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { loadConfig } from "../../services/co-workspace/src/config";
@@ -86,6 +87,15 @@ const ENGLISH_ANSWER =
   "회의록 정리 완료(meeting notes): 참석자별 후속 업무와 다음 주 일정을 확인했습니다. Follow-up owners and next-week schedule are verified for the quarterly review.";
 const KEY1 = Buffer.alloc(32, 0x71);
 const INSTALL = Buffer.alloc(16, 0x81);
+// Deterministic Hangul fixture: headless Linux runners may have no Korean platform font.
+// Register the repo's OFL-licensed NanumGothic (templates/co-newbiz/python/report/fonts/
+// NanumGothic.ttf; OFL.txt sits beside it) under a truthful test-only family name, then
+// insert it after the product's workspace font for ko combos so Hangul rendering is
+// deterministic on every OS. The product CSS fallback stack itself is captured and
+// asserted separately before this test-only override.
+const KOREAN_FIXTURE_FAMILY = "NanumGothic Fixture";
+const KOREAN_FIXTURE_FONT = readFileSync(join(import.meta.dir, "..", "..", "templates", "co-newbiz", "python", "report", "fonts", "NanumGothic.ttf"));
+const KOREAN_FIXTURE_FONT_URL = "/__visual_hangul_fixture.ttf";
 
 let root = "";
 let dataDir = "";
@@ -569,6 +579,7 @@ interface ComboResult {
   textPairs: Array<{ key: string; fg: string; bg: string; ratio: number }>;
   typography: Record<string, unknown>;
   koreanFonts: { question: Array<{ family: string; postScript: string; glyphs: number }>; fileName: Array<{ family: string; postScript: string; glyphs: number }> };
+  koreanFontSetup: { productFontFamily: string; fixtureLoaded: boolean };
   focus: Array<{ key: string; keys: string[]; stop: Record<string, unknown>; ring: { present: boolean; source: string | null; ringColor: string | null; contrast: number | null } }>;
   doc: { innerWidth: number; innerHeight: number; scrollWidth: number; bodyScrollWidth: number };
   cropped: Array<Record<string, unknown>>;
@@ -654,6 +665,7 @@ async function measureCombo(browser: import("playwright").Browser, combo: Combo,
     textPairs: [],
     typography: {},
     koreanFonts: { question: [], fileName: [] },
+    koreanFontSetup: { productFontFamily: "", fixtureLoaded: false },
     focus: [],
     doc: { innerWidth: 0, innerHeight: 0, scrollWidth: 0, bodyScrollWidth: 0 },
     cropped: [],
@@ -691,6 +703,11 @@ async function measureCombo(browser: import("playwright").Browser, combo: Combo,
   };
 
   try {
+    if (combo.locale === "ko") {
+      await page.route(`**${KOREAN_FIXTURE_FONT_URL}`, (route) =>
+        route.fulfill({ status: 200, contentType: "font/ttf", body: KOREAN_FIXTURE_FONT }),
+      );
+    }
     await page.route(`**/tenants/${TEAM_ID}/attachments*`, async (route) => {
       const url = decodeURIComponent(route.request().url());
       if (url.includes("failed")) {
@@ -711,6 +728,30 @@ async function measureCombo(browser: import("playwright").Browser, combo: Combo,
     // Theme/size/locale actually applied from the per-browser preferences.
     await page.waitForFunction(() => document.documentElement.style.fontSize === (localStorage.getItem("gwa.text-size") === "140" ? "140%" : "100%"), undefined, { timeout: 5_000 });
 
+    if (combo.locale === "ko") {
+      // Capture the product's own computed Korean font stack, then add a deterministic
+      // test-only Hangul fallback after its workspace font so all platforms use the loaded
+      // fixture for Korean glyphs and the CDP family/glyph assertions are reproducible.
+      result.koreanFontSetup.productFontFamily = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
+      await page.addStyleTag({
+        content: `@font-face { font-family: "${KOREAN_FIXTURE_FAMILY}"; src: url("${KOREAN_FIXTURE_FONT_URL}") format("truetype"); font-display: block; }`,
+      });
+      result.koreanFontSetup.fixtureLoaded = await page.evaluate(async (family) => {
+        const loaded = (await document.fonts.load(`16px "${family}"`, "회의록")).length;
+        if (loaded > 0) {
+          const stack = getComputedStyle(document.body).fontFamily;
+          const comma = stack.indexOf(",");
+          const fixtureStack = /^"?Inter"?\s*,/.test(stack) && comma >= 0
+            ? stack.slice(0, comma + 1) + ` "${family}",` + stack.slice(comma + 1)
+            : `"${family}", ${stack}`;
+          document.documentElement.style.setProperty("--font", fixtureStack);
+        }
+        await document.fonts.ready;
+        return loaded > 0;
+      }, KOREAN_FIXTURE_FAMILY);
+      if (!result.koreanFontSetup.fixtureLoaded) throw new Error("Korean font fixture failed to load");
+    }
+
     // Upload one READY file and one FAILED upload row + an active draft (composer in use).
     await page.locator('input[type="file"]').setInputFiles([
       { name: READY_NAME, mimeType: "text/plain", buffer: Buffer.from("ready fixture") },
@@ -728,7 +769,7 @@ async function measureCombo(browser: import("playwright").Browser, combo: Combo,
     mergeStatic(filesStatic);
     await page.locator(".ws-file .file-open").first().scrollIntoViewIfNeeded();
     result.panelsAccessible.filesPanel = await page.locator(".ws-file .file-open").first().isVisible();
-    // Korean file-name rendered font (CDP platform fonts) — captured while Files is shown.
+    // Korean file-name rendered font (CDP used fonts) — captured while Files is shown.
     await page.evaluate(() => {
       for (const n of document.querySelectorAll(".ws-file .file-name")) {
         if ((n.textContent ?? "").includes("회의록")) {
@@ -765,7 +806,7 @@ async function measureCombo(browser: import("playwright").Browser, combo: Combo,
     mergeStatic(historyStatic);
     await shot("history");
 
-    // Platform (used) fonts for Korean question text (CDP platform fonts).
+    // Used fonts for Korean question text (CDP used fonts; deterministic Hangul fixture).
     result.koreanFonts.question = await platformFonts(ctx, page, ".ws-hist-question");
 
     // History-tab focus pass: attach/remove/retry/history search/hit/older/composer/send.
@@ -944,14 +985,18 @@ describe("visual usability — measured full app (synthetic fixture; skips witho
       // reading size preserved, metadata smaller, legible wrapped line-height, used font.
       for (const r of results.filter((x) => x.combo.locale === "ko")) {
         const t = r.typography as Record<string, string | number | null>;
-        const stack = String(t.bodyFontFamily ?? "");
-        if (!/^"?Inter"?,/.test(stack)) failures.push(`[ko font order] ${label(r)} workspace font first: ${stack}`);
+        const productStack = r.koreanFontSetup.productFontFamily;
+        if (!/^"?Inter"?,/.test(productStack)) failures.push(`[ko font order] ${label(r)} workspace font first: ${productStack}`);
         for (const fb of ["Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR"]) {
-          if (!stack.includes(fb)) failures.push(`[ko fallback missing] ${label(r)} ${fb}: ${stack}`);
+          if (!productStack.includes(fb)) failures.push(`[ko fallback missing] ${label(r)} ${fb}: ${productStack}`);
+        }
+        const stack = String(t.bodyFontFamily ?? "");
+        if (!r.koreanFontSetup.fixtureLoaded || !stack.includes(`"${KOREAN_FIXTURE_FAMILY}"`)) {
+          failures.push(`[ko fixture font] ${label(r)} not active: ${stack}`);
         }
         if (String(t.composerFontFamily ?? "") !== stack) failures.push(`[ko composer font] ${label(r)} composer stack differs`);
-        const kf = r.koreanFonts.question.map((f) => f.family);
-        if (!kf.some((f) => /Apple SD Gothic Neo|AppleGothic|Malgun Gothic|Noto Sans KR|Gothic/i.test(f))) failures.push(`[ko used font] ${label(r)} question fonts: ${kf.join(",") || "(none)"}`);
+        const kf = r.koreanFonts.question;
+        if (!kf.some((f) => /NanumGothic/i.test(f.family) && f.glyphs > 0)) failures.push(`[ko used font] ${label(r)} question fonts: ${kf.map((f) => `${f.family}(${f.glyphs})`).join(",") || "(none)"}`);
         if (Number(t.bodyFontSize) < 15) failures.push(`[reading size] ${label(r)} body font-size ${t.bodyFontSize}`);
         if (Number(t.composerFontSize) !== Number(t.bodyFontSize)) failures.push(`[reading size] ${label(r)} composer ${t.composerFontSize} != body ${t.bodyFontSize}`);
         if (Number(t.msgFontSize) < Number(t.bodyFontSize)) failures.push(`[reading size] ${label(r)} message ${t.msgFontSize} < body ${t.bodyFontSize}`);
@@ -960,8 +1005,8 @@ describe("visual usability — measured full app (synthetic fixture; skips witho
           if (!(Number(t[key]) >= 1.4)) failures.push(`[ko line-height] ${label(r)} ${key} = ${t[key]}`);
         }
         if (String(t.koreanWordBreak ?? "") !== "keep-all") failures.push(`[ko wrap] ${label(r)} word-break=${t.koreanWordBreak} overflow-wrap=${t.koreanOverflowWrap}`);
-        const kff = r.koreanFonts.fileName.map((f) => f.family);
-        if (!kff.some((f) => /Apple SD Gothic Neo|AppleGothic|Malgun Gothic|Noto Sans KR|Gothic/i.test(f))) failures.push(`[ko file font] ${label(r)} file-name fonts: ${kff.join(",") || "(none)"}`);
+        const kff = r.koreanFonts.fileName;
+        if (!kff.some((f) => /NanumGothic/i.test(f.family) && f.glyphs > 0)) failures.push(`[ko file font] ${label(r)} file-name fonts: ${kff.map((f) => `${f.family}(${f.glyphs})`).join(",") || "(none)"}`);
       }
 
       // 5. Overflow / cropping / panel access at 375, 1280 and 140%.

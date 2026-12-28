@@ -178,6 +178,9 @@ interface FreshOpts {
   voiceEnabled?: boolean;
   hasTouch?: boolean;
   speechStub?: boolean;
+  /** Emit the stub's final transcript (default true). Disable for scenarios that only need
+   *  a deterministic recognizer without an auto-submitted turn. */
+  speechStubFinal?: boolean;
 }
 
 async function loginCookie(): Promise<string> {
@@ -202,7 +205,7 @@ async function freshPage(viewport: { width: number; height: number }, opts: Fres
     colorScheme: opts.colorScheme ?? "light",
   });
   await ctx.addInitScript(
-    (o: { locale: string; theme: string; textSize: string; voice: string; speechStub: boolean }) => {
+    (o: { locale: string; theme: string; textSize: string; voice: string; speechStub: boolean; speechStubFinal: boolean }) => {
       try {
         localStorage.setItem("gw-locale", o.locale);
         localStorage.setItem("gwa.theme", o.theme);
@@ -223,7 +226,7 @@ async function freshPage(viewport: { width: number; height: number }, opts: Fres
           start() {
             const n = ((w.__recStarts as number) || 0) + 1;
             w.__recStarts = n;
-            if (n === 1) {
+            if (n === 1 && o.speechStubFinal) {
               setTimeout(() => {
                 const result: unknown[] & { isFinal?: boolean } = [{ transcript: "voice icon check" }];
                 result.isFinal = true;
@@ -255,7 +258,7 @@ async function freshPage(viewport: { width: number; height: number }, opts: Fres
         Object.defineProperty(window, "speechSynthesis", { value: synth, configurable: true });
       }
     },
-    { locale: opts.locale ?? "en", theme: opts.theme ?? "dark", textSize: opts.textSize ?? "100", voice: opts.voiceEnabled ? "1" : "", speechStub: opts.speechStub === true },
+    { locale: opts.locale ?? "en", theme: opts.theme ?? "dark", textSize: opts.textSize ?? "100", voice: opts.voiceEnabled ? "1" : "", speechStub: opts.speechStub === true, speechStubFinal: opts.speechStubFinal !== false },
   );
   await ctx.addCookies([{ name: "gw_session", value: cookie.slice("gw_session=".length), domain: "127.0.0.1", path: "/" }]);
   const page = await ctx.newPage();
@@ -603,7 +606,12 @@ describe("workspace action icons — browser verification (real Chromium; skips 
       ];
       for (const combo of combos) {
         const t = makeT(combo.locale);
-        const { browser, page, errors } = await freshPage({ width: combo.width, height: combo.height }, { theme: combo.theme, locale: combo.locale, textSize: "140", voiceEnabled: true, hasTouch: combo.width === 375 });
+        // Deterministic Web Speech stub: a real recognizer can fire an async not-allowed
+        // error between the two taps (no microphone in headless CI) and reset voiceMode.
+        const { browser, page, errors } = await freshPage(
+          { width: combo.width, height: combo.height },
+          { theme: combo.theme, locale: combo.locale, textSize: "140", voiceEnabled: true, hasTouch: combo.width === 375, speechStub: true, speechStubFinal: false },
+        );
         try {
           await bootWorkspace(page);
           await selectTeam(page);
