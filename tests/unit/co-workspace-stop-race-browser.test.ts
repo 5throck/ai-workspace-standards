@@ -168,6 +168,25 @@ let server: ReturnType<typeof createServer> | null = null;
 let baseUrl = "";
 let userSeq = 0;
 let dataDirCache = "";
+let gatesDir = "";
+
+function releaseGate(name: string): void {
+  writeFileSync(join(gatesDir, name), "release\n");
+}
+
+async function waitForRunSettled(tenantId: string, timeoutMs = 10_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const run = state
+      ? [...state.runs.values()].find(
+          (r) => r.tenantId === tenantId && (r.state === "completed" || r.state === "failed" || r.state === "cancelled"),
+        )
+      : undefined;
+    if (run) return run;
+    await Bun.sleep(20);
+  }
+  throw new Error(`run for ${tenantId} did not settle within ${timeoutMs}ms`);
+}
 
 const PARTIAL = "held partial output before the terminal exit";
 
@@ -209,36 +228,52 @@ beforeAll(async () => {
   ROOTS.push(root);
   const dataDir = join(root, "data");
   dataDirCache = dataDir;
+  gatesDir = join(root, "gates");
   const workspaceDir = join(root, "ws");
   const seedHome = join(root, "seed");
   const binDir = join(root, "bin");
   mkdirSync(workspaceDir, { recursive: true });
   mkdirSync(seedHome, { recursive: true });
   mkdirSync(binDir, { recursive: true });
+  mkdirSync(gatesDir, { recursive: true });
   const fakeHermes = join(binDir, "fake-hermes.ts");
   writeFileSync(
     fakeHermes,
-    `const input = await Bun.stdin.text();
+    `import { existsSync } from "node:fs";
+const input = await Bun.stdin.text();
 const marker = input.lastIndexOf("---");
 const message = marker >= 0 ? input.slice(marker + 3).trim() : input.slice(0, 40);
+const gateMatch = /GATE=([A-Za-z0-9_-]+)/.exec(message);
+const gatePath = gateMatch ? ${JSON.stringify(gatesDir + "/")} + gateMatch[1] : "";
+const waitGate = async () => {
+  if (!gatePath) return;
+  const deadline = Date.now() + 15000;
+  while (!existsSync(gatePath)) {
+    if (Date.now() >= deadline) {
+      console.error("fake-hermes: stop-race gate did not open within 15000ms: " + gatePath);
+      process.exit(1);
+    }
+    await Bun.sleep(10);
+  }
+};
 console.log(JSON.stringify({ type: "system", subtype: "init", model: "fake", session_id: "sess-stop-race", timestamp: 1 }));
 if (message.includes("HOLD")) {
-  // Streams a partial immediately, then stays alive so the run-id Stop can land mid-turn.
+  // Streams a partial immediately, then stays alive at the gate so the run-id Stop can land mid-turn.
   console.log(JSON.stringify({ type: "text", text: ${JSON.stringify(PARTIAL)}, timestamp: 2 }));
-  await Bun.sleep(4000);
+  await waitGate();
   console.log(JSON.stringify({ type: "result", session_id: "sess-stop-race", exit_code: 0, text: ${JSON.stringify(PARTIAL)}, tokens: { input: 1, output: 1, total: 2 }, duration_ms: 5, timestamp: 3 }));
 } else if (message.includes("FAIL-EXIT")) {
-  // Streams a partial, then the runtime ITSELF exits non-zero (independent terminal —
-  // the gateway reports the process exit code in the terminal frame).
+  // Streams a partial, then waits for the Stop/ack ordering gate before the runtime
+  // ITSELF exits non-zero (independent terminal — the gateway reports the process exit code).
   console.log(JSON.stringify({ type: "text", text: ${JSON.stringify(PARTIAL)}, timestamp: 2 }));
-  await Bun.sleep(400);
+  await waitGate();
   console.log(JSON.stringify({ type: "result", session_id: "sess-stop-race", exit_code: 1, text: ${JSON.stringify(PARTIAL)}, tokens: { input: 1, output: 1, total: 2 }, duration_ms: 5, timestamp: 3 }));
   process.exit(1);
 } else if (message.includes("LATE-DONE")) {
-  // Streams a partial, then completes successfully long after dispatch — a cancel that
-  // registers after this finishes reads the settled "completed" state from the server.
+  // Streams a partial, then waits at the gate until the Stop is dispatched; a cancel
+  // whose route waits for this terminal settlement reads the "completed" state.
   console.log(JSON.stringify({ type: "text", text: "late partial", timestamp: 2 }));
-  await Bun.sleep(600);
+  await waitGate();
   console.log(JSON.stringify({ type: "result", session_id: "sess-stop-race", exit_code: 0, text: "late partial", tokens: { input: 1, output: 1, total: 2 }, duration_ms: 5, timestamp: 3 }));
 } else {
   console.log(JSON.stringify({ type: "text", text: "echo: " + message, timestamp: 2 }));
@@ -299,6 +334,10 @@ async function cookieFor(loginId: string, password: string): Promise<string> {
 
 const maybe = test.skipIf(!chromium);
 
+async function clickStop(page: import("playwright").Page): Promise<void> {
+  await page.locator(".ws-stop").click({ timeout: 10_000 });
+}
+
 async function freshPage(user: { loginId: string; password: string }): Promise<{
   browser: import("playwright").Browser;
   page: import("playwright").Page;
@@ -348,10 +387,10 @@ describe("stop/cancel race — browser scenarios (real Chrome/Chromium; skips wi
         const response = await route.fetch();
         held = { route, response };
       });
-      await page.locator(".ws-composer textarea").fill("HOLD please");
+      await page.locator(".ws-composer textarea").fill(`HOLD please GATE=${user.tenantId}`);
       await page.locator("button.ws-send").click();
       await page.waitForSelector(".ws-stop:not(.ws-hidden)", { timeout: 10_000 });
-      await page.locator(".ws-stop").click();
+      await clickStop(page);
       // Wait for the real response to be observed (and held) before the interim window.
       const deadline = Date.now() + 10_000;
       while (!held && Date.now() < deadline) await Bun.sleep(25);
@@ -377,6 +416,7 @@ describe("stop/cancel race — browser scenarios (real Chrome/Chromium; skips wi
       expect(logText).not.toContain("Failed"); // no optimistic failure, no held-label mispaint
       expect(errors).toEqual([]);
     } finally {
+      releaseGate(user.tenantId);
       await browser.close();
     }
   }, 30_000);
@@ -390,10 +430,23 @@ describe("stop/cancel race — browser scenarios (real Chrome/Chromium; skips wi
       await page.route("**/runs/*/cancel", (route) =>
         route.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ error: "forbidden" }) }),
       );
-      await page.locator(".ws-composer textarea").fill("FAIL-EXIT now");
+      await page.locator(".ws-composer textarea").fill(`FAIL-EXIT now GATE=${user.tenantId}`);
       await page.locator("button.ws-send").click();
       await page.waitForSelector(".ws-stop:not(.ws-hidden)", { timeout: 10_000 });
-      await page.locator(".ws-stop").click();
+      const cancelRejected = page.waitForResponse(
+        (r) => r.request().method() === "POST" && r.url().includes("/runs/") && r.url().endsWith("/cancel"),
+        { timeout: 10_000 },
+      );
+      await clickStop(page);
+      expect((await cancelRejected).status()).toBe(403);
+      // Observable barrier: wait until the rejected cancel has actually settled in the UI
+      // before releasing the runtime's own independent nonzero terminal exit.
+      await page.waitForFunction(
+        () => [...document.querySelectorAll('[role="status"]')].some((n) => (n.textContent ?? "").includes("forbidden")),
+        undefined,
+        { timeout: 10_000 },
+      );
+      releaseGate(user.tenantId);
       // The runtime's own nonzero exit settles the held label truthfully.
       await page.waitForFunction(() => (document.body.textContent ?? "").includes("Failed — exit code 1"), undefined, { timeout: 15_000 });
       const logText = await page.locator(".ws-log").textContent();
@@ -401,6 +454,7 @@ describe("stop/cancel race — browser scenarios (real Chrome/Chromium; skips wi
       expect(logText).not.toContain("Stopped"); // rejected cancel never claims a stop
       expect(errors).toEqual([]);
     } finally {
+      releaseGate(user.tenantId);
       await browser.close();
     }
   }, 30_000);
@@ -410,27 +464,34 @@ describe("stop/cancel race — browser scenarios (real Chrome/Chromium; skips wi
     const { browser, page, errors } = await freshPage(user);
     try {
       await bootAndSelect(page, "Stop Race Late Team");
-      // The cancel registers only AFTER the runtime's own non-zero exit: fetch sends it
-      // late, and the real settled response (payload "failed") is released verbatim.
+      // The cancel registers only AFTER the runtime's own non-zero exit: the route waits
+      // for the server run to settle, then releases the real response ("failed") verbatim.
+      let settledBeforeCancel: string | null = null;
+      let cancelPayloadState: string | undefined;
       await page.route("**/runs/*/cancel", async (route) => {
         try {
-          await Bun.sleep(1200);
+          settledBeforeCancel = (await waitForRunSettled(user.tenantId)).state;
           const response = await route.fetch();
+          cancelPayloadState = ((await response.json()) as { state?: string }).state;
           await route.fulfill({ response });
         } catch {
           /* the scenario ended while the delayed registration was pending */
         }
       });
-      await page.locator(".ws-composer textarea").fill("FAIL-EXIT soon");
+      await page.locator(".ws-composer textarea").fill(`FAIL-EXIT soon GATE=${user.tenantId}`);
       await page.locator("button.ws-send").click();
       await page.waitForSelector(".ws-stop:not(.ws-hidden)", { timeout: 10_000 });
-      await page.locator(".ws-stop").click();
+      await clickStop(page);
+      releaseGate(user.tenantId);
       await page.waitForFunction(() => (document.body.textContent ?? "").includes("Failed — exit code 1"), undefined, { timeout: 15_000 });
+      expect(settledBeforeCancel).toBe("failed");
+      expect(cancelPayloadState).toBe("failed");
       const logText = await page.locator(".ws-log").textContent();
       expect(logText).toContain(PARTIAL);
       expect(logText).not.toContain("Stopped");
       expect(errors).toEqual([]);
     } finally {
+      releaseGate(user.tenantId);
       await browser.close();
     }
   }, 30_000);
@@ -440,30 +501,36 @@ describe("stop/cancel race — browser scenarios (real Chrome/Chromium; skips wi
     const { browser, page, errors } = await freshPage(user);
     try {
       await bootAndSelect(page, "Stop Race Completed Team");
-      // The cancel registers only after the runtime already finished successfully —
-      // fetch sends it late and the real settled response (payload "completed") is
-      // released verbatim; completion wins.
+      // The cancel registers only after the runtime already finished successfully — the
+      // route waits for the settled run, then releases the real "completed" payload.
+      let settledBeforeCancel: string | null = null;
+      let cancelPayloadState: string | undefined;
       await page.route("**/runs/*/cancel", async (route) => {
         try {
-          await Bun.sleep(1200);
+          settledBeforeCancel = (await waitForRunSettled(user.tenantId)).state;
           const response = await route.fetch();
+          cancelPayloadState = ((await response.json()) as { state?: string }).state;
           await route.fulfill({ response });
         } catch {
           /* the scenario ended while the delayed registration was pending */
         }
       });
-      await page.locator(".ws-composer textarea").fill("LATE-DONE now");
+      await page.locator(".ws-composer textarea").fill(`LATE-DONE now GATE=${user.tenantId}`);
       await page.locator("button.ws-send").click();
       await page.waitForSelector(".ws-stop:not(.ws-hidden)", { timeout: 10_000 });
-      await page.locator(".ws-stop").click();
+      await clickStop(page);
+      releaseGate(user.tenantId);
       // The genuine completion renders normally (answer + Copy offered).
       await page.waitForSelector(".ws-copy-answer", { timeout: 15_000 });
+      expect(settledBeforeCancel).toBe("completed"); // completed before the cancel ack
+      expect(cancelPayloadState).toBe("completed");
       const logText = await page.locator(".ws-log").textContent();
       expect(logText).toContain("late partial");
       expect(logText).not.toContain("Stopped"); // a completed run is never Stopped
       expect(logText).not.toContain("Failed");
       expect(errors).toEqual([]);
     } finally {
+      releaseGate(user.tenantId);
       await browser.close();
     }
   }, 30_000);
@@ -478,10 +545,19 @@ describe("stop/cancel race — browser scenarios (real Chrome/Chromium; skips wi
       await page.route("**/runs/*/cancel", (route) =>
         route.fulfill({ status: 200, contentType: "application/json", body: "{}" }),
       );
-      await page.locator(".ws-composer textarea").fill("HOLD malformed");
+      await page.locator(".ws-composer textarea").fill(`HOLD malformed GATE=${user.tenantId}`);
       await page.locator("button.ws-send").click();
       await page.waitForSelector(".ws-stop:not(.ws-hidden)", { timeout: 10_000 });
-      await page.locator(".ws-stop").click();
+      await clickStop(page);
+      await page.waitForFunction(
+        () => {
+          const stop = document.querySelector("button.ws-stop") as HTMLButtonElement | null;
+          return Boolean(stop && !stop.disabled);
+        },
+        undefined,
+        { timeout: 10_000 },
+      );
+      releaseGate(user.tenantId);
       await page.waitForSelector(".ws-copy-answer", { timeout: 15_000 }); // completes on its own
       const logText = await page.locator(".ws-log").textContent();
       expect(logText).toContain(PARTIAL);
@@ -489,6 +565,7 @@ describe("stop/cancel race — browser scenarios (real Chrome/Chromium; skips wi
       expect(logText).not.toContain("Failed");
       expect(errors).toEqual([]);
     } finally {
+      releaseGate(user.tenantId);
       await browser.close();
     }
   }, 30_000);
@@ -505,16 +582,26 @@ describe("stop/cancel race — browser scenarios (real Chrome/Chromium; skips wi
           body: JSON.stringify({ runId: "run-other-transaction", state: "cancelled" }),
         }),
       );
-      await page.locator(".ws-composer textarea").fill("HOLD mismatch");
+      await page.locator(".ws-composer textarea").fill(`HOLD mismatch GATE=${user.tenantId}`);
       await page.locator("button.ws-send").click();
       await page.waitForSelector(".ws-stop:not(.ws-hidden)", { timeout: 10_000 });
-      await page.locator(".ws-stop").click();
+      await clickStop(page);
+      await page.waitForFunction(
+        () => {
+          const stop = document.querySelector("button.ws-stop") as HTMLButtonElement | null;
+          return Boolean(stop && !stop.disabled);
+        },
+        undefined,
+        { timeout: 10_000 },
+      );
+      releaseGate(user.tenantId);
       await page.waitForSelector(".ws-copy-answer", { timeout: 15_000 });
       const logText = await page.locator(".ws-log").textContent();
       expect(logText).toContain(PARTIAL);
       expect(logText).not.toContain("Stopped"); // a mismatched id never authorizes the paint
       expect(errors).toEqual([]);
     } finally {
+      releaseGate(user.tenantId);
       await browser.close();
     }
   }, 30_000);
@@ -566,7 +653,7 @@ describe("stop/cancel race — browser scenarios (real Chrome/Chromium; skips wi
           body: JSON.stringify({ runId: "run-rc-fixture-1", state: "completed" }),
         }),
       );
-      await page.locator(".ws-stop").click();
+      await clickStop(page);
       await page.waitForFunction(
         () => ([...document.querySelectorAll(".ws-msg.assistant")].pop() as HTMLElement | undefined)?.dataset.turnState === "disconnected",
         undefined,
@@ -626,7 +713,7 @@ describe("stop/cancel race — browser scenarios (real Chrome/Chromium; skips wi
           body: JSON.stringify({ runId: "run-eof-fixture-1", state: "cancelled" }),
         }),
       );
-      await page.locator(".ws-stop").click();
+      await clickStop(page);
       await page.waitForFunction(
         () => ([...document.querySelectorAll(".ws-msg.assistant")].pop() as HTMLElement | undefined)?.dataset.turnState === "stopped",
         undefined,
