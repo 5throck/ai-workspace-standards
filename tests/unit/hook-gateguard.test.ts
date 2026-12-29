@@ -1,9 +1,11 @@
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { gitCleanEnv } from '../../scripts/lib/git-env.ts';
+import { assertCallerEnvSafeForGitFixtures, assertFixtureGitIdentity } from '../helpers/fixture-git.ts';
 
 const HOOK_PATH = join(import.meta.dir, '../../scripts/hooks/gateguard-fact-force.ts');
 const ROOT = resolve(import.meta.dir, '../..');
@@ -801,5 +803,110 @@ describe('GateGuard Codex apply_patch contract', () => {
     expect(entry?.matcher).toBe('apply_patch');
     expect(entry?.hooks?.[0]?.command).toEndWith('gateguard-fact-force.ts" --platform codex');
     expect(entry?.hooks?.[0]?.timeout).toBe(10);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Safe list with the absolute paths that hosts send
+// ---------------------------------------------------------------------------
+
+describe('GateGuard safe list on absolute paths', () => {
+  let base = '';
+  let project = '';
+
+  /** One row per platform arm: how to build the payload and how a pass looks. */
+  const arms: Array<{ name: string; args: string[]; build: (path: string, cwd: string) => Record<string, unknown> }> = [
+    { name: 'claude ask', args: [], build: (path) => ({ tool_name: 'Edit', tool_input: { file_path: path } }) },
+    {
+      name: 'claude deny',
+      args: ['--mode', 'deny'],
+      build: (path) => ({ tool_name: 'Edit', tool_input: { file_path: path } }),
+    },
+    {
+      name: 'gemini',
+      args: ['--platform', 'gemini'],
+      build: (path) => ({ tool_name: 'replace', tool_input: { file_path: path } }),
+    },
+    {
+      name: 'antigravity',
+      args: ['--platform', 'antigravity'],
+      build: (path) => ({ conversationId: 'conv-a', toolCall: { name: 'write_file', args: { Path: path } } }),
+    },
+    {
+      name: 'hermes',
+      args: ['--platform', 'hermes'],
+      build: (path) => ({ tool_name: 'write_file', tool_input: { path } }),
+    },
+    {
+      name: 'codex',
+      args: ['--platform', 'codex'],
+      build: (path) => ({ tool_name: 'apply_patch', tool_input: { command: v4a(...update(path)) } }),
+    },
+  ];
+
+  beforeEach(() => {
+    base = mkdtempSync(join(tmpdir(), 'gateguard-safe-'));
+    project = join(base, 'project');
+    mkdirSync(join(project, 'src'), { recursive: true });
+    assertCallerEnvSafeForGitFixtures(project);
+    const git = (...args: string[]) => spawnSync('git', args, { cwd: project, env: gitCleanEnv() });
+    git('init', '-q');
+    assertFixtureGitIdentity(project);
+    // Importers for both module names, so an edit that is not exempt is gated.
+    const names = ['target', 'CHANGELOG'];
+    const imports = names.map((n) => `import './${n}';`).join('\n');
+    // One consumer per directory: `git grep` run from `src/` searches only `src/`.
+    writeFileSync(join(project, 'consumer.ts'), imports, 'utf-8');
+    writeFileSync(join(project, 'src', 'consumer.ts'), imports, 'utf-8');
+    git('add', 'consumer.ts', 'src/consumer.ts');
+  });
+
+  afterEach(() => {
+    rmSync(base, { recursive: true, force: true });
+  });
+
+  function run(arm: (typeof arms)[number], path: string, cwd = project): HookResult {
+    const input = { session_id: 'session-a', cwd, ...arm.build(path, cwd) };
+    return runHook(JSON.stringify(input), arm.args);
+  }
+
+  /** Gated in any platform's wire shape: the reason is on stdout or stderr. */
+  function isGated(result: HookResult): boolean {
+    return `${result.stdout}${result.stderr}`.includes('[GATEGUARD]');
+  }
+
+  for (const arm of arms) {
+    test(`${arm.name}: absolute safe paths inside the project pass silently`, () => {
+      for (const rel of ['memory/target.ts', 'CHANGELOG.md', '.git/target.ts', 'node_modules/pkg/target.ts']) {
+        const result = run(arm, join(project, rel));
+        expect({ rel, exitCode: result.exitCode, stdout: result.stdout, stderr: result.stderr }).toEqual({
+          rel,
+          exitCode: 0,
+          stdout: '',
+          stderr: '',
+        });
+      }
+    });
+
+    test(`${arm.name}: the project root, not cwd, anchors an absolute safe path`, () => {
+      expectSilent(run(arm, join(project, 'memory/target.ts'), join(project, 'src')));
+    });
+
+    test(`${arm.name}: paths outside the safe list stay gated`, () => {
+      const gated = [
+        join(project, 'src/memory/target.ts'),
+        join(base, 'memory/target.ts'),
+        `${project}/memory/../src/target.ts`,
+        join(project, 'memory-notes/target.ts'),
+      ];
+      for (const path of gated) expect({ path, gated: isGated(run(arm, path)) }).toEqual({ path, gated: true });
+    });
+  }
+
+  test('a symlinked project directory is still recognised', () => {
+    const link = join(base, 'link');
+    symlinkSync(project, link, 'junction');
+    expectSilent(run(arms[0], join(link, 'memory/target.ts')));
+    expectSilent(run(arms[0], join(project, 'memory/target.ts'), link));
   });
 });

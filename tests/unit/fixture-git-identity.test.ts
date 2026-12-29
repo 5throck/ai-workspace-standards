@@ -166,6 +166,7 @@ const FIXTURE_GIT_ADOPTED_SUITES: string[] = [
   "ticket-reconcile.test.ts",
   "ticket-remote-id-allocation.test.ts",
   "ticket-id-reservation.test.ts",
+  "hook-gateguard.test.ts",
 ];
 
 /** The pin, factored so the planted-file test can run it against a scratch root. */
