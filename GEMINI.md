@@ -295,8 +295,8 @@ Before editing any file for the **FIRST time in a session**, the agent MUST:
 |----------|:-----------:|---------|
 | Gemini CLI | ✅ Hook (automatic) | BeforeTool `deny` mode — blocked until agent investigates |
 | Antigravity | ✅ Hook (automatic) | `.agents/hooks.json` PreToolUse `deny` (folder trust required); fallback: prompt |
-| Codex CLI | ✅ Prompt (manual) | Hooks not wired in Phase 1 — agent self-enforces (ADR-0077) |
-| Codex Desktop App | ✅ Prompt (manual) | Hooks not wired in Phase 1 — agent self-enforces (ADR-0077) |
+| Codex CLI | ✅ Hook (automatic) | `.codex/hooks.json` PreToolUse `deny` on `apply_patch` (hooks must be trusted via `/hooks`); fallback: prompt |
+| Codex Desktop App | ✅ Prompt (manual) | Pre-edit hook behavior unverified — agent self-enforces |
 
 If the hook is not active (untrusted folder or fallback surface), agents must still follow the 4-step process before making first edits.
 <!-- COMMON-GEMINI:END -->
@@ -375,7 +375,7 @@ Antigravity does not have `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` or `teammateMod
 
 ---
 
-*Last Updated: 2026-12-27 — added §5 Skill Resolution Priority; added §6 CLAUDE.md/GEMINI.md lifecycle row; added lifecycle-manager and auditor sequence to boilerplate; removed obsolete physical pm approval hooks*
+*Last Updated: 2026-12-29 — added §5 Skill Resolution Priority; added §6 CLAUDE.md/GEMINI.md lifecycle row; added lifecycle-manager and auditor sequence to boilerplate; removed obsolete physical pm approval hooks*
 
 <!-- trail:start -->
 ## Trail — repo context graph

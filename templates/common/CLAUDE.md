@@ -104,8 +104,8 @@ Before editing any file for the **FIRST time in a session**, the agent MUST:
 | Claude Desktop App | ✅* Hook + Prompt | Should fire via bundled CLI; fallback: self-enforcement |
 | Gemini CLI | ✅ Hook (automatic) | BeforeTool `deny` mode — agent must re-attempt after investigation |
 | Antigravity | ✅ Hook (automatic) | `.agents/hooks.json` PreToolUse `deny` (folder trust required; `.gemini/settings.json` hooks are ignored); fallback: prompt |
-| Codex CLI | ✅ Prompt (manual) | Hooks not wired in Phase 1 — agent self-enforces (ADR-0077) |
-| Codex Desktop App | ✅ Prompt (manual) | Hooks not wired in Phase 1 — agent self-enforces (ADR-0077) |
+| Codex CLI | ✅ Hook (automatic) | `.codex/hooks.json` PreToolUse `deny` on `apply_patch`, once per patch; runs only after the user trusts the hook via `/hooks`. Edits by other shell commands are not gated; fallback: prompt |
+| Codex Desktop App | ✅ Prompt (manual) | Pre-edit hook behavior is unverified — agent self-enforces |
 
 *Claude Desktop App: Uses bundled CLI per Anthropic docs. Workspace testing (2026-05) observed intermittent hook behavior.
 
@@ -368,7 +368,7 @@ All shared Git/PR rules are in [docs/context.md](docs/context.md). Claude Code-s
 - **PR Language**: Governed by [docs/context.md](docs/context.md). All PR titles, bodies, and review comments must be written in English - no exceptions.
 - **No co-author attribution**: Never add `Co-Authored-By` trailers or '🤖 Generated with Claude Code' lines to commit messages or PR descriptions. This overrides any harness/system attribution guidance.
 
-*Last Updated: 2026-12-27 — hook table Desktop App rows aligned to ⚠️ (intermittent, manual fallback) and SessionStart Desktop note corrected (eight-platform coverage design); previous: 2026-10-06 annotated the L0-only agent dispatch examples (`docs-writer` / `automation-engineer`) as workspace-root agents (U-20261006-006); previous: 2026-10-02 removed redundant N-1/N boilerplate rows; /sync already covers lifecycle + audit + commit + push + PR*
+*Last Updated: 2026-12-29 — Codex rows of the Pre-Edit Quality Gate table updated for the `apply_patch` hook; previous: 2026-12-27 — hook table Desktop App rows aligned to ⚠️ (intermittent, manual fallback) and SessionStart Desktop note corrected (eight-platform coverage design); previous: 2026-10-06 annotated the L0-only agent dispatch examples (`docs-writer` / `automation-engineer`) as workspace-root agents (U-20261006-006); previous: 2026-10-02 removed redundant N-1/N boilerplate rows; /sync already covers lifecycle + audit + commit + push + PR*
 <!-- COMMON-CLAUDE:END -->
 
 

@@ -4,8 +4,8 @@ description: >
   Pre-edit fact-forcing quality gate. Ensures agents investigate a file's
   importers, schemas, and scope constraints before making changes.
   Part of the 3-layer enforcement model (Hook → Prompt → Skill).
-version: 1.0.2
-last_reviewed: 2026-11-08
+version: 1.1.0
+last_reviewed: 2026-12-29
 status: active
 scope: common
 l2_propagate: true
@@ -30,7 +30,7 @@ GateGuard is a pre-edit quality gate that forces agents to investigate a file be
 - What data schemas, interfaces, and type definitions the file exports
 - Whether the user's instructions impose scope constraints
 
-This is the **manual/skill layer** of the 3-layer enforcement model. The hook layer (PreToolUse/BeforeTool) provides automatic enforcement on Claude CLI and Gemini CLI. This skill covers manual invocation and Antigravity (where hooks don't fire).
+This is the **manual/skill layer** of the 3-layer enforcement model. The hook layer (PreToolUse/BeforeTool) provides automatic enforcement on Claude CLI, Gemini CLI and Codex CLI. This skill covers manual invocation and Antigravity (where hooks don't fire).
 
 ## Enforcement Coverage
 
@@ -40,6 +40,8 @@ This is the **manual/skill layer** of the 3-layer enforcement model. The hook la
 | Claude Desktop App | ✅* (bundled CLI) | ✅ | ✅ |
 | Gemini CLI | ✅ BeforeTool | ✅ | ✅ |
 | Antigravity | ❌ | ✅ | ✅ |
+| Codex CLI | ✅ PreToolUse (`apply_patch`, trusted hooks) | ✅ | ✅ |
+| Codex Desktop App / IDE extension | Unverified | ✅ | ✅ |
 
 \* Claude Desktop App: documented by Anthropic but workspace testing (2026-05) observed intermittent behavior.
 

@@ -1,13 +1,15 @@
 #!/usr/bin/env bun
 /**
  * gateguard-fact-force.ts — Pre-edit fact-forcing quality gate.
- * Triggered by PreToolUse (Claude Code, Antigravity), BeforeTool (Gemini CLI),
+ * Triggered by PreToolUse (Claude Code, Codex, Antigravity), BeforeTool (Gemini CLI),
  * or pre_tool_call (Hermes shell hook). Blocks first edit per file per session
  * until importers are investigated.
  *
  * Platform coverage:
  *   Claude Code CLI  — automatic via PreToolUse hook (ask mode)
  *   Claude Desktop App — should fire via bundled CLI (fallback: prompt)
+ *   Codex CLI        — automatic via PreToolUse on `apply_patch` (deny mode), after the user
+ *                      reviews the hooks with `/hooks`; Desktop App and IDE extension unverified
  *   Gemini CLI       — automatic via BeforeTool hook (deny mode), trusted folders only
  *   Antigravity      — automatic via workspace `.agents/hooks.json` PreToolUse (deny mode), folder trust required
  *   Hermes           — automatic via user-config `pre_tool_call` hook installed by `scripts/install-hermes-hooks.ts` (block)
@@ -26,7 +28,19 @@
  * A damaged or unreadable marker counts as absent.
  * GateGuard is a reminder, not a security boundary.
  *
- * @version 1.6.0
+ * @version 1.7.1
+ *
+ * v1.7.1 (2026-12-29): the safe list also applies to the absolute paths that hosts send.
+ * A path is compared relative to the project root (the nearest directory at or above
+ * the payload `cwd` that holds `.git`), with symlinks resolved. A path outside the root
+ * or a nested look-alike such as `src/memory/x.ts` stays gated.
+ *
+ * v1.7.0 (2026-12-29, design docs/designs/2026-12-27-gateguard-platform-coverage-design.md, D5):
+ * Codex arm: reads every V4A file header in `tool_input.command` of `apply_patch`
+ * (Add, Update, Delete, Move to), resolves each path against `cwd`, denies once per
+ * patch with exit 2 and the reason on stderr. The importer searches of one call share
+ * a 6 s budget; a file that was not searched is allowed, and on a denial it is marked
+ * too, so one retry passes for the whole patch.
  *
  * v1.6.0 (2026-12-27, T-20261227-015/-016 — design docs/designs/2026-12-27-gateguard-platform-coverage-design.md):
  * Antigravity arm: reads `toolCall.name` (write_file/edit_file) and `toolCall.args.Path`
@@ -66,9 +80,9 @@
  */
 
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -89,6 +103,9 @@ const GIT_GREP_GLOBS = ["*.ts", "*.tsx", "*.js", "*.jsx"];
 // Timeout for git grep: 3 seconds
 const GREP_TIMEOUT_MS = 3000;
 
+// All searches for one Codex patch share this, so the hook stays inside its 10 s timeout.
+const PATCH_SEARCH_BUDGET_MS = 6000;
+
 // A marker older than this no longer counts.
 const MARKER_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -103,7 +120,7 @@ interface HookPayload {
   toolCall?: { name?: unknown; args?: Record<string, unknown> };
 }
 
-type Platform = "claude" | "gemini" | "antigravity" | "hermes";
+type Platform = "claude" | "gemini" | "antigravity" | "hermes" | "codex";
 
 /** Git grep / importer-search working directory, set from the hook payload in main(). */
 let searchCwd = process.cwd();
@@ -125,10 +142,36 @@ function moduleFromPath(filePath: string): string {
   return dotIdx === -1 ? b : b.slice(0, dotIdx);
 }
 
+/** Nearest directory at or above `start` that holds `.git`, or null. */
+function projectRootFrom(start: string): string | null {
+  let dir = resolve(start);
+  while (!existsSync(join(dir, ".git"))) {
+    const parent = dirname(dir);
+    if (parent === dir) return null;
+    dir = parent;
+  }
+  return dir;
+}
+
+/** Real path of `p`; for a file that does not exist yet, symlinks resolve in the part that does. */
+function realPath(p: string): string {
+  try {
+    return realpathSync.native(p);
+  } catch {
+    const parent = dirname(p);
+    return parent === p ? p : join(realPath(parent), basename(p));
+  }
+}
+
 /** Check if the file path is in the safe-list and should not be gated. */
 function isSafePath(filePath: string): boolean {
   const normalized = normalizePath(filePath);
-  return SAFE_PATH_PREFIXES.some((prefix) => normalized.startsWith(prefix));
+  if (SAFE_PATH_PREFIXES.some((prefix) => normalized.startsWith(prefix))) return true;
+  // Hosts send absolute paths, so also compare relative to the project root.
+  const root = projectRootFrom(searchCwd);
+  if (!root) return false;
+  const rel = normalizePath(relative(realPath(root), realPath(resolve(searchCwd, filePath))));
+  return SAFE_PATH_PREFIXES.some((prefix) => (prefix.endsWith("/") ? rel.startsWith(prefix) : rel === prefix));
 }
 
 /** Check if the file is a governed config file (non-code, reference-based gating). */
@@ -202,7 +245,7 @@ function writeMarker(markerPath: string): boolean {
  * shell-function grep wrapper that breaks -E regex on this platform.
  * Returns array of matching file paths (unique).
  */
-function findImporters(moduleName: string): string[] {
+function findImporters(moduleName: string, timeoutMs = GREP_TIMEOUT_MS): string[] {
   // Build ERE pattern covering common import/require syntaxes.
   // git grep uses POSIX extended regex by default with -E.
   // Allow optional .ts/.js/.tsx extension between module name and closing quote.
@@ -221,7 +264,7 @@ function findImporters(moduleName: string): string[] {
 
   const result = Bun.spawnSync(["git", ...args], {
     cwd: searchCwd,
-    timeout: GREP_TIMEOUT_MS,
+    timeout: timeoutMs,
     stdout: "pipe",
     stderr: "pipe",
   });
@@ -254,7 +297,7 @@ function findImporters(moduleName: string): string[] {
  * Searches for filename references (e.g., "CLAUDE.md" appearing in source code).
  * Returns array of referencing file paths.
  */
-function findConfigReferences(filePath: string): string[] {
+function findConfigReferences(filePath: string, timeoutMs = GREP_TIMEOUT_MS): string[] {
   const b = basename(filePath);
   // Remove extension for broader matching (e.g., "CONSTITUTION" not just "context.md")
   const baseName = b.includes(".") ? b.slice(0, b.indexOf(".")) : b;
@@ -266,7 +309,7 @@ function findConfigReferences(filePath: string): string[] {
 
   const result = Bun.spawnSync(["git", ...args], {
     cwd: searchCwd,
-    timeout: GREP_TIMEOUT_MS,
+    timeout: timeoutMs,
     stdout: "pipe",
     stderr: "pipe",
   });
@@ -289,10 +332,11 @@ function findConfigReferences(filePath: string): string[] {
 // Platform payload extraction
 // ---------------------------------------------------------------------------
 
-/** Paths named by V4A patch headers (Hermes multi-file `patch` form). */
+/** Paths named by V4A patch headers (Hermes multi-file `patch` form, Codex `apply_patch`). */
 function parseV4aPaths(patch: string): string[] {
   const out: string[] = [];
-  const single = /^\*\*\*\s*(?:Update|Add|Delete)\s+File:\s*(.+)$/gm;
+  // Anchored at the line start: a changed line starts with "+", "-" or a space.
+  const single = /^\*\*\*\s*(?:(?:Update|Add|Delete)\s+File|Move\s+to):\s*(.+)$/gm;
   for (const m of patch.matchAll(single)) {
     const p = m[1].trim();
     if (p) out.push(p);
@@ -320,23 +364,49 @@ function extractEditPaths(data: HookPayload, platform: Platform): string[] {
     if (typeof input.patch === "string") return parseV4aPaths(input.patch);
     return [];
   }
+  if (platform === "codex") {
+    const input = data.tool_input ?? {};
+    // A review or a remote target edits nothing in this checkout.
+    const fields: Array<Record<string, unknown>> = [{ ...data }, input];
+    const skipped = fields.some((f) => f.review_only === true || f.tool_target_is_remote === true);
+    if (skipped || data.tool_name !== "apply_patch" || typeof input.command !== "string") return [];
+    return parseV4aPaths(input.command);
+  }
   const filePath = data.tool_input?.file_path;
   return typeof filePath === "string" && filePath !== "" ? [filePath] : [];
 }
 
-/** Hermes multi-file gate: deny once for all first-edited files with importers, then let the retry pass. */
-function runHermesGate(data: HookPayload, paths: string[]): never {
+/** Codex patch paths relative to `cwd`, so the safe list applies to absolute paths too. */
+function relativeToCwd(rawPath: string): string {
+  const rel = normalizePath(relative(searchCwd, resolve(searchCwd, rawPath)));
+  return rel.startsWith("../") || isAbsolute(rel) ? normalizePath(resolve(searchCwd, rawPath)) : rel;
+}
+
+/** Multi-file gate (Hermes, Codex): deny once for all first-edited files with importers, then let the retry pass. */
+function runPatchGate(data: HookPayload, paths: string[], platform: "hermes" | "codex"): never {
+  const deadline = platform === "codex" ? Date.now() + PATCH_SEARCH_BUDGET_MS : Number.POSITIVE_INFINITY;
+  const files = new Set(paths.map((p) => (platform === "codex" ? relativeToCwd(p) : normalizePath(p))));
   let noSessionReason: string | null = null;
   const blocked: Array<{ path: string; label: string; refs: string[] }> = [];
   const markers: string[] = [];
-  for (const rawPath of paths) {
-    const normalized = normalizePath(rawPath);
+  const unsearched: string[] = [];
+  for (const normalized of files) {
     if (isSafePath(normalized)) continue;
-    const marker = markerPathFor(data, rawPath, "hermes");
+    const marker = markerPathFor(data, normalized, platform);
     if (marker && hasValidMarker(marker)) continue;
     const isConfig = isGovernedConfig(normalized);
-    const refs = isConfig ? findConfigReferences(normalized) : findImporters(moduleFromPath(normalized));
-    if (refs.length === 0) continue;
+    const timeoutMs = Math.min(GREP_TIMEOUT_MS, deadline - Date.now());
+    let refs: string[] = [];
+    if (timeoutMs > 0) {
+      refs = isConfig
+        ? findConfigReferences(normalized, timeoutMs)
+        : findImporters(moduleFromPath(normalized), timeoutMs);
+    }
+    if (refs.length === 0) {
+      // An empty result at the deadline may be a cut-off search.
+      if (marker && Date.now() >= deadline) unsearched.push(marker);
+      continue;
+    }
     const label = isConfig ? "reference(s)" : "importer(s)";
     if (!marker) {
       noSessionReason =
@@ -352,7 +422,8 @@ function runHermesGate(data: HookPayload, paths: string[]): never {
     process.exit(0);
   }
   if (blocked.length === 0) process.exit(0);
-  if (!markers.every((m) => writeMarker(m))) {
+  // Unsearched files are allowed, so they are marked too: the retry must not be denied again.
+  if (![...markers, ...unsearched].every((m) => writeMarker(m))) {
     process.stderr.write(
       `${GATEKEEP_TAG} First edit to '${blocked[0].path}'. Allowed: the GateGuard marker could not be written.\n`,
     );
@@ -365,6 +436,11 @@ function runHermesGate(data: HookPayload, paths: string[]): never {
           `${GATEKEEP_TAG} First edit to '${b.path}'. Found ${b.refs.length} ${b.label}: ${b.refs.join(", ")}. Investigate ${b.label} before proceeding.`,
       )
       .join(" ") + " Then retry the edit.";
+  if (platform === "codex") {
+    // Codex blocks on exit 2 and gives the model the reason from stderr.
+    process.stderr.write(reason + "\n");
+    process.exit(2);
+  }
   process.stdout.write(JSON.stringify({ action: "block", message: reason }) + "\n");
   process.exit(0);
 }
@@ -379,7 +455,9 @@ function main(): void {
   const platformIdx = args.indexOf("--platform");
   const rawPlatform = platformIdx !== -1 ? args[platformIdx + 1] : "claude";
   const platform: Platform =
-    rawPlatform === "gemini" || rawPlatform === "antigravity" || rawPlatform === "hermes" ? rawPlatform : "claude";
+    rawPlatform === "gemini" || rawPlatform === "antigravity" || rawPlatform === "hermes" || rawPlatform === "codex"
+      ? rawPlatform
+      : "claude";
   const modeIdx = args.indexOf("--mode");
   const mode: "ask" | "deny" = modeIdx !== -1 && args[modeIdx + 1] === "deny" ? "deny" : "ask";
 
@@ -415,7 +493,7 @@ function main(): void {
     process.exit(0);
     return;
   }
-  if (platform === "hermes") runHermesGate(data, editPaths);
+  if (platform === "hermes" || platform === "codex") runPatchGate(data, editPaths, platform);
   const filePath = editPaths[0];
 
   // --record (PostToolUse): the edit succeeded, so remember it. Silent, always exit 0.
@@ -471,7 +549,7 @@ function main(): void {
   // Deny mode has no user answer, so the denial itself is what gets remembered.
   // If it cannot be remembered, every retry would be denied and the file could
   // never be edited: allow with a warning instead.
-  // Hermes already exited in runHermesGate above, so only Gemini/Antigravity/Claude remain.
+  // Hermes and Codex already exited in runPatchGate above, so only Gemini/Antigravity/Claude remain.
   const denyPlatform = platform === "gemini" || platform === "antigravity";
   if (denyPlatform || mode === "deny") {
     if (!markerPath || !writeMarker(markerPath)) {

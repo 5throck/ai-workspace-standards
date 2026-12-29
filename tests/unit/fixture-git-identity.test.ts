@@ -166,6 +166,7 @@ const FIXTURE_GIT_ADOPTED_SUITES: string[] = [
   "ticket-reconcile.test.ts",
   "ticket-remote-id-allocation.test.ts",
   "ticket-id-reservation.test.ts",
+  "hook-gateguard.test.ts",
   "fleet-snapshot-entrypoint.test.ts",
   "fleet-snapshot-preflight.test.ts",
   "fleet-snapshot-verifier.test.ts",
