@@ -23,6 +23,7 @@ import { loadConfig } from "../../services/co-workspace/src/config";
 import { createServer, createState } from "../../services/co-workspace/src/server";
 import { runChat } from "../../services/co-workspace/src/chat";
 import { BrokerLimitsClient } from "../../services/co-workspace/src/broker-limits";
+import { registerBunScriptBin } from "../helpers/bun-script-bin-shim";
 import { BROKER_POLICY_VERSION, MAX_CREATE_BODY_BYTES, MAX_ENV_TOTAL_CHARS } from "../../services/co-workspace/src/docker-broker-policy";
 import type { GatewayState } from "../../services/co-workspace/src/state";
 
@@ -84,6 +85,7 @@ async function startSuite(
   mkdirSync(workspaceDir, { recursive: true });
   mkdirSync(seedHome, { recursive: true });
   mkdirSync(binDir, { recursive: true });
+  let disposeDockerShim: (() => void) | null = null;
   const env: Record<string, string | undefined> = {
     CO_WORKSPACE_HOST: "127.0.0.1",
     CO_WORKSPACE_PORT: "0",
@@ -108,6 +110,7 @@ async function startSuite(
     const dockerBin = join(binDir, "fake-docker.ts");
     writeFileSync(dockerBin, fakeDockerScript());
     chmodSync(dockerBin, 0o755);
+    disposeDockerShim = registerBunScriptBin(dockerBin);
     env.CO_WORKSPACE_VARIABLES = "inject";
     env.CO_WORKSPACE_VARS_KEYRING_FILE = ringPath;
     env.CO_WORKSPACE_DOCKER_BIN = dockerBin;
@@ -146,6 +149,8 @@ console.log(JSON.stringify({ type: "result", session_id: "sess-q", exit_code: 0,
           /* best effort */
         }
       }
+      disposeDockerShim?.();
+      disposeDockerShim = null;
       rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     },
   };

@@ -114,7 +114,10 @@ beforeAll(async () => {
   state.users.createGroup({ groupId: "sp-group", name: "SP Group" });
   state.users.addMembers("sp-group", [member.principal]);
   const seedTeam = (tenantId: string, ownerPrincipal: string, name: string, extra: Record<string, unknown> = {}) => {
-    const folder = join(dataDir, "storage", ownerPrincipal, tenantId);
+    // Shared teams map the group principal to the production `storage/shared` segment
+    // (registry-db createTenant); a raw `group:<id>` directory is invalid on Windows.
+    const storagePrincipal = ownerPrincipal.startsWith("group:") ? "shared" : ownerPrincipal;
+    const folder = join(dataDir, "storage", storagePrincipal, tenantId);
     mkdirSync(join(folder, "project"), { recursive: true });
     mkdirSync(join(folder, "hermes-home"), { recursive: true });
     state!.registry.upsert({

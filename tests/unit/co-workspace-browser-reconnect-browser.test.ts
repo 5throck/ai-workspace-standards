@@ -15,10 +15,11 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { request as httpRequest } from "node:http";
 import net from "node:net";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadConfig } from "../../services/co-workspace/src/config";
+import { rmWithRetry } from "../helpers/rm-with-retry";
 import { createServer, createState } from "../../services/co-workspace/src/server";
 import type { GatewayState } from "../../services/co-workspace/src/state";
 
@@ -53,6 +54,7 @@ try {
 }
 
 const ROOTS: string[] = [];
+const CREATED: Array<{ state: GatewayState; server: ReturnType<typeof createServer> }> = [];
 let seq = 0;
 
 function fakeHermes(startsLog: string, releaseGate: string): string {
@@ -174,6 +176,7 @@ async function startEnv(opts: { timing?: { graceMs?: number; guardMs?: number };
   );
   if (opts.timing) state.recoveryTiming = opts.timing;
   const server = createServer(state);
+  CREATED.push({ state, server });
   const port = server.port;
   const owner = state.users.createUser({ email: `owner${n}@rcb.test`, name: "RCB Owner", password: "rcb-password-1", role: "user" })!;
   const member = state.users.createUser({ email: `member${n}@rcb.test`, name: "RCB Member", password: "rcb-password-2", role: "user" })!;
@@ -181,7 +184,10 @@ async function startEnv(opts: { timing?: { graceMs?: number; guardMs?: number };
   state.users.createGroup({ groupId: `rcb-group-${n}`, name: "RCB Group" });
   state.users.addMembers(`rcb-group-${n}`, [member.principal]);
   const seedTeam = (tenantId: string, principal: string, extraFields: Record<string, unknown> = {}) => {
-    const folder = join(dataDir, "storage", principal, tenantId);
+    // Shared teams map the group principal to the production `storage/shared` segment
+    // (registry-db createTenant); a raw `group:<id>` directory is invalid on Windows.
+    const storagePrincipal = principal.startsWith("group:") ? "shared" : principal;
+    const folder = join(dataDir, "storage", storagePrincipal, tenantId);
     mkdirSync(join(folder, "project"), { recursive: true });
     mkdirSync(join(folder, "hermes-home"), { recursive: true });
     state.registry.upsert({
@@ -323,7 +329,13 @@ async function historyCount(env: Env, tenantId: string, cookie = env.ownerCookie
 const maybe = test.skipIf(!chromium);
 
 afterAll(() => {
-  for (const dir of ROOTS) rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  for (const entry of CREATED) {
+    try { entry.server.stop(true); } catch { /* already stopped */ }
+    for (const store of [entry.state.variables, entry.state.registry, entry.state.turns, entry.state.users, entry.state.audit]) {
+      try { (store as { close?: () => void }).close?.(); } catch { /* best effort */ }
+    }
+  }
+  for (const dir of ROOTS) rmWithRetry(dir);
 });
 
 describe("browser reconnect — real Chromium A4 outage/recovery (skips without a browser)", () => {

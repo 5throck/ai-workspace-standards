@@ -40,6 +40,7 @@ import { dirname, join } from "node:path";
 import { loadConfig } from "../../services/co-workspace/src/config";
 import { createServer, createState } from "../../services/co-workspace/src/server";
 import { BrokerLimitsClient } from "../../services/co-workspace/src/broker-limits";
+import { registerBunScriptBin } from "../helpers/bun-script-bin-shim";
 import { BROKER_POLICY_VERSION, MAX_CREATE_BODY_BYTES, MAX_ENV_TOTAL_CHARS } from "../../services/co-workspace/src/docker-broker-policy";
 import type { GatewayState } from "../../services/co-workspace/src/state";
 
@@ -103,6 +104,7 @@ let state: GatewayState | null = null;
 let server: ReturnType<typeof createServer> | null = null;
 let baseUrl = "";
 let projectDir = "";
+let disposeDockerShim: (() => void) | null = null;
 
 type Theme = "dark" | "light";
 type Size = "100" | "140";
@@ -151,6 +153,7 @@ console.log(JSON.stringify({ type: "result", session_id: "sess-visual", exit_cod
 `,
   );
   chmodSync(dockerBin, 0o755);
+  disposeDockerShim = registerBunScriptBin(dockerBin);
   state = createState(
     loadConfig({
       CO_WORKSPACE_HOST: "127.0.0.1",
@@ -229,6 +232,8 @@ afterAll(() => {
       }
     }
   }
+  disposeDockerShim?.();
+  disposeDockerShim = null;
   if (root) rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 

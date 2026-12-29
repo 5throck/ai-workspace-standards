@@ -138,7 +138,10 @@ function raw(s: Suite, method: string, path: string, opts: { cookie?: string; he
 }
 
 function seedTeam(s: Suite, tenantId: string, principal: string, extra: Record<string, unknown> = {}): void {
-  const folder = join(s.state.cfg.dataDir, "storage", principal, tenantId);
+  // Shared teams map the group principal to the production `storage/shared` segment
+  // (registry-db createTenant); a raw `group:<id>` directory is invalid on Windows.
+  const storagePrincipal = principal.startsWith("group:") ? "shared" : principal;
+  const folder = join(s.state.cfg.dataDir, "storage", storagePrincipal, tenantId);
   mkdirSync(join(folder, "project"), { recursive: true });
   mkdirSync(join(folder, "hermes-home"), { recursive: true });
   s.state.registry.upsert({
