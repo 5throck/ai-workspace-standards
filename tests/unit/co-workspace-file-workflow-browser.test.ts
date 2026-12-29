@@ -203,7 +203,11 @@ async function selectTeam(page: import("playwright").Page, name: string): Promis
 }
 
 async function openFilesTab(page: import("playwright").Page): Promise<void> {
-  await page.locator('.ws-tabs [role="tab"]').filter({ hasText: "Files" }).click();
+  // Clicking the ACTIVE tab still issues a fresh listing (paintTabs always calls
+  // ctl.setTab) whose repaint can replace row buttons mid-keyboard-action. Only
+  // switch when another tab is active so the listing settles once before use.
+  const filesTab = page.locator('.ws-tabs [role="tab"]').filter({ hasText: "Files" });
+  if ((await filesTab.getAttribute("aria-selected")) !== "true") await filesTab.click();
   await page.waitForSelector(".ws-file .file-open", { timeout: 10_000 });
 }
 
@@ -219,10 +223,10 @@ describe("file workflow browser E2E (real Chromium; skips without a browser)", (
         await selectTeam(page, user.teams[0]!.teamName);
         await openFilesTab(page);
 
-        // Text preview preserved: keyboard Enter on the row's OPEN button.
+        // Text preview preserved: keyboard Enter on the row's OPEN button. Locator
+        // .press keeps focus + Enter bound to the live button if the list repaints.
         const notesOpen = page.locator(".ws-file", { hasText: "notes.txt" }).locator(".file-open");
-        await notesOpen.focus();
-        await page.keyboard.press("Enter");
+        await notesOpen.press("Enter");
         await page.waitForFunction(() => document.querySelector(".ws-preview")?.textContent?.includes("meeting notes fixture (Q4)"), undefined, { timeout: 10_000 });
 
         // Binary download via keyboard: focus the Download button, press Enter. The
