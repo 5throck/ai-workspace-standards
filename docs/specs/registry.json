@@ -6224,8 +6224,8 @@
       "status": "implemented",
       "source": "manual",
       "created": "2026-12-27",
-      "last_updated": "2026-12-27",
-      "review_notes": "Follow-up backlog T-20261227-015..025 landed 2026-12-27 (Antigravity/Hermes gates, Gemini hook fixes, Codex hooks delivery); change B Codex PreToolUse gate remains separate"
+      "last_updated": "2026-12-29",
+      "review_notes": "PR #2774 (change A), PR #2779 (B-T), change B: gateguard-fact-force.ts 1.7.0, live Codex CLI 0.180.0 run 2026-12-29; CLAUDE.md Codex rows and templates context.md row not updated"
     },
     {
       "id": "2026-12-27-gateguard-session-state-design",

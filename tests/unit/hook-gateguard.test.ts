@@ -1,7 +1,7 @@
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -597,5 +597,209 @@ describe('GateGuard Hermes contract (T-20261227-016)', () => {
 
   test('non-write tools are ignored', () => {
     expectSilent(runHermes(hermesPayload('read_file', { path: TARGET })));
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Codex PreToolUse contract on `apply_patch`
+// (docs/designs/2026-12-27-gateguard-platform-coverage-design.md, D5 and cases 11-17)
+// ---------------------------------------------------------------------------
+
+/** Join patch body lines into one V4A patch. */
+function v4a(...lines: string[]): string {
+  return ['*** Begin Patch', ...lines, '*** End Patch'].join('\n');
+}
+
+/** Update File hunk with one changed line. */
+function update(filePath: string): string[] {
+  return [`*** Update File: ${filePath}`, '@@', '-a', '+b'];
+}
+
+/** Codex PreToolUse payload; `extra` overrides or adds top-level fields. */
+function codexPayload(command: string, extra: Record<string, unknown> = {}): string {
+  return JSON.stringify({
+    session_id: 'codex-session',
+    cwd: ROOT,
+    hook_event_name: 'PreToolUse',
+    tool_name: 'apply_patch',
+    tool_input: { command },
+    ...extra,
+  });
+}
+
+function runCodex(stdinJson: string): HookResult {
+  return runHook(stdinJson, ['--platform', 'codex']);
+}
+
+/** A denial: exit 2, the reason on stderr, nothing on stdout. */
+function expectCodexDeny(result: HookResult): void {
+  expect(result.exitCode).toBe(2);
+  expect(result.stdout).toBe('');
+  expect(result.stderr).toContain('[GATEGUARD]');
+  expect(result.stderr.trimEnd()).toEndWith('Then retry the edit.');
+}
+
+// Assembled, so this test file holds no import of it.
+const NO_IMPORTERS = `scripts/${['no', 'importers', 'here'].join('-')}.ts`;
+
+describe('GateGuard Codex apply_patch contract', () => {
+  test('11: a two-file patch is denied once, listing both files, then passes', () => {
+    const input = codexPayload(v4a(...update(TARGET), ...update(OTHER_TARGET)));
+    const first = runCodex(input);
+    expectCodexDeny(first);
+    expect(first.stderr).toContain(`'${TARGET}'`);
+    expect(first.stderr).toContain(`'${OTHER_TARGET}'`);
+    const retry = runCodex(input);
+    expectSilent(retry);
+    expect(retry.stderr).toBe('');
+  });
+
+  test('12: a marked file is not listed again, only the new one', () => {
+    expectCodexDeny(runCodex(codexPayload(v4a(...update(TARGET)))));
+    const second = runCodex(codexPayload(v4a(...update(TARGET), ...update(OTHER_TARGET))));
+    expectCodexDeny(second);
+    expect(second.stderr).toContain(`First edit to '${OTHER_TARGET}'`);
+    expect(second.stderr).not.toContain(`First edit to '${TARGET}'`);
+  });
+
+  test('13: Add, Delete, Move to and Update headers are all read', () => {
+    for (const lines of [
+      [`*** Add File: ${TARGET}`, '+a'],
+      [`*** Delete File: ${TARGET}`],
+      [`*** Update File: ${NO_IMPORTERS}`, `*** Move to: ${TARGET}`, '@@', '-a', '+b'],
+    ]) {
+      rmSync(stateDir, { recursive: true, force: true });
+      const result = runCodex(codexPayload(v4a(...lines)));
+      expectCodexDeny(result);
+      expect(result.stderr).toContain(`First edit to '${TARGET}'`);
+    }
+  });
+
+  test('13b: absolute, relative and CRLF forms of one file share a marker', () => {
+    expectCodexDeny(runCodex(codexPayload(v4a(...update(join(ROOT, TARGET))))));
+    expectSilent(runCodex(codexPayload(v4a(...update(`./${TARGET}`)).replace(/\n/g, '\r\n'))));
+    expect(readdirSync(stateDir)).toHaveLength(1);
+  });
+
+  test('13c: a safe path named absolutely is not gated', () => {
+    expectSilent(runCodex(codexPayload(v4a(...update(join(ROOT, 'CHANGELOG.md'))))));
+    expect(readdirSync(stateDir)).toEqual([]);
+  });
+
+  test('14: review_only or tool_target_is_remote allows silently and stores nothing', () => {
+    const command = v4a(...update(TARGET));
+    for (const flag of ['review_only', 'tool_target_is_remote']) {
+      for (const input of [
+        codexPayload(command, { [flag]: true }),
+        codexPayload(command, { tool_input: { command, [flag]: true } }),
+      ]) {
+        const result = runCodex(input);
+        expectSilent(result);
+        expect(result.stderr).toBe('');
+      }
+    }
+    expect(readdirSync(stateDir)).toEqual([]);
+  });
+
+  test('15: an empty patch, a patch without headers, or another tool passes', () => {
+    for (const input of [
+      codexPayload(''),
+      codexPayload(v4a('@@', '-a', '+b')),
+      codexPayload(v4a(...update(TARGET)), { tool_name: 'shell' }),
+      codexPayload(v4a(...update(TARGET)), { tool_input: {} }),
+    ]) {
+      expectSilent(runCodex(input));
+    }
+    expect(readdirSync(stateDir)).toEqual([]);
+  });
+
+  test('16: a header text inside a changed or context line is not a header', () => {
+    const patch = v4a(
+      `*** Update File: ${NO_IMPORTERS}`,
+      '@@',
+      `+*** Update File: ${TARGET}`,
+      `-*** Delete File: ${TARGET}`,
+      ` *** Add File: ${TARGET}`,
+      `+*** Move to: ${TARGET}`,
+    );
+    expectSilent(runCodex(codexPayload(patch)));
+    expect(readdirSync(stateDir)).toEqual([]);
+  });
+
+  test('17: without session_id allows with a warning, every time', () => {
+    const input = codexPayload(v4a(...update(TARGET)), { session_id: undefined });
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const result = runCodex(input);
+      expectSilent(result);
+      expect(result.stderr).toContain('no session_id');
+    }
+    expect(readdirSync(stateDir)).toEqual([]);
+  });
+
+  test('18: with an unusable state directory allows the whole patch with a warning', () => {
+    const base = stateDir;
+    stateDir = join(base, 'not-a-directory');
+    writeFileSync(stateDir, 'x', 'utf-8');
+    try {
+      const result = runCodex(codexPayload(v4a(...update(TARGET), ...update(OTHER_TARGET))));
+      expectSilent(result);
+      expect(result.stderr).toContain('could not be written');
+    } finally {
+      stateDir = base;
+    }
+  });
+
+  // A stand-in `git` on PATH: it finds an importer for `fast` at once and hangs for any other name.
+  // POSIX only, because the stand-in is a shell script.
+  test.skipIf(process.platform === 'win32')(
+    '19: the searches share a 6 second budget, and the retry passes for the whole patch',
+    () => {
+      const bin = join(stateDir, 'bin');
+      mkdirSync(bin);
+      writeFileSync(
+        join(bin, 'git'),
+        '#!/bin/sh\ncase "$*" in *" fast "*) echo scripts/user.ts ;; *) exec sleep 30 ;; esac\n',
+        { mode: 0o755 },
+      );
+      const env = {
+        ...process.env,
+        GATEGUARD_STATE_DIR: join(stateDir, 'state'),
+        PATH: `${bin}:${process.env.PATH}`,
+      };
+      const files = ['fast', 'slow1', 'slow2', 'slow3', 'slow4'].map((name) => `scripts/${name}.ts`);
+      const input = codexPayload(v4a(...files.flatMap(update)));
+      const run = () =>
+        spawnSync(process.execPath, [HOOK_PATH, '--platform', 'codex'], {
+          input,
+          encoding: 'utf-8',
+          timeout: 20_000,
+          cwd: ROOT,
+          env,
+        });
+
+      const started = Date.now();
+      const first = run();
+      // Four hanging searches of 3 s each would take 12 s without a shared budget.
+      expect(Date.now() - started).toBeLessThan(9_000);
+      expect(first.status).toBe(2);
+      expect(first.stderr).toContain("First edit to 'scripts/fast.ts'");
+
+      const retry = run();
+      expect(retry.status).toBe(0);
+      expect(retry.stderr).toBe('');
+    },
+    60_000,
+  );
+
+  test('the root .codex/hooks.json runs the gate before apply_patch', () => {
+    const settings = JSON.parse(readFileSync(join(ROOT, '.codex/hooks.json'), 'utf-8')) as {
+      hooks: Record<string, Array<{ matcher?: string; hooks?: Array<{ command: string; timeout?: number }> }>>;
+    };
+    const entry = settings.hooks.PreToolUse?.find((e) =>
+      e.hooks?.some((h) => h.command.includes('gateguard-fact-force.ts')),
+    );
+    expect(entry?.matcher).toBe('apply_patch');
+    expect(entry?.hooks?.[0]?.command).toEndWith('gateguard-fact-force.ts" --platform codex');
+    expect(entry?.hooks?.[0]?.timeout).toBe(10);
   });
 });

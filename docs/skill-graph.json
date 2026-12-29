@@ -10751,8 +10751,8 @@
       "name": "gateguard",
       "scope": "common",
       "capability": "gateguard",
-      "content_hash": "bde1c264aec7b18c",
-      "version": "1.0.2",
+      "content_hash": "8cfd89f815f33d2d",
+      "version": "1.1.0",
       "mirrors": [
         "templates/common/skills/gateguard/SKILL.md"
       ],
@@ -11252,8 +11252,8 @@
       "name": "gateguard",
       "scope": "root",
       "capability": "gateguard",
-      "content_hash": "6b8184adaf69ab17",
-      "version": "1.0.2",
+      "content_hash": "1f11c9d25e9119d7",
+      "version": "1.1.0",
       "mirrors": [
         "skills/gateguard/SKILL.md",
         ".claude/skills/gateguard/SKILL.md",

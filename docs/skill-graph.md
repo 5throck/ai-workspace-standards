@@ -271,7 +271,7 @@
 | `co-work/svg-slide-authoring` | variant:co-work | 1.5.1 | co-work/deck-builder | co-work/phase 3 | — | — | — |
 | `common/decision-record` | common | 1.2.0 | co-newbiz/process-governance-manager | — | common/evidence-ledger (composes_with), root/documentation-writing (composes_with) | — | — |
 | `common/evidence-ledger` | common | 1.2.0 | co-newbiz/process-governance-manager | — | common/decision-record (composes_with), root/documentation-writing (follows), root/research-analysis (follows) | — | — |
-| `common/gateguard` | common | 1.0.2 | common/automation-engineer | — | — | — | — |
+| `common/gateguard` | common | 1.1.0 | common/automation-engineer | — | — | — | — |
 | `common/handbook` | common | 0.8.0 | co-deck/handbook-reviewer, co-deck/handbook-writer | — | — | — | — |
 | `common/handbook-sync-audit` | common | 1.0.5 | — | — | — | — | — |
 | `common/i18n-audit` | common | 1.0.2 | common/i18n-specialist | — | — | — | — |
@@ -302,7 +302,7 @@
 | `root/explain-me` | L0 | 1.0.1 | — | — | — | — | — |
 | `root/finishing-a-development-branch` | L0 | 1.1.1 | — | — | — | — | — |
 | `root/fleet-backport-commonization` | L0 | 1.1.0 | — | — | root/context-commonization-review (composes_with), root/project-resync (composes_with), root/sync (follows), root/upgrade-project (follows) | — | — |
-| `root/gateguard` | L0 | 1.0.2 | — | — | root/sync | — | — |
+| `root/gateguard` | L0 | 1.1.0 | — | — | root/sync | — | — |
 | `root/meeting-facilitation` | L0 | 1.6.0 | — | — | — | — | — |
 | `root/migrate-project` | L0 | 1.0.0 | — | — | root/adopt-project (composes_with), root/upgrade-project (follows) | — | — |
 | `root/model-migration` | L0 | 1.0.0 | — | — | — | — | — |
