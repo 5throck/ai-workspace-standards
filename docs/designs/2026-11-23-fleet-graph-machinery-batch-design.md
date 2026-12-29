@@ -313,3 +313,21 @@ Keep filesystem replacement within one directory on Unix and Windows. Report a f
 - A fresh filename or a successful producer log measures local activity. Exact committed-blob verification measures integration. Keeping both signals preserves the backlog age warning and identifies the specific failed date.
 - Rejecting an unavailable fleet source is stricter than best-effort interactive reporting. It prevents an incomplete isolated checkout from creating a healthy-looking production result. Deliberate transient exclusions stay visible through the existing payload contract.
 - The owner approved the exact-ref proposal and the 13:00 KST verification deadline together. Exercise generation, protected delivery, and verification in isolated fixtures before requesting live rollout. Rollback restores the prior scheduled route and retains dated artifacts already integrated. Live deployment requires separate authorization.
+
+### 10.7 Repo-side invocation and rollout boundary
+
+The preflight CLI accepts the scheduler's original KST calendar date, a run ID, an absolute durable state directory outside the disposable checkout, and the checkout root:
+
+```sh
+bun scripts/fleet-snapshot-preflight.ts --repo "$RUN_CHECKOUT" --state-dir "$DURABLE_STATE" --date "$SCHEDULED_KST_DATE" --run-id "$RUN_ID" --timeout-ms 120000 --fleet-manifest "$FLEET_MANIFEST" --projects-dir "$FLEET_PROJECTS"
+```
+
+The caller supplies `--fleet-manifest` as a JSON array of the complete authoritative fleet project IDs and `--projects-dir` as the directory containing their independent checkouts (default `Projects/`). The exclusions registry alone is not a complete roster; operations must maintain and validate this manifest against the authoritative fleet source before deployment. Each listed ID must be eligible, unique, and present as an independent checkout; deliberately transient branches remain excluded and recorded. An absent source or required projection fails generation. The caller must perform the existing global stop and run-lock checks and invoke preflight before model startup or review budget decisions. The preflight additionally serializes cooperating attempts sharing the state directory with `automation-fleet-snapshot-preflight.lock`. A stale lock requires operator recovery through `automation-lock.ts`; no automatic stale takeover occurs. This lock is local-host coordination, not a distributed lock. The receipt and artifact remain at `$DURABLE_STATE/fleet-snapshot/<date>/receipt.json` and `snapshot.json`. Preserve both until verification or incident closure. An existing target without a receipt, changed target, or altered saved artifact fails closed. An interrupted pending receipt is reconciled using the saved bytes; retries do not generate a replacement.
+
+For independent verification, refresh the allowlisted integration ref in a separate checkout, then supply the receipt's `objectId`:
+
+```sh
+bun scripts/verify-fleet-snapshot.ts --repo "$VERIFY_CHECKOUT" --date "$SCHEDULED_KST_DATE" --ref refs/remotes/origin/main --allow-ref refs/remotes/origin/main --expected-blob "$PRODUCER_OBJECT_ID"
+```
+
+The verifier emits JSON evidence and checks the remote target independently; retain its output separately from generation evidence. Protected delivery must stage only the receipt's dated path and use the existing approved integration process. This repository-side slice does not wire the scheduler, global stop, protected delivery, review consumer, or independent verifier schedule. The protected prompt and live automation remain unchanged; production rollout requires separate authorization and end-to-end exercise of those surfaces.
