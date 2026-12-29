@@ -85,6 +85,7 @@ beforeAll(async () => {
   writeFileSync(
     dockerBin,
     `#!/usr/bin/env bun
+await Bun.stdin.text();
 console.log(JSON.stringify({ type: "system", subtype: "init", model: "fake", session_id: "sess-a3", timestamp: 1 }));
 console.log(JSON.stringify({ type: "text", text: "NOTED", timestamp: 2 }));
 console.log(JSON.stringify({ type: "result", session_id: "sess-a3", exit_code: 0, text: "NOTED", tokens: { input: 1, output: 1, total: 2 }, duration_ms: 5, timestamp: 3 }));
