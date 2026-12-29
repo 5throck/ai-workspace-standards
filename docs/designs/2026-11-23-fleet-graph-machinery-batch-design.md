@@ -3,6 +3,7 @@
 - **Spec ID**: `2026-11-23-fleet-graph-machinery-batch-design`
 - **Date**: 2026-11-23
 - **Status**: implemented (owner pre-approved the direction — "proceed with remaining tasks"; this document formalizes it. Registry flip lands with the batch PR; §7 carries the rollout).
+- **Reliability revision**: `2026-12-29-r1`, owner-approved Row 0 design. §10 defines the follow-up. The implemented status above applies to the November batch; the reliability revision is not yet implemented.
 - **Author**: architect (PM-dispatched, Design Gate Row 0, ADR-0074; design only — this document changes no script, template, test, or registry row).
 - **Input tickets**: T-20261123-009 (backlog — `tickets/governance/T-20261123-009.yaml`, cited read-only), T-20261123-008 (backlog — intent carried into the audit-side design; the runner prompt itself is a non-goal), O-2 hygiene item (memory/2026-11-23.md:425).
 - **Related work (explicit boundary)**: U-20261123-003 (co-security upstream, status waiting, untrusted — three upgrade-project delivery-generator defects: an L0-only script delivered into the variant tree, a raw pipe in a delivered SCRIPTS.md cell, and an @version/registry-row lockstep miss). Triage-ready but **out of scope for this batch**; it is the next machinery candidate. T-20261123-005 (divergence redelivery) stays routed to nightly STEP I — non-goal here.
@@ -238,3 +239,95 @@ Item C (O-2):
 Global:
 - [ ] Byte parity root↔templates holds for all three touched pairs (`diff -q` clean; audit mirror-parity arm zero failures).
 - [ ] All existing gates stay green; full suite `bun run test:unit` — 0 fail.
+
+## 10. Fleet snapshot reliability — Row 0 revision `2026-12-29-r1`
+
+**Decision approved.** Reuse this spec for the workspace-root follow-up. The owner approved a deterministic daily preflight and a separate check of the exact snapshot on refreshed `refs/remotes/origin/main` at 13:00 KST. See the [gate record](../decisions/DEC-20261229-01.md). Implementation dispatch requires the approved design to be committed.
+
+### 10.1 Current state and scope
+
+- The [v15 runner's Section R1](../governance/automation-prompts/orca-runner-v15.snapshot.txt) invokes the sweep inside STEP C. The runner can skip that step when its budget expires. The [2026-12-29 review report](../reports/2026-12-29-project-review-daily.md) records a successful write and a comparison against December 26. The tracked inventory at this draft's base has neither a December 27 nor a December 28 snapshot. The gap alone does not establish which part of production failed.
+- The [reporter](../../scripts/skill-graph-fleet-report.ts) currently derives its date from the host's local calendar and writes directly to the destination path. The [freshness audit](../../scripts/lib/snapshot-freshness.ts) applies at workspace root and measures the newest filename against an age threshold. It cannot establish that a particular run's bytes reached integration.
+- Keep daily generation separate from the Friday consolidation review, orphan ticket triage, and optional dashboards. Preserve the existing snapshot shape, legacy readers, and Item B's age thresholds. Scope is L0 fleet snapshot production and verification. `co-abap-plugin` remains excluded through the [fleet registry](../fleet-membership.json).
+
+### 10.2 Required generation before review and budget decisions
+
+1. Capture the scheduled run's expected calendar date in `Asia/Seoul` once. Use the scheduler's scheduled timestamp, including on late starts. Carry the explicit `YYYY-MM-DD` through retries and integration using the existing `kstDate` helper. A manual retry supplies the original expected date. Reject an absent date in the automation entry point or an invalid calendar date before reading or writing snapshot paths.
+2. Invoke the snapshot reporter from the scheduler's deterministic preflight after the stop, lock, and root checks. Run the preflight before starting any model session, review, or review-budget evaluation. Give it a bounded execution window independent of the review budget. A scheduled attempt still runs when the model is unavailable or when reviews are skipped. A global stop, lock conflict, unavailable checkout, or preflight timeout is an explicit operational failure for the date. Existing stop and lock authority applies to the preflight.
+3. Reuse the fleet reporter with an explicit expected-date argument, JSON output, and `--no-html`. Read the root graph from the run checkout and fleet projections through the authoritative read-only fleet source. Reuse the fleet membership and transient-checkout rules. Fail an automation attempt when the fleet source, root graph, or an eligible projection is missing or invalid. Retain the established transient entries for deliberately skipped checkouts. Require at least one eligible project projection to prevent a root-only success from an empty isolated checkout.
+4. Use the expected date in both the destination filename and the snapshot's `date` field. Select prior comparison input strictly before that date. Preserve the existing canonical serialization and make any remaining ordering explicit. Equal graph, membership, intent, and prior snapshot inputs for the same date yield identical bytes. Preserve the existing on-demand CLI defaults and JSON stdout contract.
+5. Serialize and validate the full payload before writing the final path. Write to a unique sibling temporary file, flush and close it, and atomically rename it to `memory/skill-graph-metrics/snapshot-<expected-date>.json`. Require the temporary file and destination to share a filesystem. A failure before replacement preserves the previous target or leaves the target absent. Clean temporary files owned by failed attempts. A leftover temporary file after a hard kill cannot count as a snapshot. Use the same atomic writer for manual report invocations.
+6. Serialize scheduled attempts and retries for the date through the existing run lock. Persist a pending receipt with run ID, date, path, and Git blob object ID before replacement. Keep the receipt and validated artifact available outside the disposable review worktree until verification succeeds or an operator closes the incident. Mark generation complete after the final path matches the receipt. After an interruption, reconcile the pending receipt with the final file before retrying. Reuse identical bytes and report a conflict if another writer changed them. Keep manual same-date overwrites outside the scheduler's evidence path.
+7. Give delivery its own snapshot-only path through the existing protected root integration process. Carry the exact generated file through the approved checks and merge path, independent of STEP C's eligibility or outcome. Stage the dated path explicitly. Capture integration evidence separately from generation. A blocked PR, failed check, or cancelled run leaves delivery pending or failed and preserves the generated evidence. Remove STEP C's duplicate write. STEP C and the Friday consolidation review consume the preflight result for that run. Keep the existing dashboard refresh in the review path without rewriting the verified snapshot.
+
+### 10.3 Independent integration verification
+
+Run the verifier on its own host-side schedule and in its own checkout. The proposed production check runs at **13:00 KST** for the scheduled 03:00 KST date, after the current 12:45 runner window. A delayed check uses that same expected date. It runs even when the producer, review runner, or model never starts. The deployment supplies the date and an explicit, allowlisted integration ref. The proposed production ref is `refs/remotes/origin/main` after a successful refresh from `origin`.
+
+1. Resolve the explicit ref to one commit from the successful refresh. Require evidence that the refresh fetched the configured target in this check. Fail on a missing or stale ref, a failed refresh, or a ref outside the configured allowlist. Resolve and read the exact dated path from that commit tree. Require a regular Git blob entry. Read the committed bytes, including when the verifier's working tree contains a newer or different file.
+2. Decode the blob as UTF-8 and parse it as JSON. Require the embedded `date` to equal the expected date. Validate the current snapshot schema, including project entries and counts, `fleetPresence`, `missingFromProjects`, and `jaccard`. Validate optional sections when present and require the scheduled payload to cover at least one eligible project. Reuse the same validation contract for generation and verification. Preserve compatibility for historical consumers of legacy snapshots.
+3. Compare the committed blob object ID with the object ID recorded for the scheduled run's validated bytes. Use the repository's Git object format. Only a valid blob with the expected ID can pass. A valid same-date substitute, an earlier snapshot, a local file, a successful command, or a pending PR cannot satisfy this check.
+4. Record the expected date, ref, resolved commit, exact path, expected and observed object IDs when available, and verdict. Record fetch or ref failure as `unverifiable`, a missing dated path as `missing`, and invalid payload or different bytes as `invalid` or `mismatch`, respectively. Report absent producer evidence separately. A valid integrated blob without matching producer evidence is `unverifiable`. Every non-pass result raises a date-specific operator signal with the failing condition. Retain the evidence required to retry delivery or investigate the gap.
+
+The generation receipt establishes which bytes to expect. The verifier establishes which bytes reached integration. The existing freshness audit continues to surface sustained gaps at its established thresholds.
+
+### 10.4 Regression and acceptance tests
+
+Use a fixture clock, temporary directories, and local Git fixture repositories. Exercise the production entry points with test dependencies for the scheduler, model, review budget, and integration refresh.
+
+| ID | Fixture | Required observation |
+|---|---|---|
+| FR-1 | Baseline-only, Friday FULL, exhausted review budget, and unavailable provider | Preflight runs once before review eligibility. Every case can produce the same dated artifact from the same inputs. The budget or provider outcome has its own status. |
+| FR-2 | UTC/KST midnight boundary, different host timezones, and retry on the following KST date | The scheduled instant fixes the same filename and payload date everywhere. Missing or impossible dates fail before any write. A retry compares only against older snapshots. |
+| FR-3 | Same inputs with permuted discovery order and concurrent attempts | Serialization yields identical bytes. The lock permits one scheduled writer. An identical retry reuses the file, and a conflicting retry cannot replace recorded bytes. |
+| FR-4 | Partial write, flush or rename failure, and interruption before or after rename | Failure before rename preserves the old state. A restart after rename reconciles the pending receipt with the exact valid bytes. Temporary files cannot satisfy generation or verification. |
+| FR-5 | Valid root and fleet fixtures, broken graph, missing fleet source, transient checkout, and registry-excluded project | Valid generation records only eligible projects. Broken required inputs fail visibly. Known transient entries follow the current format. The excluded project contributes no data. |
+| FR-6 | Exact blob on the explicit integration ref, with a different worktree and `HEAD` | Verification passes on the pinned integration commit. A ref move during the check cannot alter that commit's verdict. |
+| FR-7 | Yesterday's file, local-only file, PR-only file, missing evidence, fetch failure, and wrong ref | Each condition yields a non-pass verdict and an operator signal. A verified exact blob remains the only pass case. |
+| FR-8 | Truncated JSON, invalid UTF-8, wrong embedded date, malformed nested values, symlink entry, and different but valid same-date bytes | Verification rejects every invalid payload or entry. A same-date valid substitute yields `mismatch`. |
+| FR-9 | Review skipped after preflight, protected delivery blocked, then successful retry | Generation and integration report separate outcomes. The independent check flags the gap, then passes when the original bytes reach integration. The retry leaves unrelated changes out of delivery. |
+
+Run the existing fleet-report, transient snapshot, weekly ledger, and snapshot-freshness suites. Verify the legacy JSON and dashboard behavior and Item B's root-only activation and existing WARN/FAIL boundaries. Demonstrate FR-1, FR-4, and FR-7 failing against the old behavior or an equivalent negative fixture before accepting the replacement.
+
+### 10.5 Implementation plan and platform impact
+
+| Surface | Proposed follow-up after approval |
+|---|---|
+| `scripts/skill-graph-fleet-report.ts` and L0 snapshot helpers | Reuse reporting and serialization. Add explicit-date automation, atomic replacement, content validation, and generation evidence. |
+| Workspace-root scheduler and integration verifier | Add the deterministic preflight and independent read-only check. Reuse existing state, lock, and protected integration paths. Add a Git fixture for the explicit-ref contract. |
+| Versioned runner prompt and `prompts.manifest.json` | Move Section R1 to consumption of preflight evidence. Apply any prompt-byte changes through the ratified prompt-integrity process after separate deployment authorization. |
+| Tests and script/spec registries | Add the regressions under `tests/unit/` and refresh the existing spec and script records when implementation lands. |
+
+| Platform | Impact |
+|---|---|
+| Codex in Orca | The root scheduled entry point runs the preflight before launching the model-facing review. The verifier runs outside that session. |
+| Claude Code and Hermes | Root manual report commands keep their CLI behavior. The design changes no platform instructions or hooks. |
+| Antigravity | Root manual report commands keep their CLI behavior. Antigravity has no role in the scheduled entry point, so its instructions need no edit. |
+| `templates/common` | This follow-up adds workspace-root producer and verifier behavior. Existing shared freshness helpers keep their current contract. |
+
+Keep filesystem replacement within one directory on Unix and Windows. Report a failed replacement directly if the platform cannot atomically replace the file. Invoke Git without shell expansion for verifier inputs. Provide plain-text verdicts and machine-readable evidence for the operator. This is backend tooling. Browser preview and user-facing accessibility checks are outside this revision's scope.
+
+### 10.6 Trade-offs and approval boundary
+
+- Moving the sweep earlier within Section R1 still makes generation depend on an active model session and an eligible STEP C. A deterministic preflight gives generation a separate execution path. It also needs deliberate delivery wiring because the old PR path belongs to STEP C.
+- A fresh filename or a successful producer log measures local activity. Exact committed-blob verification measures integration. Keeping both signals preserves the backlog age warning and identifies the specific failed date.
+- Rejecting an unavailable fleet source is stricter than best-effort interactive reporting. It prevents an incomplete isolated checkout from creating a healthy-looking production result. Deliberate transient exclusions stay visible through the existing payload contract.
+- The owner approved the exact-ref proposal and the 13:00 KST verification deadline together. Exercise generation, protected delivery, and verification in isolated fixtures before requesting live rollout. Rollback restores the prior scheduled route and retains dated artifacts already integrated. Live deployment requires separate authorization.
+
+### 10.7 Repo-side invocation and rollout boundary
+
+The preflight CLI accepts the scheduler's original KST calendar date, a run ID, an absolute durable state directory outside the disposable checkout, and the checkout root:
+
+```sh
+bun scripts/fleet-snapshot-preflight.ts --repo "$RUN_CHECKOUT" --state-dir "$DURABLE_STATE" --date "$SCHEDULED_KST_DATE" --run-id "$RUN_ID" --timeout-ms 120000 --fleet-manifest "$FLEET_MANIFEST" --projects-dir "$FLEET_PROJECTS"
+```
+
+The caller supplies `--fleet-manifest` as a JSON array of the complete authoritative fleet project IDs and `--projects-dir` as the directory containing their independent checkouts (default `Projects/`). The exclusions registry alone is not a complete roster; operations must maintain and validate this manifest against the authoritative fleet source before deployment. Each listed ID must be eligible, unique, and present as an independent checkout; deliberately transient branches remain excluded and recorded. An absent source or required projection fails generation. The caller must perform the existing global stop and run-lock checks and invoke preflight before model startup or review budget decisions. The preflight additionally serializes cooperating attempts sharing the state directory with `automation-fleet-snapshot-preflight.lock`. A stale lock requires operator recovery through `automation-lock.ts`; no automatic stale takeover occurs. This lock is local-host coordination, not a distributed lock. The receipt and artifact remain at `$DURABLE_STATE/fleet-snapshot/<date>/receipt.json` and `snapshot.json`. Preserve both until verification or incident closure. An existing target without a receipt, changed target, or altered saved artifact fails closed. An interrupted pending receipt is reconciled using the saved bytes; retries do not generate a replacement.
+
+For independent verification, refresh the allowlisted integration ref in a separate checkout, then supply the receipt's `objectId`:
+
+```sh
+bun scripts/verify-fleet-snapshot.ts --repo "$VERIFY_CHECKOUT" --date "$SCHEDULED_KST_DATE" --ref refs/remotes/origin/main --allow-ref refs/remotes/origin/main --expected-blob "$PRODUCER_OBJECT_ID"
+```
+
+The verifier emits JSON evidence and checks the remote target independently; retain its output separately from generation evidence. Protected delivery must stage only the receipt's dated path and use the existing approved integration process. This repository-side slice does not wire the scheduler, global stop, protected delivery, review consumer, or independent verifier schedule. The protected prompt and live automation remain unchanged; production rollout requires separate authorization and end-to-end exercise of those surfaces.
