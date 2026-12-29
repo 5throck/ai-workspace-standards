@@ -10,7 +10,7 @@
 
 - **Agents**: 9
 - **Skills**: 62
-- **Scripts**: 166 *(top-level CLI scripts; library/helper modules under `scripts/lib/`, `scripts/helpers/`, `scripts/hooks/`, and `scripts/validators/` plus experiment files under `scripts/experiments/` are excluded here — `scripts/SCRIPTS.md` is the full registry)*
+- **Scripts**: 168 *(top-level CLI scripts; library/helper modules under `scripts/lib/`, `scripts/helpers/`, `scripts/hooks/`, and `scripts/validators/` plus experiment files under `scripts/experiments/` are excluded here — `scripts/SCRIPTS.md` is the full registry)*
 - **Commands**: 7
 
 ---
@@ -149,6 +149,7 @@
 | fix-script-versions.ts | 1.1.1 | scripts/fix-script-versions.ts | fs, path |
 | fleet-list.ts | 1.2.0 | scripts/fleet-list.ts | path |
 | fleet-script-parity.ts | 1.5.0 | scripts/fleet-script-parity.ts | crypto, fs, path |
+| fleet-snapshot-preflight.ts | 1.0.0 | scripts/fleet-snapshot-preflight.ts | child_process, crypto, fs, path |
 | fleet-visibility-check.ts | 1.0.0 | scripts/fleet-visibility-check.ts | child_process, fs, path |
 | gen-pr-body.ts | 1.2.1 | scripts/gen-pr-body.ts | bun, fs |
 | generate-ide-rules.ts | 1.0.1 | scripts/generate-ide-rules.ts | fs, path |
@@ -262,6 +263,7 @@
 | verify-agent-deliverables.ts | 1.0.1 | scripts/verify-agent-deliverables.ts | fs |
 | verify-country-prune.ts | 1.2.0 | scripts/verify-country-prune.ts | child_process, fs, os, path, url |
 | verify-delivered-versions.ts | 1.4.0 | scripts/verify-delivered-versions.ts | crypto, fs, path |
+| verify-fleet-snapshot.ts | 1.0.0 | scripts/verify-fleet-snapshot.ts | child_process, fs, os, path |
 | verify-memory.ts | 1.5.0 | scripts/verify-memory.ts | fs, path |
 | verify-new-project-tests.ts | 1.0.3 | scripts/verify-new-project-tests.ts | fs |
 | verify-platform-lifecycle.ts | 1.6.2 | scripts/verify-platform-lifecycle.ts | fs, path |

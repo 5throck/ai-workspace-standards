@@ -224,9 +224,10 @@
  *
  * Usage:
  *   bun scripts/skill-graph-fleet-report.ts [--json] [--snapshot-dir <dir>]
- *       [--html <path>] [--no-html] [--help]
+ *       [--html <path>] [--no-html] [--expected-date YYYY-MM-DD] [--help]
  *
  * Options:
+ *   --expected-date <d> strict automation date (YYYY-MM-DD)
  *   --json              print the snapshot JSON instead of the human report
  *   --snapshot-dir <d>  snapshot output directory (default:
  *                       memory/skill-graph-metrics; root-backfill.json lives
@@ -241,7 +242,7 @@
  * @module skill-graph-fleet-report
  */
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -249,8 +250,10 @@ import { checkoutBranch, checkoutHead, filterTransientCheckouts } from "./lib/gi
 import { gitCleanEnv } from "./lib/git-env.ts";
 import { isFleetMember, listFleetProjects } from "./lib/fleet.ts";
 import { localDateISO } from "./lib/local-date.ts";
+import { atomicWriteFile } from "./lib/atomic-file.ts";
 import { PLATFORM_MIRROR_DIRS } from "./lib/platforms.ts";
 import { capabilityOf, loadSkillGraph, nameOf, upgradeSkillGraph } from "./lib/skill-graph-compat.ts";
+import { validateFleetSnapshot } from "./lib/fleet-snapshot-validation.ts";
 import type { SkillGraphNodeV2, SkillGraphV2 } from "./lib/skill-graph-compat.ts";
 
 const VERSION = "2.9.2";
@@ -1391,6 +1394,16 @@ export interface FleetReportArgs {
   htmlPath: string | null;
   /** v2.5.0: --no-html (skips the emission entirely; wins over --html). */
   noHtml: boolean;
+  expectedDate: string | null;
+  projectsDir: string;
+  fleetManifest: string | null;
+}
+
+/** Validate the literal calendar date before it can be used in any path. */
+export function isValidExpectedDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000")) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
 /**
@@ -1403,6 +1416,9 @@ export function parseArgs(argv: string[] = process.argv.slice(2)): FleetReportAr
   let help = false;
   let htmlPath: string | null = null;
   let noHtml = false;
+  let expectedDate: string | null = null;
+  let projectsDir = "Projects";
+  let fleetManifest: string | null = null;
   const usageExit = (flag: string): never => {
     console.error(`❌ skill-graph-fleet-report: ${flag} requires a value (usage error).`);
     process.exit(1);
@@ -1414,6 +1430,17 @@ export function parseArgs(argv: string[] = process.argv.slice(2)): FleetReportAr
       const val = argv[++i];
       if (val === undefined) usageExit("--snapshot-dir");
       snapshotDir = val;
+    } else if (argv[i] === "--expected-date") {
+      const val = argv[++i];
+      if (val === undefined || !isValidExpectedDate(val))
+        throw new Error("--expected-date requires a valid YYYY-MM-DD calendar date");
+      expectedDate = val;
+    } else if (argv[i] === "--projects-dir" || argv[i] === "--fleet-manifest") {
+      const flag = argv[i];
+      const val = argv[++i];
+      if (!val || val.startsWith("--")) usageExit(flag);
+      if (flag === "--projects-dir") projectsDir = val;
+      else fleetManifest = val;
     } else if (argv[i] === "--no-html") noHtml = true;
     else if (argv[i] === "--html") {
       const val = argv[++i];
@@ -1421,7 +1448,7 @@ export function parseArgs(argv: string[] = process.argv.slice(2)): FleetReportAr
       htmlPath = val;
     }
   }
-  return { json, snapshotDir, help, htmlPath, noHtml };
+  return { json, snapshotDir, help, htmlPath, noHtml, expectedDate, projectsDir, fleetManifest };
 }
 
 /**
@@ -3408,12 +3435,12 @@ select(0);
 }
 
 export async function main(): Promise<void> {
-  const { json, snapshotDir, help, htmlPath, noHtml } = parseArgs();
+  const { json, snapshotDir, help, htmlPath, noHtml, expectedDate, projectsDir, fleetManifest } = parseArgs();
   if (help) {
     console.log(`skill-graph-fleet-report.ts v${VERSION} — read-only fleet analytics over per-project skill graphs (skill-graph-analytics skill Step 1).
 
 Usage:
-  bun scripts/skill-graph-fleet-report.ts [--json] [--snapshot-dir <dir>] [--html <path>] [--no-html]
+  bun scripts/skill-graph-fleet-report.ts [--json] [--snapshot-dir <dir>] [--html <path>] [--no-html] [--expected-date YYYY-MM-DD --fleet-manifest FILE [--projects-dir DIR]]
 
 Reads docs/skill-graph.json + Projects/<co-x>/docs/skill-graph.json; writes only
 memory/skill-graph-metrics/snapshot-<YYYY-MM-DD>.json (one per date, overwrite
@@ -3427,14 +3454,39 @@ Read-only over all inputs.`);
     process.exit(0);
   }
 
-  const fleet = defaultProjects();
+  let fleet: ReturnType<typeof defaultProjects>;
+  if (expectedDate) {
+    if (!fleetManifest)
+      throw new Error("dated generation requires --fleet-manifest with the authoritative project IDs");
+    const ids: unknown = JSON.parse(readFileSync(fleetManifest, "utf8"));
+    if (
+      !Array.isArray(ids) ||
+      ids.length === 0 ||
+      !ids.every((id) => typeof id === "string" && /^co-[a-z0-9-]{1,40}$/.test(id) && isFleetMember(id)) ||
+      new Set(ids).size !== ids.length
+    )
+      throw new Error("invalid fleet manifest");
+    const candidates = (ids as string[]).sort().map((id) => join(projectsDir, id));
+    for (const project of candidates) {
+      try {
+        if (!statSync(project).isDirectory() || !statSync(join(project, ".git")).isDirectory()) throw new Error();
+      } catch {
+        throw new Error(`required fleet checkout missing or a husk: ${project}`);
+      }
+    }
+    fleet = filterTransientCheckouts(candidates, checkoutBranch);
+  } else {
+    if (fleetManifest || projectsDir !== "Projects")
+      throw new Error("--projects-dir and --fleet-manifest require --expected-date");
+    fleet = defaultProjects();
+  }
   const fleetInfo = {
     count: fleet.projects.length + fleet.skipped.length,
     members: [...fleet.projects, ...fleet.skipped.map((s) => s.name)].map((p) => p.split(/[\\/]/).pop() ?? p).sort(),
     transientAbsent: fleet.skipped.map((s) => s.name.split(/[\\/]/).pop() ?? s.name),
   };
 
-  const today = localDateISO();
+  const today = expectedDate ?? localDateISO();
   const graphPaths: Array<{ name: string; path: string }> = [{ name: "root", path: join("docs", "skill-graph.json") }];
   for (const project of fleet.projects) {
     graphPaths.push({ name: project.split(/[\\/]/).pop() ?? project, path: join(project, "docs", "skill-graph.json") });
@@ -3476,6 +3528,10 @@ Read-only over all inputs.`);
       edges: graph.edges?.length ?? 0,
       skills: skillNodeCount(graph),
     });
+  }
+
+  if (expectedDate && (!existsSync(projectsDir) || !rootGraph || stats.length === 0 || skipped.length > 0)) {
+    throw new Error("automation requires a root graph and every eligible fleet graph, with at least one project");
   }
 
   const loadedCount = stats.length + (rootGraph ? 1 : 0);
@@ -3593,9 +3649,13 @@ Read-only over all inputs.`);
     snapshot.transient = buildTransientEntries(fleet.skipped);
   }
 
+  const serialized = serializeSnapshot(snapshot);
+  const payload = JSON.parse(serialized) as Snapshot;
+  const validationError = validateFleetSnapshot(payload, today, expectedDate !== null);
+  if (validationError) throw new Error(`invalid serialized snapshot: ${validationError}`);
   mkdirSync(snapshotDir, { recursive: true });
   const snapshotFile = join(snapshotDir, `snapshot-${today}.json`);
-  writeFileSync(snapshotFile, serializeSnapshot(snapshot));
+  atomicWriteFile(snapshotFile, serialized);
   // --json consumers parse stdout as pure JSON: the status line goes to stderr there.
   const statusLine = `📦 snapshot → ${snapshotFile}${previous ? ` (diffed vs snapshot-${previous.date}.json)` : " (baseline — no previous snapshot)"}`;
   if (json) console.error(statusLine);
