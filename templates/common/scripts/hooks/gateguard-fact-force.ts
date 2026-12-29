@@ -28,7 +28,12 @@
  * A damaged or unreadable marker counts as absent.
  * GateGuard is a reminder, not a security boundary.
  *
- * @version 1.7.0
+ * @version 1.7.1
+ *
+ * v1.7.1 (2026-12-29): the safe list also applies to the absolute paths that hosts send.
+ * A path is compared relative to the project root (the nearest directory at or above
+ * the payload `cwd` that holds `.git`), with symlinks resolved. A path outside the root
+ * or a nested look-alike such as `src/memory/x.ts` stays gated.
  *
  * v1.7.0 (2026-12-29, design docs/designs/2026-12-27-gateguard-platform-coverage-design.md, D5):
  * Codex arm: reads every V4A file header in `tool_input.command` of `apply_patch`
@@ -75,7 +80,7 @@
  */
 
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 
@@ -137,10 +142,36 @@ function moduleFromPath(filePath: string): string {
   return dotIdx === -1 ? b : b.slice(0, dotIdx);
 }
 
+/** Nearest directory at or above `start` that holds `.git`, or null. */
+function projectRootFrom(start: string): string | null {
+  let dir = resolve(start);
+  while (!existsSync(join(dir, ".git"))) {
+    const parent = dirname(dir);
+    if (parent === dir) return null;
+    dir = parent;
+  }
+  return dir;
+}
+
+/** Real path of `p`; for a file that does not exist yet, symlinks resolve in the part that does. */
+function realPath(p: string): string {
+  try {
+    return realpathSync.native(p);
+  } catch {
+    const parent = dirname(p);
+    return parent === p ? p : join(realPath(parent), basename(p));
+  }
+}
+
 /** Check if the file path is in the safe-list and should not be gated. */
 function isSafePath(filePath: string): boolean {
   const normalized = normalizePath(filePath);
-  return SAFE_PATH_PREFIXES.some((prefix) => normalized.startsWith(prefix));
+  if (SAFE_PATH_PREFIXES.some((prefix) => normalized.startsWith(prefix))) return true;
+  // Hosts send absolute paths, so also compare relative to the project root.
+  const root = projectRootFrom(searchCwd);
+  if (!root) return false;
+  const rel = normalizePath(relative(realPath(root), realPath(resolve(searchCwd, filePath))));
+  return SAFE_PATH_PREFIXES.some((prefix) => (prefix.endsWith("/") ? rel.startsWith(prefix) : rel === prefix));
 }
 
 /** Check if the file is a governed config file (non-code, reference-based gating). */
