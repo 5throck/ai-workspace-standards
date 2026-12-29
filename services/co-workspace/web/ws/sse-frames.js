@@ -60,6 +60,8 @@ export function turnTransition(state, event) {
       return state === "streaming" || state === "queued" ? "complete" : state;
     case "streamError": // terminal `error` payload in the stream
       return state === "streaming" || state === "queued" ? "error" : state;
+    case "failedExit": // terminal `done` frame carrying a non-zero exitCode
+      return state === "streaming" || state === "queued" ? "error" : state;
     case "cancelled": // run-id cancel acknowledged by the server
       return state === "queued" || state === "streaming" ? "stopped" : state;
     case "disconnected": // network/fetch failure mid-stream

@@ -256,6 +256,7 @@ function fakeDockerScript(capture: string): string {
   const cap = JSON.stringify(capture);
   return `#!/usr/bin/env bun
 import { writeFileSync } from "node:fs";
+await Bun.stdin.text();
 writeFileSync(${cap}, JSON.stringify({ argv: process.argv, env: process.env }));
 const argv = process.argv;
 const i = argv.indexOf("--entrypoint");

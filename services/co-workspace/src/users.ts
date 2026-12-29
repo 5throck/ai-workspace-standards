@@ -427,6 +427,18 @@ export class UserStore {
   /** R3: self-service password change. The caller must have verified the current
    * credential. The session that performed the change survives (SEC-06: every OTHER
    * session of the user is invalidated). */
+  /** Settings-profile design (read-only account email state): booleans only — the raw
+   * address and its hash never leave the store (PII-safe accounts keep only the hash). */
+  emailState(userId: string): { configured: boolean; changePending: boolean } {
+    const row = this.db.query("SELECT email_hash FROM users WHERE id = ?").get(userId) as
+      | { email_hash: string | null }
+      | null;
+    const pending = this.db
+      .query("SELECT 1 AS x FROM pending_verifications WHERE user_id = ? AND expires_at > ?")
+      .get(userId, new Date().toISOString());
+    return { configured: Boolean(row?.email_hash && row.email_hash.length > 0), changePending: Boolean(pending) };
+  }
+
   changePassword(userId: string, newPassword: string, keepToken?: string | null): UserRecord | null {
     const user = this.findById(userId);
     if (!user) return null;

@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-27-co-workspace-settings-profile-design",
+  "title": "co workspace settings profile design",
+  "file": "docs/designs/2026-12-27-co-workspace-settings-profile-design.md",
+  "status": "implemented",
+  "source": "manual",
+  "created": "2026-12-27",
+  "last_updated": "2026-12-28",
+  "review_notes": "Implemented scope-grouped account settings and direct scope tabs. The pre-change synthetic baseline used a selected personal team with the user as owner: 12, 13, and 17 keys to reach language, theme, and retention. Independent browser checks recorded 5, 6, and 5 keys respectively at 375 and 1280 CSS pixels, at default and 140% text size. Settings regression coverage passed. The real-provider comparative protocol remains a separate evaluation."
+}

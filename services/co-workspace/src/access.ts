@@ -272,6 +272,26 @@ export function streamAuthGuard(state: GatewayState, token: string, tenantId: st
 
 /** SEC-01: tenant access requires owner match, admin role, live group membership (shared
  * teams), or the Phase 0 open mode (no keys, no login requirement, anonymous-owned tenant). */
+/** Principal-based live tenant access — the requireTenantAccess rules minus request/
+ * session resolution (conversation-resume slice 2): the serialized turn path re-checks
+ * that the submitter STILL has team access at history-write time. */
+export function principalHasTenantAccess(state: GatewayState, principal: string, rec: TenantRecord): boolean {
+  // Archived tenants are inaccessible to EVERYONE through member surfaces (the same
+  // quarantine rule requireTenantAccess enforces before its admin bypass).
+  if (rec.archivedAt) return false;
+  const openMode = state.cfg.apiKeys.length === 0 && !state.cfg.loginRequired;
+  if (openMode && (rec.ownerPrincipal ?? "anonymous") === "anonymous") return true;
+  if (principal === rec.ownerPrincipal) return true;
+  if (rec.teamKind === "shared") {
+    const ownerGroup = rec.ownerGroup
+      ?? (rec.ownerPrincipal?.startsWith("group:") ? rec.ownerPrincipal.slice("group:".length) : undefined);
+    if (ownerGroup && state.users.groupsOf(principal).some((g) => g.groupId === ownerGroup)) return true;
+  }
+  const user = state.users.findByPrincipal(principal);
+  if (user && user.role === "admin" && Boolean(user.passwordHash)) return true;
+  return false;
+}
+
 export function requireTenantAccess(state: GatewayState, req: Request, rec: TenantRecord): void {
   // Round-3 quarantine (group-delete side effect, QA S2): an archived tenant is inaccessible
   // to EVERYONE through the member surfaces — no detail view, no files, no turns. Checked

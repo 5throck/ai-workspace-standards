@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-27-co-workspace-file-workflow-design",
+  "title": "co workspace file workflow design",
+  "file": "docs/designs/2026-12-27-co-workspace-file-workflow-design.md",
+  "status": "implemented",
+  "source": "manual",
+  "created": "2026-12-27",
+  "last_updated": "2026-12-27",
+  "review_notes": "Implemented in this worktree (feat/co-workspace-reliability): GET /tenants/:id/download/<path> (same tenant gate + root selection incl. attached scratch, confinement/denylist, regular files only, one verified fstat handle, 10 MiB cap with typed 413, octet-stream + attachment disposition with checked basename (RFC 5987 UTF-8 + ASCII fallback), nosniff, no-store, no internal paths); Files panel keyboard-operable rows (open button + per-file Download, stale-suppressed owned downloads, Blob object-URL revoked after use); text preview route/shape unchanged; composer attachment rows Waiting/Uploading/Ready/Failed with indeterminate indicator, ready-count live status, per-file explicit retry of the retained File, draft editable during staging, Send gated on pending uploads and unresolved failures, focus preserved on removal. Evidence: in-process gateway download suite (bytes/disposition/headers/cap boundary/owner+shared+unrelated auth/excluded entries/attached scratch/preview shape), Playwright desktop+375px Korean/English browser suite, full bun suite + tsc recorded in this session."
+}

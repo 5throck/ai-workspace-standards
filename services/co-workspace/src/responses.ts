@@ -9,7 +9,8 @@ import type { GatewayState } from "./state";
 import { assertPrincipalQuota, assertQuota } from "./access";
 import { effectivePolicyFor } from "./policy";
 import { runChat, usageSummary } from "./chat";
-import { beginRun, finishQueuedRun } from "./runs";
+import { beginRun, finishQueuedRun, isTerminal } from "./runs";
+import { RECOVERY_RESPONSE_HEADER, armTransportLossRecovery, cancelRunFromRecovery, markRunRecoveryEligible } from "./recovery";
 import type { RedactionSet } from "./redaction";
 import type { CallerKind } from "./variable-store";
 
@@ -34,9 +35,20 @@ export function nativeChatResponse(
   callerKind: CallerKind = "none",
   streamGuard?: () => boolean,
   attachmentTurn?: { turnId: string; attachmentIds: string[] },
+  /** Conversation-resume slice 2 (question-slice review): explicit trusted native UI
+   * surface — passed ONLY by the native browser chat route; compatible APIs never. */
+  nativeUiSurface?: boolean,
+  /** Browser reconnect (design 2026-12-28): eligible native modular-browser run (flag on +
+   * cookie session + explicit client capability). Off/ineligible keeps existing behavior. */
+  recoveryEligible?: boolean,
 ): Response {
   // Stage 2 run-scoped handle: issued at dispatch, bound to tenant + submitting principal.
   const run = beginRun(state, rec.tenantId, actingPrincipal ?? "anonymous");
+  // Browser reconnect: eligible runs are decoupled from the response transport for a fixed
+  // grace window; the run record carries the association to the stored turn UUID.
+  const reconnectActive = state.cfg.browserReconnect === true && recoveryEligible === true;
+  const recoveryTurnId = reconnectActive ? crypto.randomUUID() : undefined;
+  if (reconnectActive && recoveryTurnId) markRunRecoveryEligible(state, run, recoveryTurnId);
   const attachmentOwner =
     attachmentTurn && attachmentTurn.attachmentIds.length > 0
       ? { principal: actingPrincipal ?? "anonymous", tenantId: rec.tenantId, turnId: attachmentTurn.turnId }
@@ -57,7 +69,9 @@ export function nativeChatResponse(
         while (Date.now() < deadline) {
           // Fix round 1 (review item 1): the guard is re-checked every provisioning tick
           // — a revocation during the wait closes the stream BEFORE the turn spawns.
+          if (reconnectActive && run.cancelRequested) return; // queued cancel prevents spawn
           if (streamGuard && !streamGuard()) {
+            if (reconnectActive) cancelRunFromRecovery(state, run, "revoked");
             sink.close();
             return;
           }
@@ -68,7 +82,7 @@ export function nativeChatResponse(
               `: provisioning: ${last ? `[${last.stage}] ${last.label}` : current.status + "…"}\n\n`,
             ),
           );
-          if (current.status !== "provisioning" || sink.isClosed()) break;
+          if (current.status !== "provisioning" || (sink.isClosed() && !reconnectActive)) break;
           await Bun.sleep(1000);
         }
         if (current.status === "failed") {
@@ -80,14 +94,25 @@ export function nativeChatResponse(
       }
       assertQuota(state.cfg, current, undefined, effectivePolicyFor(state, current.ownerPrincipal ?? "anonymous"));
       assertPrincipalQuota(state, current.ownerPrincipal ?? "anonymous");
-      if (sink.isClosed()) return;
+      if (reconnectActive && run.cancelRequested) return; // Stop/deadline while queued — no spawn
+      if (sink.isClosed() && !reconnectActive) return;
       // T-20260930-010: show the silent thinking phase immediately and keep the
       // connection warm while the model works (native clients already see every raw
       // Hermes event; the comment frames cover the gap before the first event).
       const enc = new TextEncoder();
       sink.enqueue(enc.encode(": thinking…\n\n"));
-      startHeartbeat(sink, streamGuard);
+      // The guarded heartbeat stays a live revocation path: for an eligible reconnect run
+      // a failed guard also marks the exact run cancelled (no later successful exit).
+      const liveGuard = streamGuard
+        ? () => {
+            if (streamGuard()) return true;
+            if (reconnectActive) cancelRunFromRecovery(state, run, "revoked");
+            return false;
+          }
+        : undefined;
+      startHeartbeat(sink, liveGuard);
       if (streamGuard && !streamGuard()) {
+        if (reconnectActive) cancelRunFromRecovery(state, run, "revoked");
         sink.close(); // revoked between stream open and spawn — no turn
         return;
       }
@@ -113,16 +138,23 @@ export function nativeChatResponse(
         callerKind,
         run.runId,
         attachmentTurn,
+        nativeUiSurface,
+        recoveryTurnId,
+        streamGuard, // live authorization recheck after queued awaits, before spawn
       ).catch((err) => {
         runChatRejected = true;
         throw err;
       });
+      // An acknowledged exact-run Stop/deadline/revocation wins over a later successful
+      // runtime exit: never emit a success envelope (exit 0 / replacement answer) for a
+      // cancelled run. Non-zero killed exits keep their legacy exit code.
+      const cancelled = run.cancelRequested;
       sink.enqueue(
         sseData({
           type: "done",
           sessionId: result.sessionId ?? null,
-          exitCode: result.exitCode,
-          finalText: result.finalText,
+          exitCode: cancelled && result.exitCode === 0 ? null : result.exitCode,
+          finalText: cancelled ? null : result.finalText,
           usage: usageSummary(result),
         }),
       );
@@ -135,8 +167,16 @@ export function nativeChatResponse(
       if (attachmentOwner && !attachmentsHandedOff) await releaseStagedAttachments();
       finishQueuedRun(state, run.runId, "failed"); // dispatch settled before runChat
     }
-  }, redaction);
-  return new Response(stream, { headers: { ...SSE_HEADERS, "x-run-id": run.runId } });
+  }, redaction, reconnectActive ? {
+    deferTransportCancel: true,
+    onTransportLoss: () => {
+      armTransportLossRecovery(state, run, streamGuard);
+    },
+  } : undefined);
+  // Eligible runs advertise recovery support on the successful chat response.
+  const responseHeaders: Record<string, string> = { ...SSE_HEADERS, "x-run-id": run.runId };
+  if (reconnectActive) responseHeaders[RECOVERY_RESPONSE_HEADER] = "1";
+  return new Response(stream, { headers: responseHeaders });
 }
 
 /** OpenAI chat completions: stream=true → role chunk, content chunks, finish chunk, [DONE];

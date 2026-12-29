@@ -133,7 +133,9 @@ describe("fix round 1 — Atlas + switcher in a real browser (deterministic, sel
     const browser = await chromium!.launch();
     try {
       const adminCookie = await cookieFor("root-a", "admin-password-1");
-      const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+      // Deterministic locale: the console copy (team index, shared badge) is asserted in
+      // English regardless of the host browser's system locale.
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "en-US" });
       await ctx.addCookies([{ name: "gw_session", value: adminCookie.split("=")[1]!, domain: "127.0.0.1", path: "/" }]);
       const page = await ctx.newPage();
       await page.goto(`${baseUrl}/admin/atlas`);
@@ -190,7 +192,9 @@ describe("fix round 1 — Atlas + switcher in a real browser (deterministic, sel
     const browser = await chromium!.launch();
     try {
       const memberCookie = await cookieFor("alice", "member-password-1");
-      const ctx = await browser.newContext({ viewport: { width: 320, height: 640 } });
+      // Deterministic locale: the palette copy ("shared" / "ready" chips) is asserted in
+      // English regardless of the host browser's system locale.
+      const ctx = await browser.newContext({ viewport: { width: 320, height: 640 }, locale: "en-US" });
       await ctx.addCookies([{ name: "gw_session", value: memberCookie.split("=")[1]!, domain: "127.0.0.1", path: "/" }]);
       const page = await ctx.newPage();
       await page.goto(`${baseUrl}/`);
@@ -428,8 +432,10 @@ describe("fix round 1 — Atlas + switcher in a real browser (deterministic, sel
       const sidebarText = await page.textContent(".ws-sidebar");
       expect(sidebarText).toContain("Architecture Team");
       expect(sidebarText).toContain("Shared Architecture");
-      // The modular shell uses the same authorized switcher as the legacy UI.
-      await page.locator(".ws-topbar button").first().click();
+      // The modular shell uses the same authorized switcher as the legacy UI — selected
+      // semantically by accessible name (the first topbar button is no longer positional:
+      // the workspace header carries the home-search action before the switcher).
+      await page.getByRole("button", { name: "Switch team (Ctrl+K)" }).click();
       await page.waitForSelector(".tsw-overlay.open [role=option]");
       expect(await page.locator(".tsw-overlay").innerText()).toContain("Architecture Team");
       await page.keyboard.press("Escape");
@@ -490,9 +496,10 @@ describe("fix round 1 — Atlas + switcher in a real browser (deterministic, sel
       await page.waitForFunction(() => (document.querySelector(".ws-sidebar")?.textContent ?? "").includes("New team"), null, { timeout: 10_000 });
       await page.waitForFunction(() => !document.querySelector(".ws-sidebar .status-chip.provisioning"), null, { timeout: 10_000 });
 
-      // Korean locale live switch on the modular shell.
+      // Korean locale live switch on the modular shell (the brand lives in the TOPBAR of
+      // the modular shell — the sidebar hosts teams/artifacts/auth regions only).
       await page.selectOption(".langSel", "ko");
-      await page.waitForFunction(() => (document.querySelector(".ws-sidebar .brand")?.textContent ?? "").includes("팀"), null, { timeout: 5000 });
+      await page.waitForFunction(() => (document.querySelector(".ws-topbar .brand")?.textContent ?? "").includes("팀"), null, { timeout: 5000 });
       await page.selectOption(".langSel", "en");
 
       // 200% zoom equivalent (1280×800 → 640×400 CSS px): no horizontal overflow.
@@ -567,16 +574,20 @@ describe("fix round 1 — Atlas + switcher in a real browser (deterministic, sel
       // Voice controls exist but stay hidden until enabled in the account modal.
       expect(await page.locator(".ws-voice-orb").count()).toBe(1);
       expect(await page.locator(".ws-voice-orb.ws-hidden").count()).toBe(1);
-      await page.click(".ws-auth .ws-btn.icon >> nth=0");
-      await page.waitForSelector("#ws-ac-voice-toggle", { timeout: 5000 });
-      expect(await page.textContent("#ws-ac-voice-toggle")).toContain("disabled");
-      // Email change fields present; verification-key row hidden before requesting.
+      await page.click(".ws-auth .ws-account-settings"); // settings/profile: visible labeled entry
+      await page.waitForSelector("#ws-scope-tab-account", { timeout: 5000 }); // dialog opens on Account
+      // Email change fields present with a persistent visible label; verification-key
+      // row hidden before requesting. (Account scope, open by default.)
       expect(await page.locator("#ws-ac-email").count()).toBe(1);
-      expect(await page.locator("#ws-ac-email").getAttribute("aria-label")).toBeTruthy();
+      expect(await page.locator('label[for="ws-ac-email"]').textContent()).toBeTruthy();
       await page.locator("#ws-ac-close").focus();
       await page.keyboard.press("Tab");
       expect(await page.locator(".ws-account-modal .ws-modal").evaluate((el) => el.contains(document.activeElement))).toBe(true);
       expect(await page.locator("#ws-ac-verify-row.ws-hidden").count()).toBe(1);
+      // Voice availability lives in the This browser scope (direct scope navigation).
+      await page.click("#ws-scope-tab-browser");
+      await page.waitForSelector("#ws-scope-panel-browser:not([hidden])", { timeout: 5000 });
+      expect(await page.textContent("#ws-ac-voice-toggle")).toContain("disabled");
       await page.click("#ws-ac-voice-toggle");
       expect(await page.textContent("#ws-ac-voice-toggle")).toContain("enabled");
       await page.click("#ws-ac-close");

@@ -6139,6 +6139,76 @@
       "review_notes": "co-newbiz PR #1366 merged at commit f50210fd3ce200d560f4f37ca933017b5a901137. Export gates EG1–EG4 and EG6 passed."
     },
     {
+      "id": "2026-12-27-co-workspace-conversation-resume-design",
+      "title": "co workspace conversation resume and search design",
+      "file": "docs/designs/2026-12-27-co-workspace-conversation-resume-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-27",
+      "last_updated": "2026-12-28",
+      "review_notes": "Implemented bounded, authorized answer and question history search, pagination and resume; optional question retention is gated by deployment attestation and team opt-in, with redaction, purge, and access checks described in ADR-0119. Legacy answer-only history remains supported. Gateway and browser regression coverage exercises search, retention and access. The formal real-provider comparison remains outstanding."
+    },
+    {
+      "id": "2026-12-27-co-workspace-file-workflow-design",
+      "title": "co workspace file workflow design",
+      "file": "docs/designs/2026-12-27-co-workspace-file-workflow-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-27",
+      "last_updated": "2026-12-27",
+      "review_notes": "Implemented in this worktree (feat/co-workspace-reliability): GET /tenants/:id/download/<path> (same tenant gate + root selection incl. attached scratch, confinement/denylist, regular files only, one verified fstat handle, 10 MiB cap with typed 413, octet-stream + attachment disposition with checked basename (RFC 5987 UTF-8 + ASCII fallback), nosniff, no-store, no internal paths); Files panel keyboard-operable rows (open button + per-file Download, stale-suppressed owned downloads, Blob object-URL revoked after use); text preview route/shape unchanged; composer attachment rows Waiting/Uploading/Ready/Failed with indeterminate indicator, ready-count live status, per-file explicit retry of the retained File, draft editable during staging, Send gated on pending uploads and unresolved failures, focus preserved on removal. Evidence: in-process gateway download suite (bytes/disposition/headers/cap boundary/owner+shared+unrelated auth/excluded entries/attached scratch/preview shape), Playwright desktop+375px Korean/English browser suite, full bun suite + tsc recorded in this session."
+    },
+    {
+      "id": "2026-12-27-co-workspace-home-conversation-search-design",
+      "title": "co workspace home conversation search design",
+      "file": "docs/designs/2026-12-27-co-workspace-home-conversation-search-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-27",
+      "last_updated": "2026-12-27",
+      "review_notes": "Implemented in this worktree (feat/co-workspace-reliability): workspace-level POST /search/conversations browser-session-only scanner (bounded: 50-entry registry window, 10 eligible teams, 20 results/request, 100-row/team question scan, body cap 413, typed 400, Cache-Control no-store, deterministic tenant-ID order, continuation {registryIndex,lastTeamId,lastSeq} re-checking live policy incl. opt-out/archive/seal/membership, no new storage, no query text in audit); eligible = non-archived, non-attached, questionsOn, unsealed, principalHasTenantAccess. UI: labeled topbar 'Search conversations' dialog (label+field, role=status, debounced 300ms, per-search + dismissal stale guards, More results, open-failed notice), validates the exact retained turn via the team's bounded history/query before switching, then selects the team, jumps History to the turn's page (presentTurn beforeSeq=seq+1) and hands focus to the composer; chat history settle no longer steals focus from an open modal. i18n ×4 locales. Evidence: co-workspace-home-search.test.ts (13 tests), co-workspace-home-search-browser.test.ts (5 flows: 1280 keyboard five-action, 375, Escape focus, stale delayed response, expired result keeps team+draft). Terra review follow-ups on home-search.js: input invalidates searchSeq + openSeq immediately (before the 300ms debounce), disables previous hit buttons and the More button right away, and paintHit/openHit carry an event-generation (hitsSeq) guard so queued/synthetic clicks on stale hits are dropped; openSeq per-selection generation ignores pending stale openHit on input change or another hit selection; per-dialog MutationObserver is stored on the dialog and disconnected on close (and on self-dismissal); More pagination is serialized (morePending + resultsSeq + continuation captured at call time) so a repeated activation cannot append the same cursor twice. Browser regression tests added (delayed responses): stale delayed search dropped during next debounce, pending validation ignored after query change, two quick selections open only the latest, observer disconnect counts balanced, immediate stale-hit disable + synthetic click ignored, serialized More append (1 request, 24 unique rows), plus source-guard pins; red/green verified against pre-fix code."
+    },
+    {
+      "id": "2026-12-27-co-workspace-settings-profile-design",
+      "title": "co workspace settings profile design",
+      "file": "docs/designs/2026-12-27-co-workspace-settings-profile-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-27",
+      "last_updated": "2026-12-28",
+      "review_notes": "Implemented scope-grouped account settings and direct scope tabs. The pre-change synthetic baseline used a selected personal team with the user as owner: 12, 13, and 17 keys to reach language, theme, and retention. Independent browser checks recorded 5, 6, and 5 keys respectively at 375 and 1280 CSS pixels, at default and 140% text size. Settings regression coverage passed. The real-provider comparative protocol remains a separate evaluation."
+    },
+    {
+      "id": "2026-12-27-co-workspace-usability-acceptance-design",
+      "title": "co workspace usability acceptance design",
+      "file": "docs/designs/2026-12-27-co-workspace-usability-acceptance-design.md",
+      "status": "draft",
+      "source": "manual",
+      "created": "2026-12-28",
+      "last_updated": "2026-12-28",
+      "review_notes": "Acceptance protocol defined; the controlled real-provider comparison remains outstanding."
+    },
+    {
+      "id": "2026-12-27-co-workspace-visual-usability-design",
+      "title": "co workspace visual usability design",
+      "file": "docs/designs/2026-12-27-co-workspace-visual-usability-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-27",
+      "last_updated": "2026-12-27",
+      "review_notes": "Implemented in this worktree (feat/co-workspace-reliability), measured first on the full rendered modular workspace (synthetic fixture: Ready upload, failed upload row, 25 seeded turns with a realistic Korean saved question, History search result, active composer + held-run Stop) across 375/1280 × dark/light × 100%/140% text × en/ko (16 combos). Baseline findings matched and extended the design: Send 68×32, Stop 70×29, Attach 30×28, Remove 10.9×13, Retry 23×15 (all <44 primary goal); topbar icon button height 23 (<24); light control borders #c8d2c8 at 1.36–1.55:1; Korean font stack had no explicit Korean fallbacks; saved question/composer line-height 1.2 and message text 14.4px < 15.04px reading size; tabs/group-delete/filter input/scroll log used browser-default focus outline (2.63–2.94:1 on dark). Fixes in the modular workspace + shared tokens: --control-border token (dark #6c87b5 / light #6b7c70 ≥3.87:1 on every adjacent surface) applied to control boundaries; --focus-ring solid 2px accent on every native control + inset outline for the scrollable log (min ring contrast 7.73:1); primary touch actions (Send, Stop, Attach, Remove, Retry) ≥44×44 and all actionable controls ≥24×24 (topbar icon, group delete, list delete, copy-answer); chips wrap; appearance.js appends explicit Korean fallbacks (Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR) after the selected workspace font for ko UI (+ html:lang(ko) default in workspace.html and tokens.css); --fs-content token, message text at reading size (--fs-md), metadata smaller tokens, Korean word-break keep-all + overflow-wrap anywhere, wrapped line-height 1.5–1.55. Post-fix measurement: 0 combos below goals, 0 overflow/cropping/panel-access/recovery failures; used Korean platform font Apple SD Gothic Neo recorded. Evidence: docs/visual-usability-evidence/{baseline,after}/{measurements.json,shots/} + summary.json + README.md (sanitized, synthetic only); test: tests/unit/co-workspace-visual-usability.test.ts (asserts thresholds, writes evidence only when CO_WORKSPACE_VISUAL_EVIDENCE_DIR is set). Workspace action icons slice (same design doc §Workspace action icons) implemented: new local outline pictogram set web/ws/icons.js (24px grid, stroke 2, currentColor, aria-hidden/focusable=false) for Attach (paperclip), Voice conversation (waveform + visible localized label, stable aria-label + aria-pressed, aria-describedby auto-send disclosure visible before activation; visible localized listening/thinking/speaking status), Theme (visible localized label + sun/moon reflecting the theme, stable name, aria-pressed true = dark, synced with topbar toggle + settings dialog + appearance panel) and Sign out (visible localized text + logout pictogram; accessible name = visible text); 2 i18n keys x4 locales; chat.js/voice.js/shell.js/account.js/workspace.html/icons.js. Evidence: tests/unit/co-workspace-action-icons-browser.test.ts (6 flows: icon set contract + icon contrast >=3:1 both themes; attach one-activation picker; voice enable workflow + disclosure + stable name/aria-pressed + auto-submitted final utterance through fake Web Speech; theme sun/moon + aria-pressed sync + sign-out ending a synthetic session; all 4 locales in the accessibility tree; 375/1280 at 140% both themes EN+KO labels visible, independent touch targets, no overflow, keyboard rings, touch activation). After-evidence (measurements.json + 26 shots + README/summary) regenerated for the final UI; visual-usability suite still green. Terra follow-up: appearance.js now announces EVERY effective theme change via onThemeChange(effective) from apply() (Appearance-panel selector, OS prefers-color-scheme media change while theme=system, setTheme, initial paint) and shell.js subscribes with onThemeChange: () => paintThemeBtn() (wrapper removed; single notification path). New browser test in co-workspace-action-icons-browser.test.ts covers textTheme-sync via Appearance-panel select (dark/light/system) and page.emulateMedia OS color-scheme changes, plus explicit-theme precedence; red/green verified against the wrapper-only version."
+    },
+    {
+      "id": "2026-12-27-co-workspace-web-ownership-design",
+      "title": "co workspace web ownership design",
+      "file": "docs/designs/2026-12-27-co-workspace-web-ownership-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-27",
+      "last_updated": "2026-12-27",
+      "review_notes": "Implementation in this worktree (feat/co-workspace-reliability): chat.js view-generation ownership, shell.js selectTeam(null) clearing, compose logging bounds; evidence: Playwright team-switch regression + unit suites + typecheck + compose config runs recorded in this session"
+    },
+    {
       "id": "2026-12-27-former-source-gate-workspace-claim-design",
       "title": "former source gate workspace claim design",
       "file": "docs/designs/2026-12-27-former-source-gate-workspace-claim-design.md",
@@ -6183,6 +6253,16 @@
       "source": "manual",
       "created": "2026-12-27",
       "last_updated": "2026-12-27"
+    },
+    {
+      "id": "2026-12-28-co-workspace-browser-reconnect-design",
+      "title": "co workspace browser reconnect design",
+      "file": "docs/designs/2026-12-28-co-workspace-browser-reconnect-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-27",
+      "last_updated": "2026-12-29",
+      "review_notes": "Browser reconnect implemented flag-off opt-in modular browser only: gateway deterministic suite tests/unit/co-workspace-browser-reconnect.test.ts (15 pass) and real Chromium outage/recovery suite tests/unit/co-workspace-browser-reconnect-browser.test.ts (7 pass); fixed 30s grace, exact-run cancel at deadline, live revocation/Stop, read-only principal-matched TurnStore recovery, 4000-char bound, no extra answer store. Explicit Stop waits for a matching cancelled-run acknowledgement; handles late terminal, EOF, failures, recovery and stale team ownership. Focused browser, gateway and adjacent regressions validated. Independent scratch verification observed terminal before delayed acknowledgement and one cancel request."
     },
     {
       "id": "co-hr-variant-promotion-design",

@@ -17,6 +17,18 @@ import { loadManagedProviderKey } from "./variable-migrations";
 /** A server-issued turn run (design §"Concurrent creation and stream ownership"): bound to
  * the tenant and the submitting principal; terminal outcomes retained briefly so repeated
  * Stop reports the same result. */
+export interface RunRecoveryState {
+  eligible: true;
+  /** First transport loss (ms epoch). A fixed grace deadline is derived from it — never extended. */
+  transportLostAtMs?: number;
+  graceDeadlineMs?: number;
+  cancelReason?: "deadline" | "revoked" | "stop";
+  /** Stored turn UUID whose row this run durably recorded inside the per-team chat lock.
+   * The recovery view publishes an answer ONLY when this matches run.turnId — the
+   * in-memory mapping is never trusted before persistence completes. */
+  persistedTurnId?: string;
+}
+
 export interface RunRecord {
   runId: string;
   tenantId: string;
@@ -25,6 +37,30 @@ export interface RunRecord {
   cancelRequested: boolean;
   createdAt: string;
   finishedAtMs?: number;
+  /** Browser reconnect (2026-12-28 design): the existing server-generated stored turn UUID
+   * this run is associated with (only set for eligible native browser runs). */
+  turnId?: string;
+  /** Present ONLY for eligible native browser runs; in-memory, pruned with the run record. */
+  recovery?: RunRecoveryState;
+  /** Server-owned grace/guard timers (in-memory only; cleared on every terminal path). */
+  graceTimer?: ReturnType<typeof setTimeout>;
+  guardTimer?: ReturnType<typeof setInterval>;
+}
+
+/** In-memory operational outcome counts for browser reconnect (no prompts/answers/file data). */
+export interface RecoveryStats {
+  eligibleRuns: number;
+  transportLosses: number;
+  graceCancelled: number;
+  graceRevoked: number;
+  reads: {
+    queuedOrRunning: number;
+    completed: number;
+    completedUnavailable: number;
+    failed: number;
+    cancelled: number;
+    rejected: number;
+  };
 }
 
 export interface GatewayState {
@@ -64,8 +100,16 @@ export interface GatewayState {
   scrubSnapshots: Map<string, ScrubSnapshot>;
   /** QA-07: live child processes per tenant, killable via POST /tenants/:id/cancel. */
   activeProcs: Map<string, { kill: (code?: number) => void }>;
+  /** Run-specific kill ownership: tenantId → runId of the child currently registered in
+   * activeProcs (empty string = legacy registration with no run handle). A run-scoped
+   * cancel/recovery must never kill a child owned by a different run. */
+  activeProcRuns: Map<string, string>;
   /** Run-scoped handles (Stage 2 stream-ownership contract): runId → record. */
   runs: Map<string, RunRecord>;
+  /** Browser reconnect operational outcome counts (in-memory; no content). */
+  recoveryStats: RecoveryStats;
+  /** Test-only timing override for the reconnect grace/guard timers (production default 30s/5s). */
+  recoveryTiming?: { graceMs?: number; guardMs?: number };
   /** Shared-create idempotency records (Stage 2 concurrent-creation contract):
    * key `${principal}|${op}|${idempotency-key}` → stored response. */
   idempotency: Map<string, { principal: string; op: string; payloadKey: string; status: number; body: unknown; atMs: number }>;
@@ -126,7 +170,15 @@ export function createState(cfg: GatewayConfig = loadConfig()): GatewayState {
     chatPending: new Map(),
     scrubSnapshots: new Map(),
     activeProcs: new Map(),
+    activeProcRuns: new Map(),
     runs: new Map(),
+    recoveryStats: {
+      eligibleRuns: 0,
+      transportLosses: 0,
+      graceCancelled: 0,
+      graceRevoked: 0,
+      reads: { queuedOrRunning: 0, completed: 0, completedUnavailable: 0, failed: 0, cancelled: 0, rejected: 0 },
+    },
     idempotency: new Map(),
   };
   // Design §8: once the turn-config provider key has been migrated, boot applies the
