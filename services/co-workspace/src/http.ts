@@ -46,6 +46,47 @@ export async function readJsonBody(req: Request): Promise<unknown> {
   }
 }
 
+/** Bounded JSON-OBJECT body reader for browser-session endpoints (history-route review):
+ * stops reading at `maxBytes` (typed 413, before any parse), rejects malformed JSON and
+ * non-object payloads (arrays included) with 400. Small-browser-payload contract — not a
+ * general bulk-body reader. */
+export async function readBoundedJsonObject(req: Request, maxBytes: number): Promise<Record<string, unknown>> {
+  const reader = req.body?.getReader();
+  if (!reader) throw new HttpError(400, "request body must be a JSON object");
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      try {
+        await reader.cancel();
+      } catch {
+        /* already closed */
+      }
+      throw new HttpError(413, `request body exceeds the ${maxBytes}-byte limit`);
+    }
+    chunks.push(value);
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(new TextDecoder().decode(merged));
+  } catch {
+    throw new HttpError(400, "request body must be valid JSON");
+  }
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new HttpError(400, "request body must be a JSON object");
+  }
+  return parsed as Record<string, unknown>;
+}
+
 /** Client IP for rate limiting. Untrusted (default): the socket peer, "local" when unknown.
  * trustProxy: the RIGHT-most X-Forwarded-For entry — the hop the trusted proxy appended; the
  * left-most entries are client-supplied and spoofable. Falls back to the peer address. */

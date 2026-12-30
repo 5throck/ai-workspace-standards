@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-27-co-workspace-web-ownership-design",
+  "title": "co workspace web ownership design",
+  "file": "docs/designs/2026-12-27-co-workspace-web-ownership-design.md",
+  "status": "implemented",
+  "source": "manual",
+  "created": "2026-12-27",
+  "last_updated": "2026-12-27",
+  "review_notes": "Implementation in this worktree (feat/co-workspace-reliability): chat.js view-generation ownership, shell.js selectTeam(null) clearing, compose logging bounds; evidence: Playwright team-switch regression + unit suites + typecheck + compose config runs recorded in this session"
+}

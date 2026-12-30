@@ -176,6 +176,9 @@ export async function handleAuth(state: GatewayState, req: Request, ctx: Ctx): P
         // 2026-12-19 UI design (§"Admin-only access" ¶5 client contract): the Atlas shell's
         // ≤5s revocation poll compares this against the version it booted under.
         entitlementVersion: state.users.entitlementVersionOf(user.principal),
+        // Settings-profile design: read-only email state (booleans only; the address itself
+        // is never returned — PII-safe accounts keep just a verification hash).
+        email: state.users.emailState(user.id),
       },
       usage: { inputTokens: usage.input, outputTokens: usage.output, totalTokens: usage.input + usage.output },
       budget: effective.maxPrincipalTokens > 0 ? { maxTokens: effective.maxPrincipalTokens } : null,

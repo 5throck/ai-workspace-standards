@@ -70,6 +70,11 @@ export interface TenantRecord {
   /** Admin console: set by archive; an archived tenant refuses turns (409 tenant_archived) but
    * still counts toward the owner's tenant cap. Cleared by restore. */
   archivedAt?: string;
+  /** Conversation-resume slice 2 (ADR 0119): the team opted in to question retention.
+   * Absent = disabled (legacy rows included). Capture also requires the infrastructure
+   * attestation (cfg.questionHistory), so a stale true with the switch off captures
+   * nothing and hides the question fields. */
+  questionsOn?: boolean;
   /** Provisioning progress trail (P8), newest last, capped at 12 entries. */
   progress?: TenantProgressEntry[];
   /** ADR-0092 Addendum 17 attach-mode: this tenant is ATTACHED to an existing checkout under
@@ -299,6 +304,9 @@ export function publicTenant(rec: TenantRecord) {
     // the composer all read the kind; unset legacy rows read as personal.
     teamKind: rec.teamKind ?? "personal",
     ownerGroup: rec.ownerGroup,
+    // Conversation-resume slice 2: the composer audience hint and the settings dialog's
+    // Current team section read the opt-in state from this public field.
+    questionsOn: rec.questionsOn === true,
     ...(rec.kind === "attached" ? { kind: rec.kind, hub: rec.attachHub ? basename(rec.attachHub) : undefined } : {}),
   };
 }

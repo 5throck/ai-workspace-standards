@@ -344,7 +344,9 @@ describe("coverage — every referenced key resolves in en, ko, ja AND es", () =
     expect(views).toContain("layoutTopology(support.hubs, support.assets, { locale })");
     const wsArt = read("ws/artifacts.js");
     expect(wsArt).toContain("formatDateTime(app.locale()");
-    expect(wsArt).toContain("formatNumber(app.locale()");
+    // Conversation-resume slice 1 narrowed the history view to answer excerpts
+    // (seq/at/finalText only — "return only the fields the workspace needs"), so the
+    // artifacts panel no longer renders token counts: no formatNumber usage there.
     const wsAcc = read("ws/account.js");
     expect(wsAcc).toContain("formatDateTime(app.locale()");
   });

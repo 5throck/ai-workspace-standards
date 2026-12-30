@@ -2,6 +2,11 @@ import { chownSync, copyFileSync, existsSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { GatewayConfig, resolveLlmProviderKey, resolveLlmProviderName, runtimeProviderKeyEnv } from "./config";
 import { interactionAddendum, shouldInjectInteractionAddendum } from "./interaction";
+import { principalHasTenantAccess } from "./access";
+
+/** Slice 2 (ADR 0119): per-question length limit — 4,000 Unicode CODE POINTS (design:
+ * "Bound the result to 4,000 Unicode code points and mark it truncated when applicable"). */
+export const QUESTION_MAX_CODE_POINTS = 4000;
 import { recordTurnUsage, runtimeHomeDir, tenantConfigYaml, TenantRecord, writeTenantConfig } from "./tenant";
 import { HermesEvent, HermesTurnResult, runHermesTurn, turnContainerName } from "./hermes";
 import { runAntigravityTurn } from "./antigravity";
@@ -18,6 +23,7 @@ import {
 import { HttpError } from "./http";
 import type { GatewayState } from "./state";
 import { finishRun, isRunCancelRequested, markRunRunning } from "./runs";
+import { cancelRunFromRecovery, markRecoveryPersisted } from "./recovery";
 import { hostSidePath, tenantSubpathBase } from "./lifecycle";
 import { TurnTiming, turnLogKey } from "./timing";
 import type { RedactionSet } from "./redaction";
@@ -58,12 +64,24 @@ export async function runChat(
   /** Chat attachments (design 2026-12-20): client turn id + staged upload ids, rechecked
    * and consumed inside the chat lock before the runtime child starts. */
   attachmentTurn?: { turnId: string; attachmentIds: string[] },
+  /** Conversation-resume slice 2 (question-slice review): EXPLICIT trusted native UI
+   * surface eligibility, passed only by the native browser chat route. Session caller
+   * kind alone is NOT sufficient — a cookie session hitting a compatible API surface
+   * resolves the same "session" kind, and those stay answer-only. */
+  nativeUiSurface?: boolean,
+  /** Browser reconnect (design 2026-12-28): when the native route elects this run as
+   * eligible, it passes the server-generated turn UUID so the run record associates with
+   * the exact stored row. Absent = the existing random per-turn UUID. */
+  turnIdOverride?: string,
+  /** Live authorization guard rechecked AFTER every queued await inside the lock, right
+   * before a runtime child can spawn (revocation/archive/membership changes fail closed). */
+  preSpawnGuard?: () => boolean,
 ): Promise<HermesTurnResult> {
   // Production always passes the route-resolved kind; the runtime fallback only protects
   // legacy direct test callers and never injects (none).
   const effectiveCallerKind: CallerKind = callerKind ?? "none";
   const originalMessage = message;
-  const turnId = crypto.randomUUID();
+  const turnId = turnIdOverride ?? crypto.randomUUID();
   let releaseAttachments: (() => Promise<void>) | undefined;
   // Filled by the turn-start variable plan inside the chat lock; kept for the post-turn
   // redaction safety net (store secret literals stay in gateway memory only).
@@ -87,13 +105,22 @@ export async function runChat(
   timing.mark("t0", { tenant: rec.tenantId, runtime: state.cfg.runtime, isolation: state.cfg.isolation });
   // 2026-10-03 review H1: one registration for every runtime — cancel (POST /tenants/:id/cancel)
   // and delete can kill a running turn whether it runs hermes, agy, claude, or codex.
+  let registeredProc: { kill: (code?: number) => void } | undefined;
   const registerProc = (proc: { kill: (code?: number) => void }) => {
+    registeredProc = proc;
     state.activeProcs.set(rec.tenantId, proc);
+    state.activeProcRuns.set(rec.tenantId, runId ?? "");
     onProc?.(proc);
     if (runId) {
       markRunRunning(state, runId);
-      // A cancel that landed between "running" and process spawn kills immediately.
-      if (isRunCancelRequested(state, runId)) proc.kill();
+      // A cancel that landed between "running" and process registration kills immediately.
+      if (isRunCancelRequested(state, runId)) {
+        try {
+          proc.kill();
+        } catch {
+          /* process already gone */
+        }
+      }
     }
   };
   const prev = state.chatLocks.get(rec.tenantId) ?? Promise.resolve();
@@ -277,6 +304,23 @@ export async function runChat(
             actor: actingPrincipal ?? "anonymous",
           });
         }
+      }
+
+      // Fail closed after the queued awaits (chat lock, attachment claim, broker limits):
+      // recheck the live authorization guard and an exact-run cancel before any child can
+      // spawn. A revocation or acknowledged Stop during those awaits never spawns a
+      // runtime, never records a row, and never reports success.
+      if (preSpawnGuard && !preSpawnGuard()) {
+        const eligibleRun = runId ? state.runs.get(runId) : undefined;
+        if (eligibleRun?.recovery?.eligible) cancelRunFromRecovery(state, eligibleRun, "revoked");
+        throw new HttpError(401, "sign-in required");
+      }
+      if (runId && isRunCancelRequested(state, runId)) {
+        return {
+          exitCode: null,
+          finalText: "",
+          stderrTail: "run cancelled before spawn",
+        } as HermesTurnResult;
       }
 
       let scrubFinalized = false;
@@ -484,10 +528,9 @@ export async function runChat(
           sharedAuthDir: state.cfg.isolation === "docker" ? undefined : resolveAuthDir(state.cfg),
           redaction: effectiveRedaction,
           ...(runtimeEnvMap ? { storeEnv: runtimeEnvMap } : {}),
-          onSpawn: (proc) => {
-            state.activeProcs.set(rec.tenantId, proc);
-            onProc?.(proc);
-          },
+          // Same uniform registration as every runtime: records "running" and honors an
+          // exact-run Stop that landed before this child registered (no success after Stop).
+          onSpawn: registerProc,
           // Decision 7: attach turns run with the CONSTRUCTED docker-CLI env — no ambient
           // host/gateway variable passes through unlisted, so no gateway secret can reach the
           // container env (the value side of providerKeyEnv rides this env explicitly).
@@ -540,7 +583,70 @@ export async function runChat(
         throw err;
       }
     });
-  const tail = task.catch(() => undefined);
+  // Question-slice review (lock item): the REGISTERED tail must cover persistence — a
+  // queued same-team turn or a purge that chains behind chatLocks serializes AFTER the
+  // rows are persisted, not merely after the runtime child exits. Record errors
+  // propagate through `persistence` to runChat's caller; `tail` swallows them for the
+  // lock chain.
+  const persistence = task.then(async (result) => {
+    // Question-slice review: settled-turn persistence (answer + optional question) runs
+    // HERE — inside the per-team lock, BEFORE the finally below releases chatPending and
+    // the lock tail — so a completed callback can never repopulate a purged team.
+    if (!result) throw new Error("turn task produced no result"); // unreachable: propagated above
+    if (effectiveRedaction) {
+      // Safety net: skip any literal that survives a runtime adapter before persistence/return.
+      result = {
+        ...result,
+        finalText: redactText(result.finalText, effectiveRedaction),
+        stderrTail: redactText(result.stderrTail, effectiveRedaction),
+      };
+    }
+    if (result.sessionId) {
+      // Live tenant + CURRENT seal — no stale fallback (question-slice review). A tenant
+      // deleted or scrub-sealed mid-turn persists nothing; the live answer already streamed.
+      const current = state.registry.get(rec.tenantId);
+      if (!current || current.archivedAt) return result;
+      if (state.variables.listScrubPending().some((m) => m.tenantId === rec.tenantId && m.sealedAt !== null)) return result;
+      if (state.cfg.runtime !== "hermes") current.conversationId = result.sessionId;
+      if (!current.name && originalMessage.trim()) {
+        const titleSource = originalMessage.includes("\n---\n\n") ? originalMessage.split("\n---\n\n").pop()! : originalMessage;
+        current.name = titleSource.replace(/\s+/g, " ").trim().slice(0, 48) || current.tenantId;
+      }
+      const tokens = (result.tokens ?? {}) as Record<string, unknown>;
+      const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+      const cacheFields: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(tokens)) {
+        if (/cache/i.test(k) && (typeof v === "number" || typeof v === "string")) cacheFields[k] = v;
+      }
+      timing.mark("turn_done", {
+        exitCode: result.exitCode,
+        input: n(tokens.input) || undefined,
+        output: n(tokens.output) || undefined,
+        total: n(tokens.total) || undefined,
+        ...cacheFields,
+      });
+      recordTurnUsage(current, new Date().toISOString().slice(0, 10), {
+        input: n(tokens.input),
+        output: n(tokens.output),
+      });
+      state.registry.upsert(current);
+      state.turns.record(rec.tenantId, {
+        sessionId: result.sessionId,
+        exitCode: result.exitCode,
+        finalText: result.finalText,
+        inputTokens: n(tokens.input),
+        outputTokens: n(tokens.output),
+        actingPrincipal: actingPrincipal ?? null,
+        callerKind: effectiveCallerKind,
+        turnId,
+        question: questionCapture(nativeUiSurface === true),
+      });
+      // Publish the run → stored-row mapping ONLY after the durable record committed.
+      if (runId) markRecoveryPersisted(state, runId, turnId);
+    }
+    return result;
+  });
+  const tail = persistence.catch(() => undefined);
   // Counter and lock chain are updated in the same synchronous step (design §5): a purge
   // checks this counter and takes over the lock tail without races.
   state.chatPending.set(rec.tenantId, (state.chatPending.get(rec.tenantId) ?? 0) + 1);
@@ -551,9 +657,14 @@ export async function runChat(
   if (hubLockKey) state.chatLocks.set(hubLockKey, tail);
   let result: HermesTurnResult | undefined;
   try {
-    result = await task;
+    result = await persistence;
   } finally {
-    state.activeProcs.delete(rec.tenantId);
+    // Only remove THIS turn's registration: a queued turn may already have replaced the
+    // map entry, and deleting it would orphan that live process (late Stop could not kill).
+    if (registeredProc && state.activeProcs.get(rec.tenantId) === registeredProc) {
+      state.activeProcs.delete(rec.tenantId);
+      if (state.activeProcRuns.get(rec.tenantId) === (runId ?? "")) state.activeProcRuns.delete(rec.tenantId);
+    }
     // Turn completed (success, failure or early return): release its pending slot.
     // Delete the key at zero (and never recreate it after tenant deletion) so the map
     // holds no stale 0 entries.
@@ -574,57 +685,39 @@ export async function runChat(
     // still records "cancelled" via cancelRequested inside finishRun).
     if (runId) finishRun(state, runId, result?.exitCode === 0 ? "completed" : "failed");
   }
-  if (!result) throw new Error("turn task produced no result"); // unreachable: task rejection propagated above
-  if (effectiveRedaction) {
-    // Safety net: skip any literal that survives a runtime adapter before persistence/return.
-    result = {
-      ...result,
-      finalText: redactText(result.finalText, effectiveRedaction),
-      stderrTail: redactText(result.stderrTail, effectiveRedaction),
-    };
-  }
-  if (result.sessionId) {
-    const current = state.registry.get(rec.tenantId) ?? rec;
-    if (state.cfg.runtime !== "hermes") current.conversationId = result.sessionId;
-    // Auto-title (ChatGPT pattern): a session with no user-provided name takes its title
-    // from the first message that drove a completed turn. The interaction addendum
-    // (fresh sessions only) is stripped so titles read like the user's own words.
-    if (!current.name && originalMessage.trim()) {
-      const titleSource = originalMessage.includes("\n---\n\n") ? originalMessage.split("\n---\n\n").pop()! : originalMessage;
-      current.name = titleSource.replace(/\s+/g, " ").trim().slice(0, 48) || current.tenantId;
-    }
-    const tokens = (result.tokens ?? {}) as Record<string, unknown>;
-    const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
-    // Surface any provider cache fields verbatim (cached / cache_read / cache_creation…)
-    // so the operator measurement can read prefix-cache hits straight from the log.
-    const cacheFields: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(tokens)) {
-      if (/cache/i.test(k) && (typeof v === "number" || typeof v === "string")) cacheFields[k] = v;
-    }
-    timing.mark("turn_done", {
-      exitCode: result.exitCode,
-      input: n(tokens.input) || undefined,
-      output: n(tokens.output) || undefined,
-      total: n(tokens.total) || undefined,
-      ...cacheFields,
-    });
-    recordTurnUsage(current, new Date().toISOString().slice(0, 10), {
-      input: n(tokens.input),
-      output: n(tokens.output),
-    });
-    state.registry.upsert(current);
-    state.turns.record(rec.tenantId, {
-      sessionId: result.sessionId,
-      exitCode: result.exitCode,
-      finalText: result.finalText,
-      inputTokens: n(tokens.input),
-      outputTokens: n(tokens.output),
-      actingPrincipal: actingPrincipal ?? null,
-      callerKind: effectiveCallerKind,
-      turnId,
-    });
-  }
   return result;
+
+  /** Conversation-resume slice 2 (ADR 0119): optional question capture for the record
+   * below — evaluated on the serialized turn path, INSIDE the per-team lock. Strictly
+   * gated: infrastructure attestation + team opt-in (read LIVE from the registry, so a
+   * concurrent opt-out wins) + native browser-session caller + non-attached team + the
+   * submitter STILL holding team access + a non-empty original (pre-addendum) message.
+   * The effective redaction set is applied first; an evaluation error omits the
+   * question entirely. Clipped to 4000 Unicode code points, truncated flagged. */
+  function questionCapture(nativeUiSurface: boolean): { excerpt: string; truncated: boolean } | undefined {
+    if (state.cfg.questionHistory !== "protected-volume") return undefined;
+    if (nativeUiSurface !== true) return undefined;
+    const live = state.registry.get(rec.tenantId);
+    // Live tenant only — a deleted or archived team captures nothing (no stale fallback).
+    if (!live || live.archivedAt) return undefined;
+    if (live.questionsOn !== true || live.kind === "attached") return undefined;
+    // Current seal: a team sealed mid-turn must never repopulate conversation text.
+    if (state.variables.listScrubPending().some((m) => m.tenantId === rec.tenantId && m.sealedAt !== null)) return undefined;
+    if (effectiveCallerKind !== "session" || !actingPrincipal) return undefined;
+    if (!principalHasTenantAccess(state, actingPrincipal, live)) return undefined;
+    const source = originalMessage.trim();
+    if (!source) return undefined;
+    try {
+      const redacted = effectiveRedaction ? redactText(source, effectiveRedaction) : source;
+      const codePoints = Array.from(redacted);
+      return {
+        excerpt: codePoints.slice(0, QUESTION_MAX_CODE_POINTS).join(""),
+        truncated: codePoints.length > QUESTION_MAX_CODE_POINTS,
+      };
+    } catch {
+      return undefined; // redaction could not be evaluated — omit, never store raw
+    }
+  }
 }
 
 /** Shared credential store for tenant sessions (ADR-0092 Addendum 4): defaults to the seed

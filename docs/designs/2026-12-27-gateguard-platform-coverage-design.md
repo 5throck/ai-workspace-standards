@@ -1,7 +1,7 @@
 # GateGuard Platform Coverage: Gemini CLI Fix, Codex Gate, and Other Platforms
 
 - **Spec ID**: `2026-12-27-gateguard-platform-coverage-design`
-- **Status**: implemented — change A (user approval of the recommendations, 2026-12-27), A-T, B-T and backlog tickets T-20261227-015 through T-20261227-025 landed 2026-12-27; change B (the Codex `PreToolUse` gate in `gateguard-fact-force.ts`) remains a separate, not-yet-implemented change
+- **Status**: implemented — change A (user approval of the recommendations, 2026-12-27), A-T, B-T and backlog tickets T-20261227-015 through T-20261227-025 landed 2026-12-27; change B (the Codex `PreToolUse` gate) landed 2026-12-29 as `gateguard-fact-force.ts` 1.7.0, not 1.6.0, which the Antigravity and Hermes arms had taken, and passed a live Codex CLI 0.180.0 run. The Codex rows in `CLAUDE.md` §2 and in `templates/common/docs/context.md` were updated in the same pull request. Follow-up 1.7.1 (2026-12-29): the safe list also matches absolute paths, relative to the project root
 - **Date**: 2026-12-27
 - **Owner**: architect (design), automation-engineer (implementation)
 - **Risk**: high. Two tasks edit more than three template files, so they need explicit user approval.

@@ -8,7 +8,7 @@
   },
   "dependencies": {
     "@resvg/resvg-js": "^2.6.2",
-    "fast-xml-parser": "^5.12.1",
+    "fast-xml-parser": "^5.12.2",
     "fflate": "^0.8.4"
   },
   "engines": {

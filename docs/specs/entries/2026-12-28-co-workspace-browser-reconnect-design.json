@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-28-co-workspace-browser-reconnect-design",
+  "title": "co workspace browser reconnect design",
+  "file": "docs/designs/2026-12-28-co-workspace-browser-reconnect-design.md",
+  "status": "implemented",
+  "source": "manual",
+  "created": "2026-12-27",
+  "last_updated": "2026-12-29",
+  "review_notes": "Browser reconnect implemented flag-off opt-in modular browser only: gateway deterministic suite tests/unit/co-workspace-browser-reconnect.test.ts (15 pass) and real Chromium outage/recovery suite tests/unit/co-workspace-browser-reconnect-browser.test.ts (7 pass); fixed 30s grace, exact-run cancel at deadline, live revocation/Stop, read-only principal-matched TurnStore recovery, 4000-char bound, no extra answer store. Explicit Stop waits for a matching cancelled-run acknowledgement; handles late terminal, EOF, failures, recovery and stale team ownership. Focused browser, gateway and adjacent regressions validated. Independent scratch verification observed terminal before delayed acknowledgement and one cancel request."
+}

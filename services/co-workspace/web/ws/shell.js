@@ -15,6 +15,8 @@ import { mountArtifacts } from "./artifacts.js";
 import { mountAccount } from "./account.js";
 import { mountTeamSwitcher } from "../team-switcher.js";
 import { mountAppearance } from "./appearance.js";
+import { actionIcon } from "./icons.js";
+import { mountHomeSearch } from "./home-search.js";
 
 const TEAM_HASH_RE = /^#\/team\/([A-Za-z0-9._-]+)$/;
 
@@ -128,11 +130,22 @@ export function mountWorkspace({ root, storage = localStorage, doc = document, f
   const pnameEl = el("span", { class: "pname grow" });
   const collapseLeftBtn = el("button", { class: "ws-btn icon", type: "button", onclick: () => togglePanel(sidebar) });
   const langSel = el("select", { class: "langSel", "aria-label": "Language" });
-  const themeBtn = el("button", { class: "ws-btn icon", type: "button", onclick: () => toggleTheme() });
+  // Theme toggle: visible localized label + sun/moon pictogram; pressed = dark theme.
+  const themeBtn = el("button", { class: "ws-btn ws-theme-btn", type: "button", onclick: () => toggleTheme() });
   const collapseRightBtn = el("button", { class: "ws-btn", type: "button", onclick: () => togglePanel(artifacts) });
   const switcherBtn = el("button", { class: "ws-btn", type: "button", "aria-keyshortcuts": "Control+K Meta+K" });
-  const appearance = mountAppearance({ doc, storage, tr: app.tr });
-  const topbar = el("header", { class: "ws-topbar" }, brand, switcherBtn, collapseLeftBtn, langSel, themeBtn, appearance.element, collapseRightBtn);
+  // Home conversation search: a named action in the workspace header (home-conversation-
+  // search design) — the discoverable entry for finding a saved question from home.
+  const searchBtn = el("button", { class: "ws-btn ws-search-btn", type: "button" });
+  // Settings-profile design: the account settings dialog reads/writes the SAME browser
+  // preferences as the topbar controls (one module owns the storage keys). The topbar
+  // Theme button's pictogram + aria-pressed is repainted by the appearance module's
+  // onThemeChange notification — fired from apply() on EVERY effective theme change, so
+  // the Appearance-panel selector and OS prefers-color-scheme changes are covered too
+  // (not only app.appearance.setTheme).
+  const appearance = mountAppearance({ doc, storage, tr: app.tr, onThemeChange: () => paintThemeBtn() });
+  app.appearance = appearance;
+  const topbar = el("header", { class: "ws-topbar" }, brand, searchBtn, switcherBtn, collapseLeftBtn, langSel, themeBtn, appearance.element, collapseRightBtn);
   const header = el("header", { class: "ws-header" }, pnameEl);
 
   const chatRegion = el("div", { class: "ws-region" });
@@ -150,12 +163,9 @@ export function mountWorkspace({ root, storage = localStorage, doc = document, f
     collapseLeftBtn.title = tr("workspace.collapseLeft");
     collapseLeftBtn.setAttribute("aria-label", tr("workspace.collapseLeft"));
     collapseLeftBtn.setAttribute("aria-expanded", String(!gapView));
-    themeBtn.textContent = "◐";
-    themeBtn.title = tr("workspace.themeTitle");
-    themeBtn.setAttribute("aria-label", tr("workspace.themeTitle"));
     switcherBtn.textContent = tr("workspace.switcherButtonTitle");
     updateChip.textContent = tr("workspace.updateAvailable");
-    appearance.paint();
+    appearance.paint(); // applies the resolved theme and notifies paintThemeBtn
     collapseRightBtn.textContent = tr("workspace.artifacts");
     langSel.setAttribute("aria-label", tr("common.language"));
     fillLanguageSelect(langSel, locale, doc);
@@ -163,9 +173,19 @@ export function mountWorkspace({ root, storage = localStorage, doc = document, f
   }
   langSel.addEventListener("change", () => app.setLocale(langSel.value));
 
+  function paintThemeBtn() {
+    const tr = app.tr;
+    const dark = doc.documentElement.dataset.theme === "dark";
+    themeBtn.textContent = "";
+    themeBtn.append(actionIcon(dark ? "moon" : "sun"), el("span", { class: "ws-theme-label", text: tr("workspace.themeLabel") }));
+    // Accessible name = the visible localized text; state via aria-pressed (true = dark).
+    themeBtn.setAttribute("aria-label", tr("workspace.themeLabel"));
+    themeBtn.setAttribute("aria-pressed", dark ? "true" : "false");
+    themeBtn.title = tr("workspace.themeTitle");
+  }
   function toggleTheme() {
     const next = doc.documentElement.dataset.theme === "light" ? "dark" : "light";
-    appearance.setTheme(next);
+    appearance.setTheme(next); // apply() → onThemeChange → paintThemeBtn
   }
   function togglePanel(panel) {
     const collapsed = panel.classList.toggle("ws-collapsed");
@@ -196,7 +216,21 @@ export function mountWorkspace({ root, storage = localStorage, doc = document, f
     doc.location.assign("/login");
   };
   app.selectTeam = (team) => {
-    if (!team) return;
+    if (!team) {
+      // Empty authorized list (or nothing resolvable): clear the stale selection instead
+      // of ignoring it. The chat hook parks the view (transcript, composer controls);
+      // the hash is replaced with the plain path — replaceState fires no hashchange, so
+      // no repopulation loop, and late/superseded responses stay scope-guarded.
+      app.state.currentTenantId = "";
+      try {
+        const loc = doc.defaultView.location;
+        doc.defaultView.history.replaceState(null, "", loc.pathname + loc.search);
+      } catch {
+        /* history unavailable */
+      }
+      app.hooks.teamSelected?.(null);
+      return;
+    }
     app.state.currentTenantId = team.tenantId;
     try {
       doc.defaultView.history.replaceState(null, "", `#/team/${encodeURIComponent(team.tenantId)}`);
@@ -286,6 +320,7 @@ export function mountWorkspace({ root, storage = localStorage, doc = document, f
     mountChat(app, chatRegion, pnameEl);
     mountArtifacts(app, artifactsRegion);
     mountAccount(app, authRegion);
+    mountHomeSearch(app, searchBtn);
     await app.loadTeams();
     const switcher = mountTeamSwitcher({
       principal: app.state.me?.loginId ?? "anonymous",

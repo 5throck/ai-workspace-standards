@@ -2,10 +2,12 @@ import { basename, join, resolve } from "node:path";
 import { publicTenant } from "../tenant";
 import { modelsPayload } from "../openai";
 import { genId } from "../util";
-import { HttpError, jsonResponse, readJsonBody } from "../http";
+import { HttpError, jsonResponse, readJsonBody, readBoundedJsonObject } from "../http";
 import { variantStatus } from "../pages";
 import { callerPrincipal, callerPolicyFor, isPasswordSetAdmin, requireTenantAccess, resolveCallerKind, assertPrincipalQuota, assertQuota, assertProvisioningAllowed, assertTenantCap, captureStreamAuth, buildStreamGuard } from "../access";
-import { isTerminal } from "../runs";
+import { sessionTokenFromCookie } from "../users";
+import { clearRunRecoveryTimers, isRunExpired, isTerminal, killRunProcess } from "../runs";
+import { buildRecoveryView, hasReconnectCapability } from "../recovery";
 import { effectivePolicyFor } from "../policy";
 import { getOrStartTenant, sanitizeProjectName, tenantKeyFor, startProvisioning, deleteTenantData } from "../lifecycle";
 import { allocateAttachProviderKey, assertAttachHubAdmittable, ATTACH_KIND, resolveAttachDir } from "../attach";
@@ -354,15 +356,28 @@ export async function handleTenants(state: GatewayState, req: Request, ctx: Ctx)
       // Round-3 shared teams (D-S4): the turn is attributed to the calling principal.
       const streamGuard = buildStreamGuard(state, streamAuth, rec.tenantId);
       if (streamGuard === null) throw new HttpError(401, "sign-in required"); // revoked before the stream opened
+      const callerKind = resolveCallerKind(state, req, rec);
+      // Browser reconnect eligibility (design 2026-12-28, default-off): requires the
+      // feature flag, an authenticated COOKIE session, the explicit modular-browser client
+      // capability header, and the trusted native surface. API-key, open-mode, legacy, and
+      // compatible endpoints keep the existing disconnect behavior.
+      const recoveryEligible =
+        state.cfg.browserReconnect === true &&
+        callerKind === "session" &&
+        streamAuth.token !== null &&
+        streamAuth.principal !== null &&
+        hasReconnectCapability(req);
       return nativeChatResponse(
         state,
         rec,
         message,
         callerPrincipal(state, req) ?? "anonymous",
         undefined,
-        resolveCallerKind(state, req, rec),
+        callerKind,
         streamGuard,
         attachmentTurn,
+        true, // trusted native UI surface — the ONLY caller eligible for question capture
+        recoveryEligible,
       );
     } catch (err) {
       // Failed dispatch before the stream opened: release the validated turn's uploads
@@ -380,6 +395,47 @@ export async function handleTenants(state: GatewayState, req: Request, ctx: Ctx)
   // independent of the run owner); anyone else gets a uniform 403. A repeated Stop returns
   // the same terminal outcome. Cancelling a QUEUED run never spawns a process (distinct from
   // terminating an active one); the legacy tenant-wide `POST /tenants/:id/cancel` is untouched.
+  // ── Conversation-resume slice 2 (ADR 0119): team question-retention opt-in ──
+  // Browser-session surface (owner or password-set admin only — shared members get a
+  // uniform 403). Refuses ANY change while the infrastructure attestation is off
+  // (typed 409 retention_not_attested). Audited WITHOUT text. The bounded body reader
+  // rejects malformed/non-object input; only { enabled: boolean } is accepted.
+  //
+  // Question-slice review: the body await opens a state-change window — AFTER it, the
+  // cookie session is re-resolved and the team re-fetched from the registry (no stale
+  // rec reuse, no deleted/archived fallback); authorization, owner/admin, scaffolded
+  // (ready) status, non-attached and non-archived state are all rechecked on the FRESH
+  // record before the setting updates.
+  const questionsRetentionRoute = path.match(/^\/tenants\/([^/]+)\/questions\/retention$/);
+  if (req.method === "POST" && questionsRetentionRoute) {
+    const tenantId = decodeURIComponent(questionsRetentionRoute[1]);
+    const rec = state.registry.get(tenantId);
+    if (!rec) throw new HttpError(404, `tenant ${tenantId} not found`);
+    if (!state.users.resolveSession(sessionTokenFromCookie(req))) throw new HttpError(401, "sign-in required");
+    requireTenantAccess(state, req, rec);
+    const body = await readBoundedJsonObject(req, 1024);
+    // State-change window closed — everything below re-resolves fresh.
+    const sessionUser = state.users.resolveSession(sessionTokenFromCookie(req));
+    if (!sessionUser) throw new HttpError(401, "sign-in required");
+    const live = state.registry.get(tenantId);
+    if (!live) throw new HttpError(404, `tenant ${tenantId} not found`);
+    if (live.archivedAt) throw new HttpError(409, "tenant is archived", "tenant_archived");
+    if (live.kind === "attached") throw new HttpError(409, "attached teams stay on answer-only history", "retention_attached");
+    if (live.status !== "ready") throw new HttpError(409, "team is not scaffolded (provisioning or failed)", "team_not_ready");
+    requireTenantAccess(state, req, live);
+    const isOwner = sessionUser.principal === live.ownerPrincipal;
+    const isAdmin = isPasswordSetAdmin(state, req);
+    if (!isOwner && !isAdmin) throw new HttpError(403, "only the team owner or an authorized admin may change question retention");
+    if (state.cfg.questionHistory !== "protected-volume") {
+      throw new HttpError(409, "question retention requires the operator attestation CO_WORKSPACE_QUESTION_HISTORY=protected-volume", "retention_not_attested");
+    }
+    if (typeof body.enabled !== "boolean") throw new HttpError(400, "enabled must be a boolean");
+    state.registry.upsert({ ...live, questionsOn: body.enabled });
+    // Audit WITHOUT text — only the decision, never any question content.
+    state.audit.record(sessionUser.principal, "tenant.questions.retention", tenantId, body.enabled ? "enabled" : "disabled");
+    return jsonResponse({ tenantId, questionsOn: body.enabled });
+  }
+
   const runCancel = path.match(/^\/tenants\/([^/]+)\/runs\/([^/]+)\/cancel$/);
   if (req.method === "POST" && runCancel) {
     const tenantId = decodeURIComponent(runCancel[1]);
@@ -401,8 +457,14 @@ export async function handleTenants(state: GatewayState, req: Request, ctx: Ctx)
       return jsonResponse({ runId: run.runId, state: run.cancelRequested ? "cancelled" : run.state });
     }
     run.cancelRequested = true;
+    // Explicit Stop wins over a later successful runtime exit and ends any reconnect
+    // grace window immediately (browser-reconnect design 2026-12-28).
+    if (run.recovery && !run.recovery.cancelReason) run.recovery.cancelReason = "stop";
+    clearRunRecoveryTimers(run);
     const target = run.state; // "queued" | "running"
-    if (target === "running") state.activeProcs.get(tenantId)?.kill();
+    // Run-specific ownership: kill only the child registered for THIS exact run (never a
+    // queued handoff's other-run process in the shared tenant slot).
+    if (target === "running") killRunProcess(state, run);
     state.audit.record(
       caller,
       adminStop ? "admin.run.cancel" : "run.cancel",
@@ -410,6 +472,40 @@ export async function handleTenants(state: GatewayState, req: Request, ctx: Ctx)
       `tenant=${tenantId} runOwner=${run.principal} target=${target}`,
     );
     return jsonResponse({ runId: run.runId, state: "cancelled", target });
+  }
+
+  // ── Browser reconnect: read-only exact-run recovery (design 2026-12-28) ──────────────
+  // Default-off flag: when disabled the endpoint answers exactly like an unknown run.
+  // Requires a FRESH cookie session on every read, current access to the live tenant, and
+  // the submitting principal's own match to the run (admin Stop authority does not grant
+  // answer recovery). Archive, deletion, and scrub-seal are enforced at read time.
+  // Expired, unknown, mismatched, ineligible, and other-principal identifiers all get the
+  // same uniform 404 — the endpoint never discloses another principal's run.
+  const runRecovery = path.match(/^\/tenants\/([^/]+)\/runs\/([^/]+)\/recovery$/);
+  if (req.method === "GET" && runRecovery) {
+    if (state.cfg.browserReconnect !== true) throw new HttpError(404, "run not found");
+    const tenantId = decodeURIComponent(runRecovery[1]);
+    const runId = decodeURIComponent(runRecovery[2]);
+    const sessionUser = state.users.resolveSession(sessionTokenFromCookie(req));
+    if (!sessionUser) throw new HttpError(401, "sign-in required");
+    const rec = state.registry.get(tenantId);
+    if (!rec) throw new HttpError(404, "run not found");
+    requireTenantAccess(state, req, rec); // archived → 409 tenant_archived; live membership (403)
+    if (state.variables.listScrubPending().some((m) => m.tenantId === tenantId && m.sealedAt !== null)) {
+      state.recoveryStats.reads.rejected += 1;
+      throw new HttpError(409, "team is scrub-sealed — run recovery is blocked until the transcript purge completes", "scrub_sealed");
+    }
+    // Run TTL is enforced HERE too: an expired terminal record must not stay readable just
+    // because no later beginRun/prune happened to sweep it.
+    const candidate = state.runs.get(runId);
+    const expired = candidate ? isRunExpired(candidate) : false;
+    if (expired && candidate) state.runs.delete(candidate.runId);
+    const run = expired ? undefined : candidate;
+    if (!run || run.tenantId !== tenantId || !run.recovery?.eligible || run.principal !== sessionUser.principal || !run.turnId) {
+      state.recoveryStats.reads.rejected += 1;
+      throw new HttpError(404, "run not found");
+    }
+    return jsonResponse(buildRecoveryView(state, run), 200, { "Cache-Control": "no-store" });
   }
 
   return null;

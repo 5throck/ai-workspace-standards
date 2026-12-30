@@ -31,14 +31,14 @@ You ARE the PM agent for this session. Load and follow [`agents/pm.md`](agents/p
 
 ### 1. Enforcement & Hook Status
 
-Codex now ships a lifecycle-hooks framework, and the PM Gateway identity chain is wired through it (`.codex/hooks.json`, spec `docs/designs/2026-10-18-codex-user-prompt-gate-design.md`): `SessionStart` runs `pm-role-bootstrap.ts` (PM bootstrap reminder + session marker) and `UserPromptSubmit` runs `codex-user-prompt-gate.ts` (blocks slash-style prompts that invoke rostered specialists directly from non-PM sessions). Everything else remains **prompt-enforced**: the agent self-enforces the remaining gates, exactly as Antigravity sessions do (CONSTITUTION §11).
+Codex now ships a lifecycle-hooks framework. The PM Gateway identity chain and the Pre-Edit Quality Gate are wired through it (`.codex/hooks.json`; the PM chain follows spec `docs/designs/2026-10-18-codex-user-prompt-gate-design.md`): `SessionStart` runs `pm-role-bootstrap.ts` (PM bootstrap reminder + session marker) and `UserPromptSubmit` runs `codex-user-prompt-gate.ts` (blocks slash-style prompts that invoke rostered specialists directly from non-PM sessions). `PreToolUse` on `apply_patch` runs `gateguard-fact-force.ts --platform codex` (§2). Everything else remains **prompt-enforced**: the agent self-enforces the remaining gates, exactly as Antigravity sessions do (CONSTITUTION §11).
 
 The gate blocks only a session without the PM marker. `SessionStart` writes that marker, so a session that started with trusted hooks is a PM session and the gate allows the prompt.
 
 | Gate | Codex CLI | Codex Desktop App | Codex IDE extension | Manual fallback |
 |------|:---------:|:-----------------:|:-------------------:|-----------------|
 | PM dispatch gate (`/specialist` prompts) | ✅ Hook (`UserPromptSubmit` block; trust required) | ✅ Hook (same `hooks.json`) | ✅ Hook (same `hooks.json`) | follow AGENTS.md §3.1 — route specialist work through PM |
-| Pre-Edit Quality Gate | ✅ Prompt (self-enforced) | ✅ Prompt (self-enforced) | ✅ Prompt (self-enforced) | follow §2 before first edit per file |
+| Pre-Edit Quality Gate (`apply_patch`) | ✅ Hook (`PreToolUse` deny; trust required) | ⚠️ Unverified | ⚠️ Unverified | follow §2 before first edit per file |
 | Post-write lifecycle check | ❌ Not fired | ❌ Not fired | ❌ Not fired | `bun scripts/hooks/post-write-lifecycle-check.ts` before committing |
 | QA audit | ❌ Not fired | ❌ Not fired | ❌ Not fired | `bun scripts/audit.ts` after each task |
 | Secret scan / gitleaks | ❌ Not fired | ❌ Not fired | ❌ Not fired | runs in the pre-commit hook at commit time |
@@ -46,12 +46,12 @@ The gate blocks only a session without the PM marker. `SessionStart` writes that
 **Codex hook trust-gating** (why the gate can be silently absent):
 - Project hooks load only when the project `.codex/` layer is trusted. Non-managed hooks are hash-pinned and **skipped until trusted** — review them once via `/hooks`; any edit to `hooks.json` or the hook scripts re-triggers the review.
 - `--dangerously-bypass-hook-trust` runs enabled hooks without persisted trust for a single invocation — reserved for vetted one-off automation, never routine sessions.
-- Residual risk: sessions outside this repo's root (e.g. `Projects/*` are independent git repos with no `scripts/hooks/`) surface a hook failure and continue un-gated; in those sessions the prompt-enforcement rule (AGENTS.md §3.1) is the standing control. Verify with `/hooks` that both hooks are listed and trusted.
+- Residual risk: sessions outside this repo's root (e.g. `Projects/*` are independent git repos with no `scripts/hooks/`) surface a hook failure and continue un-gated; in those sessions the prompt-enforcement rule (AGENTS.md §3.1) is the standing control. Verify with `/hooks` that all three hooks are listed and trusted.
 
 **Recommended workflow split** (mirrors the Claude pattern):
 - **CLI**: automated sync pipeline runs, multi-step refactors, long sessions.
 - **Desktop App**: PR monitoring, visual diff reviews, parallel review sessions.
-- **IDE extension**: in-editor edits and inline review next to the open file; same prompt-enforced gates as the CLI (PM dispatch gate is hook-wired; remaining gates are prompt-enforced).
+- **IDE extension**: in-editor edits and inline review next to the open file; the same `hooks.json` as the CLI (PM dispatch gate is hook-wired; treat the pre-edit gate and the remaining gates as prompt-enforced).
 
 ### 2. Pre-Edit Quality Gate (All Platforms)
 
@@ -67,7 +67,8 @@ Before editing any file for the **FIRST time in a session**, the agent MUST:
 | Claude Code CLI | ✅ Hook (automatic) | PreToolUse `ask` mode |
 | Gemini CLI | ✅ Hook (automatic) | BeforeTool `deny` mode |
 | Antigravity | ✅ Hook (automatic) | `.agents/hooks.json` PreToolUse `deny` (folder trust required); fallback: prompt |
-| Codex CLI / Desktop App / IDE extension | ✅ Prompt (manual) | Pre-Edit gate not hook-wired — agent self-enforces (PM dispatch gate IS hook-wired — §1). Desktop App and IDE extension pre-edit hook behavior is **UNVERIFIED** (an upstream report says some Desktop edits skip `PreToolUse`); keep prompt enforcement on those surfaces. |
+| Codex CLI | ✅ Hook (automatic) | `PreToolUse` `deny` on `apply_patch`, once per patch; runs only after the hooks are reviewed with `/hooks`. Edits made by other shell commands (e.g. `sed`) are not gated — agent self-enforces those |
+| Codex Desktop App / IDE extension | ✅ Prompt (manual) | Same `hooks.json`, but pre-edit hook behavior is **UNVERIFIED** (an upstream report says some Desktop edits skip `PreToolUse`); keep prompt enforcement on those surfaces |
 
 ### 3. Slash Commands & Custom Prompts
 

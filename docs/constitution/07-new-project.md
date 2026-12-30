@@ -26,7 +26,7 @@ live there as **real, editable files** (not embedded strings).
 > (`locales/<code>/`, glossaries) is deliberately agent-driven via `i18n-specialist`
 > (ADR-0085). The `--country` jurisdiction axis is separate and automated end-to-end.
 >
-> Programmatic project provisioning (variant agent teams served over an OpenAI-compatible API) is available via the Team Gateway service — [ADR-0092](../adr/0092-co-workspace-service.md).
+> Programmatic project provisioning (variant agent teams served over an OpenAI-compatible API) is available via the Team Gateway service — [ADR-0092](../adr/0092-co-workspace-service.md). Optional question-history storage and its operator attestation are governed by [ADR-0119](../adr/0119-co-workspace-question-history-schema.md).
 
 | Generated file | Purpose | Action needed |
 |----------------|---------|---------------|

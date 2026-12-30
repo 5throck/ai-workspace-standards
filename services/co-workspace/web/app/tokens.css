@@ -14,6 +14,8 @@
   --input-bg: #0d1117;
   --border: #21262d;
   --border2: #30363d;
+  /* semantic control boundary (visual-usability design): ≥3:1 against adjacent surfaces */
+  --control-border: #6c87b5;
   /* color — text */
   --fg: #e6edf3;
   --muted: #8b949e;
@@ -29,6 +31,7 @@
   --font: system-ui, -apple-system, "Segoe UI", sans-serif;
   --fs-xs: 0.68rem;
   --fs-sm: 0.78rem;
+  --fs-content: 0.85rem; /* secondary reading content (history excerpts / saved questions) */
   --fs-md: 0.88rem;
   --fs-lg: 1rem;
   --fs-xl: 1.15rem;
@@ -54,6 +57,12 @@
   --narrow-breakpoint: 860px;
 }
 
+/* Korean UI keeps the configured font first and adds explicit Korean-capable platform
+   fallbacks (visual-usability design: predictable Korean baseline). */
+:root:lang(ko) {
+  --font: system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+}
+
 [data-theme="light"] {
   --bg: #f6f8fa;
   --bg2: #ffffff;
@@ -61,6 +70,7 @@
   --input-bg: #ffffff;
   --border: #d0d7de;
   --border2: #d8dee4;
+  --control-border: #6b7c70; /* ≥3:1 against white / #f6f8fa surfaces (was #d8dee4 at 1.36:1) */
   --fg: #1f2328;
   --muted: #656d76;
   --faint: #57606a; /* AA: 6.00:1 on --bg (was #8c959f at 2.85:1) */

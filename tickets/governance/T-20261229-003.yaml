@@ -1,0 +1,44 @@
+schemaVersion: 1
+id: T-20261229-003
+kind: manual
+title: Billing wall blocks CI on 7 fleet upgrade PRs (2026-12-29)
+priority: high
+description: >-
+  GitHub Actions jobs could not start on 7 fleet upgrade PRs due to account
+  payment failure (billing-message annotations, never-started runs):
+  co-architect #501, co-consult #208, co-deck #330, co-design #147, co-develop
+  #273, co-learning #99, co-work #131. Billing-wall exception is suspended (no
+  owner re-authorization in force), so these PRs stay OPEN/HOLD; all 14 upgrade
+  PRs also touch protected paths (memory/MEMORY.md, hooks/settings/AGENTS) and
+  require human merge. Restore billing or re-authorize the exception to proceed.
+status: done
+attempts: 0
+created_at: '2026-12-29T03:24:26.892+09:00'
+history:
+  - at: '2026-12-29T03:24:26.892+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-29T05:17:44.257+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-29T05:17:44.286+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-29T05:17:44.316+09:00'
+    from: running
+    to: review
+  - at: '2026-12-29T05:17:44.404+09:00'
+    from: review
+    to: done
+result: >-
+  Resolved: all 7 billing-wall-blocked fleet upgrade PRs were merged via
+  owner-directed admin merge on 2026-12-29 (co-architect #501, co-consult #208,
+  co-deck #330, co-design #147, co-develop #273, co-learning #99, co-work #131);
+  account billing wall remains an operator follow-up if future CI must start.
+error: null
+fingerprint: sha256:30d120b73872b6f8a71a5401dfd291c595596b9d70aad02c55a7aaa465c4bcf4
+evidence:
+  - >-
+    owner-directed merge-all instruction 2026-12-29 -> gh pr merge --admin exit
+    0 for 7 PRs; run-manifest confirm-merge recorded each
+  - post-merge verify-delivered exit 0 for all 14 upgraded fleet projects

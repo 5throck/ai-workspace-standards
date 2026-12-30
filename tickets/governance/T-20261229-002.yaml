@@ -1,0 +1,43 @@
+schemaVersion: 1
+id: T-20261229-002
+kind: manual
+title: 'STEP I skip co-security: PROJECT_KEEP_STALE decisions/gates.yaml'
+priority: normal
+description: >-
+  Dry-run 2026-12-29: upgrade-project exits 1 with PROJECT_KEEP_STALE for
+  decisions/gates.yaml (accepted keep is stale against current template tuple).
+  Exact-path re-review required (--keep-review) or revoke; project files
+  untouched. Carried-wave-first.
+status: done
+attempts: 0
+created_at: '2026-12-29T03:15:18.833+09:00'
+history:
+  - at: '2026-12-29T03:15:18.833+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-29T05:17:44.168+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-29T05:17:44.198+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-29T05:17:44.227+09:00'
+    from: running
+    to: review
+  - at: '2026-12-29T05:17:44.374+09:00'
+    from: review
+    to: done
+result: >-
+  Resolved: co-security stale keep decisions/gates.yaml re-reviewed and kept
+  (--keep-review hash 2c5a4927...), upgrade applied; PR #348 merged; post-merge
+  verify-delivered exit 0 (accepted-divergence WARN retained).
+error: null
+fingerprint: sha256:6d91b55ebfb7db1bc135bb0d9ca0b2f2ab2a7cbe32cb994b20c86190947dc005
+evidence:
+  - >-
+    dry-run keep-project review hash
+    2c5a49273b0fa84f82c28b993ccae0607ab21343acaedcf4043d4247756f78f8 -> apply
+    exit 0
+  - >-
+    PR 5throck/co-security#348 merged (ae5e1d58) -> verify-delivered exit 0 with
+    accepted-divergence WARN

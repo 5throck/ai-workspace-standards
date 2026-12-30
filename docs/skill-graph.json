@@ -508,6 +508,11 @@
       "layer": "L0"
     },
     {
+      "id": "adr:0119",
+      "type": "adr",
+      "layer": "L0"
+    },
+    {
       "id": "agent:co-abap/architect",
       "type": "agent",
       "layer": "variant:co-abap",
@@ -3877,6 +3882,11 @@
     },
     {
       "id": "dec:DEC-20261226-07",
+      "type": "decision",
+      "layer": "L0"
+    },
+    {
+      "id": "dec:DEC-20261229-01",
       "type": "decision",
       "layer": "L0"
     },
@@ -10419,8 +10429,8 @@
         "templates/co-safety/skills/sync/SKILL.md"
       ],
       "usage": {
-        "sessions": 10,
-        "last_used": "2026-12-27"
+        "sessions": 13,
+        "last_used": "2026-12-30"
       }
     },
     {
@@ -10746,8 +10756,8 @@
       "name": "gateguard",
       "scope": "common",
       "capability": "gateguard",
-      "content_hash": "bde1c264aec7b18c",
-      "version": "1.0.2",
+      "content_hash": "8cfd89f815f33d2d",
+      "version": "1.1.0",
       "mirrors": [
         "templates/common/skills/gateguard/SKILL.md"
       ],
@@ -10943,8 +10953,8 @@
         "templates/common/skills/sync/SKILL.md"
       ],
       "usage": {
-        "sessions": 10,
-        "last_used": "2026-12-27"
+        "sessions": 13,
+        "last_used": "2026-12-30"
       }
     },
     {
@@ -11247,8 +11257,8 @@
       "name": "gateguard",
       "scope": "root",
       "capability": "gateguard",
-      "content_hash": "6b8184adaf69ab17",
-      "version": "1.0.2",
+      "content_hash": "1f11c9d25e9119d7",
+      "version": "1.1.0",
       "mirrors": [
         "skills/gateguard/SKILL.md",
         ".claude/skills/gateguard/SKILL.md",
@@ -11653,8 +11663,8 @@
         ".hermes/skills/sync/SKILL.md"
       ],
       "usage": {
-        "sessions": 10,
-        "last_used": "2026-12-27"
+        "sessions": 13,
+        "last_used": "2026-12-30"
       }
     },
     {
@@ -15931,6 +15941,18 @@
       "type": "cites_skill",
       "from": "dec:DEC-20261226-07",
       "to": "skill:common/decision-record",
+      "source": "skills_used"
+    },
+    {
+      "type": "cites_skill",
+      "from": "dec:DEC-20261229-01",
+      "to": "skill:common/decision-record",
+      "source": "skills_used"
+    },
+    {
+      "type": "cites_skill",
+      "from": "dec:DEC-20261229-01",
+      "to": "skill:root/decision-write-integrity",
       "source": "skills_used"
     },
     {

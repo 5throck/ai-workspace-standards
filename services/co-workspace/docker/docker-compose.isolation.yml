@@ -54,6 +54,14 @@ services:
     # Crash output hardening: core dumps disabled for the broker container.
     ulimits:
       core: 0
+    # Log bounds: same json-file rotation as the gateway (see docker-compose.yml). The
+    # broker lives in this overlay in BOTH bind and volume deployments, so the bound
+    # here covers both isolation modes.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       # Read-only view of the data dir at its HOST path, for the lstat walk of bind sources.

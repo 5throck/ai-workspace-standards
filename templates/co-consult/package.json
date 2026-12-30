@@ -9,7 +9,7 @@
     "sync-md": "bun scripts/sync-md.ts"
   },
   "dependencies": {
-    "docx": "^9.19.0",
+    "docx": "^9.22.0",
     "mdast-util-from-markdown": "^2.1.0",
     "mdast-util-gfm-table": "^2.0.1",
     "micromark-extension-gfm": "^3.0.0",

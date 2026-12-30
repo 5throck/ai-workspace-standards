@@ -1,9 +1,11 @@
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { gitCleanEnv } from '../../scripts/lib/git-env.ts';
+import { assertCallerEnvSafeForGitFixtures, assertFixtureGitIdentity } from '../helpers/fixture-git.ts';
 
 const HOOK_PATH = join(import.meta.dir, '../../scripts/hooks/gateguard-fact-force.ts');
 const ROOT = resolve(import.meta.dir, '../..');
@@ -597,5 +599,314 @@ describe('GateGuard Hermes contract (T-20261227-016)', () => {
 
   test('non-write tools are ignored', () => {
     expectSilent(runHermes(hermesPayload('read_file', { path: TARGET })));
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Codex PreToolUse contract on `apply_patch`
+// (docs/designs/2026-12-27-gateguard-platform-coverage-design.md, D5 and cases 11-17)
+// ---------------------------------------------------------------------------
+
+/** Join patch body lines into one V4A patch. */
+function v4a(...lines: string[]): string {
+  return ['*** Begin Patch', ...lines, '*** End Patch'].join('\n');
+}
+
+/** Update File hunk with one changed line. */
+function update(filePath: string): string[] {
+  return [`*** Update File: ${filePath}`, '@@', '-a', '+b'];
+}
+
+/** Codex PreToolUse payload; `extra` overrides or adds top-level fields. */
+function codexPayload(command: string, extra: Record<string, unknown> = {}): string {
+  return JSON.stringify({
+    session_id: 'codex-session',
+    cwd: ROOT,
+    hook_event_name: 'PreToolUse',
+    tool_name: 'apply_patch',
+    tool_input: { command },
+    ...extra,
+  });
+}
+
+function runCodex(stdinJson: string): HookResult {
+  return runHook(stdinJson, ['--platform', 'codex']);
+}
+
+/** A denial: exit 2, the reason on stderr, nothing on stdout. */
+function expectCodexDeny(result: HookResult): void {
+  expect(result.exitCode).toBe(2);
+  expect(result.stdout).toBe('');
+  expect(result.stderr).toContain('[GATEGUARD]');
+  expect(result.stderr.trimEnd()).toEndWith('Then retry the edit.');
+}
+
+// Assembled, so this test file holds no import of it.
+const NO_IMPORTERS = `scripts/${['no', 'importers', 'here'].join('-')}.ts`;
+
+describe('GateGuard Codex apply_patch contract', () => {
+  test('11: a two-file patch is denied once, listing both files, then passes', () => {
+    const input = codexPayload(v4a(...update(TARGET), ...update(OTHER_TARGET)));
+    const first = runCodex(input);
+    expectCodexDeny(first);
+    expect(first.stderr).toContain(`'${TARGET}'`);
+    expect(first.stderr).toContain(`'${OTHER_TARGET}'`);
+    const retry = runCodex(input);
+    expectSilent(retry);
+    expect(retry.stderr).toBe('');
+  });
+
+  test('12: a marked file is not listed again, only the new one', () => {
+    expectCodexDeny(runCodex(codexPayload(v4a(...update(TARGET)))));
+    const second = runCodex(codexPayload(v4a(...update(TARGET), ...update(OTHER_TARGET))));
+    expectCodexDeny(second);
+    expect(second.stderr).toContain(`First edit to '${OTHER_TARGET}'`);
+    expect(second.stderr).not.toContain(`First edit to '${TARGET}'`);
+  });
+
+  test('13: Add, Delete, Move to and Update headers are all read', () => {
+    for (const lines of [
+      [`*** Add File: ${TARGET}`, '+a'],
+      [`*** Delete File: ${TARGET}`],
+      [`*** Update File: ${NO_IMPORTERS}`, `*** Move to: ${TARGET}`, '@@', '-a', '+b'],
+    ]) {
+      rmSync(stateDir, { recursive: true, force: true });
+      const result = runCodex(codexPayload(v4a(...lines)));
+      expectCodexDeny(result);
+      expect(result.stderr).toContain(`First edit to '${TARGET}'`);
+    }
+  });
+
+  test('13b: absolute, relative and CRLF forms of one file share a marker', () => {
+    expectCodexDeny(runCodex(codexPayload(v4a(...update(join(ROOT, TARGET))))));
+    expectSilent(runCodex(codexPayload(v4a(...update(`./${TARGET}`)).replace(/\n/g, '\r\n'))));
+    expect(readdirSync(stateDir)).toHaveLength(1);
+  });
+
+  test('13c: a safe path named absolutely is not gated', () => {
+    expectSilent(runCodex(codexPayload(v4a(...update(join(ROOT, 'CHANGELOG.md'))))));
+    expect(readdirSync(stateDir)).toEqual([]);
+  });
+
+  test('14: review_only or tool_target_is_remote allows silently and stores nothing', () => {
+    const command = v4a(...update(TARGET));
+    for (const flag of ['review_only', 'tool_target_is_remote']) {
+      for (const input of [
+        codexPayload(command, { [flag]: true }),
+        codexPayload(command, { tool_input: { command, [flag]: true } }),
+      ]) {
+        const result = runCodex(input);
+        expectSilent(result);
+        expect(result.stderr).toBe('');
+      }
+    }
+    expect(readdirSync(stateDir)).toEqual([]);
+  });
+
+  test('15: an empty patch, a patch without headers, or another tool passes', () => {
+    for (const input of [
+      codexPayload(''),
+      codexPayload(v4a('@@', '-a', '+b')),
+      codexPayload(v4a(...update(TARGET)), { tool_name: 'shell' }),
+      codexPayload(v4a(...update(TARGET)), { tool_input: {} }),
+    ]) {
+      expectSilent(runCodex(input));
+    }
+    expect(readdirSync(stateDir)).toEqual([]);
+  });
+
+  test('16: a header text inside a changed or context line is not a header', () => {
+    const patch = v4a(
+      `*** Update File: ${NO_IMPORTERS}`,
+      '@@',
+      `+*** Update File: ${TARGET}`,
+      `-*** Delete File: ${TARGET}`,
+      ` *** Add File: ${TARGET}`,
+      `+*** Move to: ${TARGET}`,
+    );
+    expectSilent(runCodex(codexPayload(patch)));
+    expect(readdirSync(stateDir)).toEqual([]);
+  });
+
+  test('17: without session_id allows with a warning, every time', () => {
+    const input = codexPayload(v4a(...update(TARGET)), { session_id: undefined });
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const result = runCodex(input);
+      expectSilent(result);
+      expect(result.stderr).toContain('no session_id');
+    }
+    expect(readdirSync(stateDir)).toEqual([]);
+  });
+
+  test('18: with an unusable state directory allows the whole patch with a warning', () => {
+    const base = stateDir;
+    stateDir = join(base, 'not-a-directory');
+    writeFileSync(stateDir, 'x', 'utf-8');
+    try {
+      const result = runCodex(codexPayload(v4a(...update(TARGET), ...update(OTHER_TARGET))));
+      expectSilent(result);
+      expect(result.stderr).toContain('could not be written');
+    } finally {
+      stateDir = base;
+    }
+  });
+
+  // A stand-in `git` on PATH: it finds an importer for `fast` at once and hangs for any other name.
+  // POSIX only, because the stand-in is a shell script.
+  test.skipIf(process.platform === 'win32')(
+    '19: the searches share a 6 second budget, and the retry passes for the whole patch',
+    () => {
+      const bin = join(stateDir, 'bin');
+      mkdirSync(bin);
+      writeFileSync(
+        join(bin, 'git'),
+        '#!/bin/sh\ncase "$*" in *" fast "*) echo scripts/user.ts ;; *) exec sleep 30 ;; esac\n',
+        { mode: 0o755 },
+      );
+      const env = {
+        ...process.env,
+        GATEGUARD_STATE_DIR: join(stateDir, 'state'),
+        PATH: `${bin}:${process.env.PATH}`,
+      };
+      const files = ['fast', 'slow1', 'slow2', 'slow3', 'slow4'].map((name) => `scripts/${name}.ts`);
+      const input = codexPayload(v4a(...files.flatMap(update)));
+      const run = () =>
+        spawnSync(process.execPath, [HOOK_PATH, '--platform', 'codex'], {
+          input,
+          encoding: 'utf-8',
+          timeout: 20_000,
+          cwd: ROOT,
+          env,
+        });
+
+      const started = Date.now();
+      const first = run();
+      // Four hanging searches of 3 s each would take 12 s without a shared budget.
+      expect(Date.now() - started).toBeLessThan(9_000);
+      expect(first.status).toBe(2);
+      expect(first.stderr).toContain("First edit to 'scripts/fast.ts'");
+
+      const retry = run();
+      expect(retry.status).toBe(0);
+      expect(retry.stderr).toBe('');
+    },
+    60_000,
+  );
+
+  test('the root .codex/hooks.json runs the gate before apply_patch', () => {
+    const settings = JSON.parse(readFileSync(join(ROOT, '.codex/hooks.json'), 'utf-8')) as {
+      hooks: Record<string, Array<{ matcher?: string; hooks?: Array<{ command: string; timeout?: number }> }>>;
+    };
+    const entry = settings.hooks.PreToolUse?.find((e) =>
+      e.hooks?.some((h) => h.command.includes('gateguard-fact-force.ts')),
+    );
+    expect(entry?.matcher).toBe('apply_patch');
+    expect(entry?.hooks?.[0]?.command).toEndWith('gateguard-fact-force.ts" --platform codex');
+    expect(entry?.hooks?.[0]?.timeout).toBe(10);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Safe list with the absolute paths that hosts send
+// ---------------------------------------------------------------------------
+
+describe('GateGuard safe list on absolute paths', () => {
+  let base = '';
+  let project = '';
+
+  /** One row per platform arm: how to build the payload and how a pass looks. */
+  const arms: Array<{ name: string; args: string[]; build: (path: string, cwd: string) => Record<string, unknown> }> = [
+    { name: 'claude ask', args: [], build: (path) => ({ tool_name: 'Edit', tool_input: { file_path: path } }) },
+    {
+      name: 'claude deny',
+      args: ['--mode', 'deny'],
+      build: (path) => ({ tool_name: 'Edit', tool_input: { file_path: path } }),
+    },
+    {
+      name: 'gemini',
+      args: ['--platform', 'gemini'],
+      build: (path) => ({ tool_name: 'replace', tool_input: { file_path: path } }),
+    },
+    {
+      name: 'antigravity',
+      args: ['--platform', 'antigravity'],
+      build: (path) => ({ conversationId: 'conv-a', toolCall: { name: 'write_file', args: { Path: path } } }),
+    },
+    {
+      name: 'hermes',
+      args: ['--platform', 'hermes'],
+      build: (path) => ({ tool_name: 'write_file', tool_input: { path } }),
+    },
+    {
+      name: 'codex',
+      args: ['--platform', 'codex'],
+      build: (path) => ({ tool_name: 'apply_patch', tool_input: { command: v4a(...update(path)) } }),
+    },
+  ];
+
+  beforeEach(() => {
+    base = mkdtempSync(join(tmpdir(), 'gateguard-safe-'));
+    project = join(base, 'project');
+    mkdirSync(join(project, 'src'), { recursive: true });
+    assertCallerEnvSafeForGitFixtures(project);
+    const git = (...args: string[]) => spawnSync('git', args, { cwd: project, env: gitCleanEnv() });
+    git('init', '-q');
+    assertFixtureGitIdentity(project);
+    // Importers for both module names, so an edit that is not exempt is gated.
+    const names = ['target', 'CHANGELOG'];
+    const imports = names.map((n) => `import './${n}';`).join('\n');
+    // One consumer per directory: `git grep` run from `src/` searches only `src/`.
+    writeFileSync(join(project, 'consumer.ts'), imports, 'utf-8');
+    writeFileSync(join(project, 'src', 'consumer.ts'), imports, 'utf-8');
+    git('add', 'consumer.ts', 'src/consumer.ts');
+  });
+
+  afterEach(() => {
+    rmSync(base, { recursive: true, force: true });
+  });
+
+  function run(arm: (typeof arms)[number], path: string, cwd = project): HookResult {
+    const input = { session_id: 'session-a', cwd, ...arm.build(path, cwd) };
+    return runHook(JSON.stringify(input), arm.args);
+  }
+
+  /** Gated in any platform's wire shape: the reason is on stdout or stderr. */
+  function isGated(result: HookResult): boolean {
+    return `${result.stdout}${result.stderr}`.includes('[GATEGUARD]');
+  }
+
+  for (const arm of arms) {
+    test(`${arm.name}: absolute safe paths inside the project pass silently`, () => {
+      for (const rel of ['memory/target.ts', 'CHANGELOG.md', '.git/target.ts', 'node_modules/pkg/target.ts']) {
+        const result = run(arm, join(project, rel));
+        expect({ rel, exitCode: result.exitCode, stdout: result.stdout, stderr: result.stderr }).toEqual({
+          rel,
+          exitCode: 0,
+          stdout: '',
+          stderr: '',
+        });
+      }
+    });
+
+    test(`${arm.name}: the project root, not cwd, anchors an absolute safe path`, () => {
+      expectSilent(run(arm, join(project, 'memory/target.ts'), join(project, 'src')));
+    });
+
+    test(`${arm.name}: paths outside the safe list stay gated`, () => {
+      const gated = [
+        join(project, 'src/memory/target.ts'),
+        join(base, 'memory/target.ts'),
+        `${project}/memory/../src/target.ts`,
+        join(project, 'memory-notes/target.ts'),
+      ];
+      for (const path of gated) expect({ path, gated: isGated(run(arm, path)) }).toEqual({ path, gated: true });
+    });
+  }
+
+  test('a symlinked project directory is still recognised', () => {
+    const link = join(base, 'link');
+    symlinkSync(project, link, 'junction');
+    expectSilent(run(arms[0], join(link, 'memory/target.ts')));
+    expectSilent(run(arms[0], join(project, 'memory/target.ts'), link));
   });
 });

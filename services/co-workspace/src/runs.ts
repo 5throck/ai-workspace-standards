@@ -24,6 +24,27 @@ export function isTerminal(state: RunRecord["state"]): boolean {
   return state === "completed" || state === "failed" || state === "cancelled";
 }
 
+/** Run TTL: a terminal record is expired once RUN_HISTORY_MS passed since it finished.
+ * Enforced both by opportunistic pruning and at recovery-read time (no beginRun needed). */
+export function isRunExpired(run: RunRecord, now = Date.now()): boolean {
+  return isTerminal(run.state) && typeof run.finishedAtMs === "number" && now - run.finishedAtMs > RUN_HISTORY_MS;
+}
+
+/** Kill the child process registered for THIS exact run. The tenant's activeProcs slot may
+ * belong to a different run around a queued handoff — never kill another run's child. */
+export function killRunProcess(state: GatewayState, run: RunRecord): boolean {
+  const proc = state.activeProcs.get(run.tenantId);
+  if (!proc) return false;
+  const owner = state.activeProcRuns.get(run.tenantId);
+  if (owner !== undefined && owner !== "" && owner !== run.runId) return false;
+  try {
+    proc.kill();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function pruneRuns(state: GatewayState, now = Date.now()): void {
   for (const [id, run] of state.runs) {
     if (isTerminal(run.state) && run.finishedAtMs && now - run.finishedAtMs > RUN_HISTORY_MS) state.runs.delete(id);
@@ -61,12 +82,25 @@ export function isRunCancelRequested(state: GatewayState, runId: string | undefi
   return Boolean(runId && state.runs.get(runId)?.cancelRequested);
 }
 
+/** Clear the browser-reconnect grace/guard timers (every terminal path calls this). */
+export function clearRunRecoveryTimers(run: RunRecord): void {
+  if (run.graceTimer) {
+    clearTimeout(run.graceTimer);
+    delete run.graceTimer;
+  }
+  if (run.guardTimer) {
+    clearInterval(run.guardTimer);
+    delete run.guardTimer;
+  }
+}
+
 /** Record the terminal outcome. A cancel request wins over the process exit code (a
  * killed turn that settles with a non-zero exit is reported "cancelled"). */
 export function finishRun(state: GatewayState, runId: string | undefined, outcome: RunOutcome): void {
   if (!runId) return;
   const run = state.runs.get(runId);
   if (!run || isTerminal(run.state)) return;
+  clearRunRecoveryTimers(run);
   run.state = run.cancelRequested ? "cancelled" : outcome;
   run.finishedAtMs = Date.now();
 }

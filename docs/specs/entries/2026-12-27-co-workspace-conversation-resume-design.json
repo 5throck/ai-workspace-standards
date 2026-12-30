@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-27-co-workspace-conversation-resume-design",
+  "title": "co workspace conversation resume and search design",
+  "file": "docs/designs/2026-12-27-co-workspace-conversation-resume-design.md",
+  "status": "implemented",
+  "source": "manual",
+  "created": "2026-12-27",
+  "last_updated": "2026-12-28",
+  "review_notes": "Implemented bounded, authorized answer and question history search, pagination and resume; optional question retention is gated by deployment attestation and team opt-in, with redaction, purge, and access checks described in ADR-0119. Legacy answer-only history remains supported. Gateway and browser regression coverage exercises search, retention and access. The formal real-provider comparison remains outstanding."
+}

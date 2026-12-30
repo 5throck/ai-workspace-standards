@@ -201,6 +201,23 @@ describe("Stage 2 — native SSE frame parsing (partial boundaries)", () => {
     expect(turnTransition("stopped", "done")).toBe("stopped");
     expect(turnTransition("queued", "bogus")).toBe("queued");
   });
+
+  test("a non-zero exitCode terminal frame is a real signal: failedExit maps to error, never complete", () => {
+    // Usability design delivery order 2: reflect unsuccessful exits. failedExit is the
+    // same class of real signal as streamError (a terminal frame the server sent), and
+    // like it, it must never land a live turn on "complete".
+    expect(turnTransition("streaming", "failedExit")).toBe("error");
+    expect(turnTransition("queued", "failedExit")).toBe("error");
+    // A turn the user already cancelled stays stopped (the cancel decision wins)...
+    expect(turnTransition("stopped", "failedExit")).toBe("stopped");
+    // ...and terminal states are protective.
+    expect(turnTransition("complete", "failedExit")).toBe("complete");
+    expect(turnTransition("error", "failedExit")).toBe("error");
+    // The unknown-exit path reuses "disconnected" (outcome unknown): a turn the user
+    // already stopped stays stopped there too.
+    expect(turnTransition("stopped", "disconnected")).toBe("stopped");
+    expect(turnTransition("stopped", "failedExit")).toBe("stopped");
+  });
 });
 
 // ── Stop contract (static source guard) ─────────────────────────────────────
@@ -257,7 +274,7 @@ describe("Stage 2 remainder — voice conversation loop lives in the modular she
     const account = readFileSync(join(WEB, "ws", "account.js"), "utf8");
     expect(account).toContain("/auth/email/change");
     expect(account).toContain("/auth/email/verify");
-    expect(account).toContain('id="ws-ac-voice-toggle"');
+    expect(account).toContain('id: "ws-ac-voice-toggle"');
     expect(account).toContain("app.voice?.setEnabled(!app.voice.enabled())");
   });
 
