@@ -6,6 +6,7 @@
 
 | Date | Summary |
 |------|---------|
+| [2026-12-30](2026-12-30.md) | docs: publish synthetic workspace UI comparison |
 | [2026-12-29](2026-12-29.md) | chore(templates): auto-release v0.38.0 |
 | [2026-12-29](2026-12-29.md) | chore(runner): 2026-12-29 daily reports, tickets, and memory block |
 | [2026-12-29](2026-12-29.md) | test(skill-graph): derive dashboard fixture date from local today |
