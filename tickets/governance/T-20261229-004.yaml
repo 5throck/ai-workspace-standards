@@ -16,13 +16,36 @@ description: >-
   which blocks on such a host. Done when the suite passes under a POSIX locale
   without weakening the filename assertion, or the test environment pins a UTF-8
   locale explicitly.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-29T21:58:59.826+09:00'
 history:
   - at: '2026-12-29T21:58:59.826+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-30T08:29:41.124+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-30T08:29:41.179+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-30T08:29:41.233+09:00'
+    from: running
+    to: review
+  - at: '2026-12-30T08:29:41.286+09:00'
+    from: review
+    to: done
+result: >-
+  Fixed in tests only. Cause: Chromium encodes a download filename with the
+  browser process locale, so under POSIX the Korean name became 'download'. The
+  server Content-Disposition (RFC 5987 filename*) was already correct, and the
+  UI names the file through the anchor download attribute. The suite now
+  launches Chromium with LANG/LC_ALL=C.UTF-8; the filename assertion is
+  unchanged.
 error: null
 fingerprint: sha256:891cc5f5e213ee26ada805fd034a987c45b9df8916ada73491db0a779ebd4f47
+evidence:
+  - >-
+    LANG=POSIX bun test tests/unit/co-workspace-file-workflow-browser.test.ts ->
+    5 pass, 0 fail (before: 3 pass, 2 fail)
+  - LANG=C.UTF-8 same file -> 5 pass, 0 fail

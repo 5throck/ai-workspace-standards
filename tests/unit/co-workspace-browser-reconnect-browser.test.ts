@@ -620,6 +620,17 @@ describe("browser reconnect — real Chromium A4 outage/recovery (skips without 
       try {
         const { page, errors } = await newPage(browser, env, proxy.base);
         const main = `rcb-main-${seq}`;
+        // Armed by step 5. Installed here, not next to its submit: a route registered just
+        // before a keypress can miss that request while Chromium is still arming
+        // interception, and the turn then completes normally.
+        let dropNextChat = false;
+        let droppedChats = 0;
+        await page.route(`**/tenants/${main}/chat`, (route) => {
+          if (!dropNextChat) return route.continue();
+          dropNextChat = false;
+          droppedChats++;
+          return route.abort("failed");
+        });
         await selectTeam(page, main);
         let chatPosts = 0;
         page.on("request", (r) => {
@@ -710,13 +721,14 @@ describe("browser reconnect — real Chromium A4 outage/recovery (skips without 
           if (r.method() === "GET" && r.url().includes("/recovery")) recoveryGets++;
         };
         page.on("request", onReq);
-        await page.route(`**/tenants/${main}/chat`, (route) => route.abort("failed"), { times: 1 });
+        dropNextChat = true;
         await page.keyboard.press("Enter");
         await page.waitForFunction(() => {
           const b = [...document.querySelectorAll(".ws-msg.assistant")].pop() as HTMLElement | undefined;
           return Boolean(b && (b.dataset.turnState === "error" || b.dataset.turnState === "disconnected" || b.classList.contains("pending") === false));
         }, undefined, { timeout: 10_000 });
         await Bun.sleep(500);
+        expect(droppedChats).toBe(1); // the headers really were lost
         expect(recoveryGets).toBe(0);
         expect(await lastAssistant(page).locator(".ws-copy-answer").count()).toBe(0);
         expect(errors).toEqual([]);
