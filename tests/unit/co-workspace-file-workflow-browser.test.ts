@@ -179,11 +179,16 @@ async function cookieFor(user: FixtureUser): Promise<string> {
 
 const maybe = test.skipIf(!chromium);
 
+// Chromium encodes a download's filename with the browser process locale: under POSIX/C a
+// Korean name is unrepresentable and becomes "download" (T-20261229-004). Pin UTF-8 so the
+// filename assertions test the app, not the host's locale.
+const UTF8_LOCALE_ENV = { ...(process.env as Record<string, string>), LANG: "C.UTF-8", LC_ALL: "C.UTF-8" };
+
 async function freshPage(
   user: FixtureUser,
   viewport: { width: number; height: number } = { width: 1280, height: 800 },
 ): Promise<{ browser: import("playwright").Browser; page: import("playwright").Page; errors: string[] }> {
-  const browser = await chromium!.launch(browserLaunchOpts!);
+  const browser = await chromium!.launch({ ...browserLaunchOpts!, env: UTF8_LOCALE_ENV });
   const ctx = await browser.newContext({ viewport, locale: "en-US", acceptDownloads: true });
   const cookie = await cookieFor(user);
   await ctx.addCookies([{ name: "gw_session", value: cookie.slice("gw_session=".length), domain: "127.0.0.1", path: "/" }]);
