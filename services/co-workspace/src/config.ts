@@ -194,6 +194,19 @@ function parsePort(value: string | undefined, fallback: number): number {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
 }
 
+/** Model precedence at the configuration boundary (design
+ * 2026-12-30-co-workspace-file-status-and-model-precedence-design): Compose supplies an
+ * empty canonical value when omitted, so absent, empty and whitespace-only values all
+ * mean "unset". Pick the first nonblank trimmed value: CO_WORKSPACE_MODEL, then the
+ * deprecated CO_WORKSPACE_HERMES_MODEL alias. Persisted runtime overrides apply later
+ * through applyTurnOverrides at their existing higher precedence. */
+export function resolveGatewayModel(env: Record<string, string | undefined>): string | undefined {
+  const canonical = env.CO_WORKSPACE_MODEL?.trim();
+  if (canonical) return canonical;
+  const alias = env.CO_WORKSPACE_HERMES_MODEL?.trim();
+  return alias || undefined;
+}
+
 /** Parse a key list: comma-separated (env style) or line-per-key (file style, `#` comments). */
 export function parseKeyList(text: string, separator: "," | "lines" = ","): string[] {
   const parts = separator === "," ? text.split(",") : text.split(/\r?\n/);
@@ -392,7 +405,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     hermesSeedHome: env.CO_WORKSPACE_HERMES_SEED_HOME || undefined,
     hermesAuthDir: env.CO_WORKSPACE_HERMES_AUTH_DIR || undefined,
     hermesAuthDirHost: env.CO_WORKSPACE_HERMES_AUTH_DIR_HOST || undefined,
-    hermesModel: (env.CO_WORKSPACE_MODEL ?? env.CO_WORKSPACE_HERMES_MODEL) || undefined,
+    hermesModel: resolveGatewayModel(env),
     llmBaseUrl: env.CO_WORKSPACE_LLM_BASE_URL || undefined,
     llmApiKey: env.CO_WORKSPACE_LLM_API_KEY || undefined,
     llmProvider: env.CO_WORKSPACE_LLM_PROVIDER || undefined,

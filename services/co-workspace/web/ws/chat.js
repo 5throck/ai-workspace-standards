@@ -684,6 +684,11 @@ export function mountChat(app, container, pnameEl) {
         bubble.dataset.turn = "done";
         clearActivity(turn);
         setBusy(false);
+        // Verified completion (server-confirmed completed run) still owning the selected
+        // team view: lets Files show its neutral generation status and refresh once.
+        if (activeTurn === turn && gen === viewGen && app.state.currentTenantId === tenantId) {
+          app.hooks.turnCompleted?.(tenantId);
+        }
         if (activeTurn === turn) activeTurn = null;
         app.say(note ?? tr("workspace.stateRecovered"));
         // Voice: display recovery never speaks the answer or triggers a new submission.
@@ -899,6 +904,11 @@ export function mountChat(app, container, pnameEl) {
         // any other terminal state stands the loop down.
         if (turn.state === "complete") {
           if (fullText) addCopyAnswer(bubble, fullText);
+          // Verified completion (terminal done frame with exitCode 0) that still owns the
+          // selected team view: notify Files (neutral status + one current-dir refresh).
+          if (gen === viewGen && app.state.currentTenantId === tenantId) {
+            app.hooks.turnCompleted?.(tenantId);
+          }
           app.voice?.onTurnDone?.(fullText, () => paintBody(bubble, fullText));
         } else {
           // Voice-first holds text back while streaming — an interruption must still
