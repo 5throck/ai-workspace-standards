@@ -394,6 +394,8 @@ export function mountArtifacts(app, container) {
   // is cleared whenever Files is not showing the status or ownership changes, is never
   // rendered inside answer bubbles, and the same text is not reassigned per repaint.
   const generationEl = el("div", { class: "ws-files-generation", role: "status", "aria-live": "polite" });
+  // File discovery and download announcements must not replace chat recovery status.
+  const filesStatusEl = el("div", { class: "ws-files-status", role: "status", "aria-live": "polite" });
   let generationText = "";
   function syncGenerationStatus(view) {
     const filesView = view.kind === "files" || view.kind === "files-loading" || view.kind === "files-error";
@@ -411,7 +413,7 @@ export function mountArtifacts(app, container) {
     }
   }
   const panelEl = el("div", { class: "ws-panel" });
-  container.append(tabsEl, generationEl, panelEl);
+  container.append(tabsEl, generationEl, filesStatusEl, panelEl);
 
   function showNote(text, isError = false) {
     panelEl.textContent = "";
@@ -467,9 +469,10 @@ export function mountArtifacts(app, container) {
     currentTenantId: () => app.state.currentTenantId,
     tr,
     handleAuthError: app.handleAuthError,
-    announce: (message) => app.say(message),
+    announce: (message) => { filesStatusEl.textContent = message; },
     onTabChange: () => paintTabs(), // controller-driven repaints: openFile flips to Preview
     paint(view) {
+      if (view.kind === "clear") filesStatusEl.textContent = "";
       if (view.kind === "download") {
         // Blob handoff (file-workflow design): temporary object URL → anchor click →
         // revoke. The bytes stay binary end to end, and the listing is untouched.
@@ -675,6 +678,7 @@ export function mountArtifacts(app, container) {
   }
 
   function paintTabs() {
+    if (ctl.tab() !== "files") filesStatusEl.textContent = "";
     const active = app.doc?.activeElement ?? null;
     const focusedTab = active && tabsEl.contains(active) ? active.getAttribute("data-tab") : null;
     const panelHadFocus = Boolean(active && panelEl.contains(active));

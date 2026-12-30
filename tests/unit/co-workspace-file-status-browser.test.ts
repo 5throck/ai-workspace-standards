@@ -221,7 +221,7 @@ async function composerReady(page: import("playwright").Page): Promise<void> {
   }, undefined, { timeout: 10_000 });
 }
 
-const statusText = (page: import("playwright").Page) => page.locator('div.ws-note[role="status"]').textContent();
+const statusText = (page: import("playwright").Page) => page.locator('.ws-files-status[role="status"]').textContent();
 
 describe("file status + download browser E2E (real Chromium at 1280 and 375)", () => {
   for (const [label, viewport] of [["desktop 1280px", { width: 1280, height: 800 }], ["mobile 375px", { width: 375, height: 812 }]] as const) {
@@ -302,7 +302,7 @@ describe("file status + download browser E2E (real Chromium at 1280 and 375)", (
         // Neutral text stays out of ordinary answer bubbles and never claims a manifest.
         expect(await page.locator(".ws-msg.assistant").filter({ hasText: EN["workspace.filesGenerationUnverified"]! }).count()).toBe(0);
         expect(await page.locator(".ws-files-generation").textContent()).not.toMatch(/manifest|produced a file|no file/i);
-        await page.waitForFunction((t) => document.querySelector('div.ws-note[role="status"]')?.textContent === t, EN["workspace.noFilesInFolder"], { timeout: 10_000 });
+        await page.waitForFunction((t) => document.querySelector('.ws-files-status[role="status"]')?.textContent === t, EN["workspace.noFilesInFolder"], { timeout: 10_000 });
 
         // Leaving Files for a delayed secondary tab synchronously clears Files rows/live
         // status and keeps focus on the destination tab; returning restores the status.
@@ -385,7 +385,7 @@ describe("file status + download browser E2E (real Chromium at 1280 and 375)", (
         await page.keyboard.press("Enter");
         await page.waitForFunction((t) => document.querySelector(".ws-files-error")?.textContent?.includes(t), EN["workspace.filesDiscoveryFailed"], { timeout: 10_000 });
         expect(await page.locator(".ws-file").count()).toBe(0);
-        await page.waitForFunction((t) => (document.querySelector('div.ws-note[role="status"]')?.textContent ?? "").includes(t), "Files could not be loaded", { timeout: 5_000 });
+        await page.waitForFunction((t) => (document.querySelector('.ws-files-status[role="status"]')?.textContent ?? "").includes(t), "Files could not be loaded", { timeout: 5_000 });
         await page.locator(".ws-files-retry").focus();
         expect(await page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset?.focusKey)).toBe("files-retry");
         await page.keyboard.press("Enter");
@@ -534,7 +534,7 @@ describe("file status + download browser E2E (real Chromium at 1280 and 375)", (
         const bytes = new Uint8Array(readFileSync(saved!));
         expect(bytes.length).toBe(BINARY.length);
         expect(bytes.every((b, i) => b === BINARY[i])).toBe(true);
-        await page.waitForFunction((t) => (document.querySelector('div.ws-note[role="status"]')?.textContent ?? "") === t, fmt("workspace.downloadReady", { name: "dl.bin" }), { timeout: 10_000 });
+        await page.waitForFunction((t) => (document.querySelector('.ws-files-status[role="status"]')?.textContent ?? "") === t, fmt("workspace.downloadReady", { name: "dl.bin" }), { timeout: 10_000 });
         expect(await page.locator(".ws-file-dl").textContent()).toBe(EN["workspace.download"]);
         expect(await page.locator(".ws-file", { hasText: "dl.bin" }).count()).toBe(1);
         expect(await page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset?.focusKey)).toBe("download:dl.bin");
