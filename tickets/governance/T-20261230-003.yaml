@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: T-20261230-003
+kind: manual
+title: Upgrade Prisma 7 → 8 across templates and fleet
+priority: normal
+not_before: '2027-01-31'
+description: >-
+  Follow-up from the 2026-12-30 safe dependency update, which left major
+  versions excluded. Current pins: templates/co-newbiz/app/web-next/package.json
+  and Projects/co-newbiz/app/web-next/package.json use prisma, @prisma/client
+  and @prisma/adapter-better-sqlite3 at ^7.10.1. Upgrade all three to the Prisma
+  8 major with matching adapter versions, regenerate the lockfiles, run prisma
+  generate, db:prisma-check and the co-newbiz test suite. Done when manifests,
+  lockfiles and generated client are on Prisma 8 with tests green, or the ticket
+  records why Prisma 8 cannot be adopted yet.
+status: backlog
+attempts: 0
+created_at: '2026-12-30T20:25:02.816+09:00'
+history:
+  - at: '2026-12-30T20:25:02.816+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:e22cd7cc8326250785b7eb17f6356ea36d25c0a849e36cd1128322093575f477
