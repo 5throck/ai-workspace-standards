@@ -6,6 +6,7 @@
 
 | Date | Summary |
 |------|---------|
+| [2026-12-31](2026-12-31.md) | chore(tickets): renumber dependency follow-up tickets |
 | [2026-12-30](2026-12-30.md) | chore(tickets): schedule dependency major-upgrade follow-ups |
 | [2026-12-29](2026-12-29.md) | chore(templates): auto-release v0.38.0 |
 | [2026-12-29](2026-12-29.md) | chore(runner): 2026-12-29 daily reports, tickets, and memory block |
