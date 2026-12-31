@@ -149,12 +149,21 @@
   .ws-tabs button { flex: 1; background: transparent; color: var(--muted); border: 0; padding: 9px 4px; font: inherit; font-size: var(--fs-sm); cursor: pointer; }
   .ws-tabs button.active { color: var(--accent); border-bottom: 2px solid var(--accent); }
   .ws-panel { flex: 1; overflow: auto; padding: 10px 12px; font-size: var(--fs-sm); }
-  .ws-file { display: flex; min-width: 0; gap: 8px; justify-content: space-between; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
+  .ws-file { display: flex; min-width: 0; gap: 8px; justify-content: space-between; align-items: stretch; flex-wrap: wrap; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
   .ws-file:hover { background: var(--panel); }
   .ws-file.dir { color: var(--accent); font-weight: 600; }
   .ws-file .file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ws-file .size { flex-shrink: 0; }
   .ws-file .size, .ws-meta { color: var(--muted); font-size: var(--fs-xs); }
+  .ws-files-toolbar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+  .ws-files-toolbar .ws-btn, .ws-files-error-actions .ws-btn { min-height: 32px; padding: 4px 10px; font-size: var(--fs-xs); }
+  .ws-files-generation { margin: 0; padding: 0; overflow-wrap: anywhere; color: var(--muted); font-size: var(--fs-sm); }
+  .ws-files-generation:not(:empty) { padding: 8px 12px 0; }
+  .ws-files-loading { margin: 0 0 8px; overflow-wrap: anywhere; }
+  .ws-files-error-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .ws-file-dl-msg { flex-basis: 100%; color: var(--danger); font-size: var(--fs-xs); overflow-wrap: anywhere; }
+  .ws-file-dl[aria-disabled="true"] { opacity: 0.65; cursor: default; }
+  .ws-files-refresh:focus-visible, .ws-files-up:focus-visible, .ws-files-retry:focus-visible, .ws-file-dl-retry:focus-visible { outline: none; box-shadow: var(--focus-ring); }
   .ws-preview { background: var(--input-bg); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px; overflow: auto; max-height: 100%; white-space: pre-wrap; font-size: var(--fs-sm); }
   .ws-turn { padding: 6px 8px; border-bottom: 1px solid var(--border); font-size: var(--fs-sm); }
   .ws-auth { margin-top: auto; border-top: 1px solid var(--border); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-sm); color: var(--muted); }
