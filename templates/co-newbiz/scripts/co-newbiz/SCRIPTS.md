@@ -57,7 +57,7 @@
 | `graph-map.ts` | 1.3.0 | active | graph:map — procedure→agent/skill graph mapping over the MERGED procedure space | `bun scripts/co-newbiz/graph-map.ts` |
 | `graph.ts` | 0.6.0 | active | Multi-element skill graph extractor — pilot per docs/designs/2026-08-24-multi-element-skill-graph-pilot-design.md. | `bun scripts/co-newbiz/graph.ts` |
 | `hwp-extract.ts` | 1.0.0 | active | hwp-extract — legacy HWP 5.0 text extraction wrapper | `bun scripts/co-newbiz/hwp-extract.ts` |
-| `i18n-lint.ts` | 1.3.2 | active | i18n-lint — the re-liquefaction guard (design 2026-10-23-i18n-ui-adoption §3.6; guard hardening batch E, design 2026-12-17-locale-e-guard-hardening) | `bun scripts/co-newbiz/i18n-lint.ts` |
+| `i18n-lint.ts` | 1.3.3 | active | i18n-lint — the re-liquefaction guard (design 2026-10-23-i18n-ui-adoption §3.6; guard hardening batch E, design 2026-12-17-locale-e-guard-hardening) | `bun scripts/co-newbiz/i18n-lint.ts` |
 | `import-base-rates.ts` | 1.1.0 | active | Import base_rate rows (ADR-0187 D2, migration 0181) from a JSON file. | `bun scripts/co-newbiz/import-base-rates.ts` |
 | `import-benchmark-cases.ts` | 1.0.0 | active | Import benchmark_case rows with mandatory provenance (ADR-0187 D2, migration 0181) | `bun scripts/co-newbiz/import-benchmark-cases.ts` |
 | `job-worker.ts` | 1.2.0 | active | Existing DB handle (in-process handler) | `bun scripts/co-newbiz/job-worker.ts` |
@@ -83,14 +83,14 @@
 | `lint-server-boundary.ts` | 1.1.0 | active | ADR-0070 Decision boundary check — the mechanical guard the ADR called for and that was accepted (2026-08-26) with this exact gap open: without it, ADR-0070's "single... | `bun scripts/co-newbiz/lint-server-boundary.ts` |
 | `locale-coverage.ts` | 1.1.0 | active | locale-coverage — read-only ops report for localized_content coverage (ADR-0230 / design 2026-12-16-llm-output-locale §11.4). | `bun scripts/co-newbiz/locale-coverage.ts` |
 | `locale-debt-census.ts` | 1.0.0 | active | locale-debt-census — report-only sizing tool for the Korean code-line debt (ADR-0230 / design 2026-12-16-llm-output-locale §5.6) | `bun scripts/co-newbiz/locale-debt-census.ts` |
-| `locale-format-lint.ts` | 1.0.0 | active | locale-format-lint — formatting-locale guard (ADR-0230 / design 2026-12-17-locale-formatting-batch-c §3) | `bun scripts/co-newbiz/locale-format-lint.ts` |
+| `locale-format-lint.ts` | 1.0.1 | active | locale-format-lint — formatting-locale guard (ADR-0230 / design 2026-12-17-locale-formatting-batch-c §3) | `bun scripts/co-newbiz/locale-format-lint.ts` |
 | `locale-jargon-lint.ts` | 1.0.0 | active | locale-jargon-lint — keeps internal references out of user-facing copy (project review 2026-10-26 H4) | `bun scripts/co-newbiz/locale-jargon-lint.ts` |
 | `locale-pack-check.ts` | 1.0.0 | active | See the file header | `bun scripts/co-newbiz/locale-pack-check.ts` |
-| `locale-union-lint.ts` | 1.0.0 | active | locale-union-lint — closed-union guard (ADR-0230 decision 1, design 2026-12-16-llm-output-locale §11.4) | `bun scripts/co-newbiz/locale-union-lint.ts` |
+| `locale-union-lint.ts` | 1.0.1 | active | locale-union-lint — closed-union guard (ADR-0230 decision 1, design 2026-12-16-llm-output-locale §11.4) | `bun scripts/co-newbiz/locale-union-lint.ts` |
 | `localize-backfill.ts` | 1.0.0 | active | localize-backfill — count and enqueue translation of existing source rows to a target locale (ADR-0230 / design 2026-12-16-llm-output-locale §9.4, §12 row 10). | `bun scripts/co-newbiz/localize-backfill.ts` |
 | `manual-capture.ts` | 1.6.0 | active | Injected before each shot: no personal identifiers, no animations. | `bun scripts/co-newbiz/manual-capture.ts` |
 | `mcp-coverage.ts` | 1.0.0 | active | MCP coverage gate — ADR-0154 §4, design 2026-10-08-wave-m-mcp-parity §5.3. | `bun scripts/co-newbiz/mcp-coverage.ts` |
-| `migrate-positional-placeholders.ts` | 1.2.0 | active | migrate-positional-placeholders — deterministic batch-G codemod for the positional `{pN}` placeholder rename (ADR-0230 / design 2026-12-17-locale-g-positional-placeholders-design) | `bun scripts/co-newbiz/migrate-positional-placeholders.ts` |
+| `migrate-positional-placeholders.ts` | 1.2.1 | active | migrate-positional-placeholders — deterministic batch-G codemod for the positional `{pN}` placeholder rename (ADR-0230 / design 2026-12-17-locale-g-positional-placeholders-design) | `bun scripts/co-newbiz/migrate-positional-placeholders.ts` |
 | `model.ts` | 1.0.0 | active | model/diff — run-based versioning CLI (design v1.0 §4-8, ADR-0005). | `bun scripts/co-newbiz/model.ts` |
 | `newbiz.ts` | 1.27.0 | active | 1.27.0: `report --locale <code>` threads the locale registry code into renderReport (localized glossary appendix + registry report-font map, 2026-12-19) | `bun scripts/co-newbiz/newbiz.ts` |
 | `orphan-memberships.ts` | 1.0.0 | active | Read-only report: active project_member rows whose user no longer exists (deleted before account-delete cleanup existed) or is disabled | `bun scripts/co-newbiz/orphan-memberships.ts` |
@@ -100,7 +100,7 @@
 | `proc-resolve.ts` | 1.2.1 | active | proc:resolve — merges a shared procedure with its region/entity overrides, per design v1.0 §6.3's references:/overrides: model (safety_os REFERENCE-SPEC pattern) | `bun scripts/co-newbiz/proc-resolve.ts` |
 | `process-ssot-check.ts` | 4.2.0 | active | Process SSOT validators (ADR-0187 phase P1, design docs/designs/2026-10-27-process-ssot-decision-evidence-design.md section 4.6). | `bun scripts/co-newbiz/process-ssot-check.ts` |
 | `prod-port-probe.ts` | 1.1.0 | active | docker .State.Running - a missing/not-running container is DEGRADED, never PUBLISH_DEAD. | `bun scripts/co-newbiz/prod-port-probe.ts` |
-| `prompt-literal-lint.ts` | 1.0.0 | active | prompt-literal-lint — enforcement of P1 "prompts live only in the registry, in English" (ADR-0230 / design 2026-12-16-llm-output-locale §5.5). | `bun scripts/co-newbiz/prompt-literal-lint.ts` |
+| `prompt-literal-lint.ts` | 1.0.1 | active | prompt-literal-lint — enforcement of P1 "prompts live only in the registry, in English" (ADR-0230 / design 2026-12-16-llm-output-locale §5.5). | `bun scripts/co-newbiz/prompt-literal-lint.ts` |
 | `rag.ts` | 1.3.0 | active | rag — evaluate and persist a six-dimension RAG assessment from a scenario JSON. Design v1.0 §4-2, docs/governance/rag-framework.md, FR-RAG-01..08, Wave 5.3. | `bun scripts/co-newbiz/rag.ts` |
 | `reconfirm-requirement.ts` | 1.1.0 | active | Open a project re-confirmation requirement (ADR-0186 owner decision O-6, migration 0179) from the command line | `bun scripts/co-newbiz/reconfirm-requirement.ts` |
 | `report.ts` | 1.1.1 | active | report — renders a Markdown deliverable to docx / pdf / hwpx through the shared AST (python/report/), with the glossary appendix auto-appended from glossary/*.yaml | `bun scripts/co-newbiz/report.ts` |

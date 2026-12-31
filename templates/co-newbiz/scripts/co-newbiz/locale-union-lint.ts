@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @version 1.0.0
+// @version 1.0.1
 /**
  * locale-union-lint — closed-union guard (ADR-0230 decision 1, design
  * 2026-12-16-llm-output-locale §11.4). The supported locale set lives in
@@ -34,7 +34,7 @@ import { join, relative, resolve, sep } from "node:path";
 // TypeScript 5.9 compiler API lives under app/web-next/node_modules (the root
 // devDependency is TypeScript 7, whose classic compiler API is not exposed);
 // path import follows the established intl-messageformat pattern in tests.
-import ts from "../../app/web-next/node_modules/typescript/lib/typescript.js";
+import ts from "../../app/web-next/node_modules/typescript-legacy/lib/typescript.js";
 
 const ROOT = resolve(import.meta.dirname, "..", "..");
 const WEB_ROOT = join(ROOT, "app", "web-next");

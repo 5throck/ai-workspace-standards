@@ -13,13 +13,36 @@ description: >-
   generate, db:prisma-check and the co-newbiz test suite. Done when manifests,
   lockfiles and generated client are on Prisma 8 with tests green, or the ticket
   records why Prisma 8 cannot be adopted yet.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-31T08:51:45.637+09:00'
 history:
   - at: '2026-12-31T08:51:45.637+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-31T16:01:43.706+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-31T16:01:43.736+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-31T16:01:43.763+09:00'
+    from: review
+    to: done
+result: >-
+  Prisma 8 cannot be adopted yet: npm has prisma CLI 8.0.1 (latest), but the
+  matching stable packages are not published — @prisma/client latest is 7.10.1
+  (only 8.x dev pre-releases exist) and @prisma/adapter-better-sqlite3 latest is
+  7.10.1 with no 8.x version. Upgrading the CLI alone would mismatch the client
+  and SQLite adapter, so co-newbiz web-next stays on the coherent Prisma 7.10.1
+  set until Prisma publishes stable 8.x client and adapter packages.
 error: null
 fingerprint: sha256:e22cd7cc8326250785b7eb17f6356ea36d25c0a849e36cd1128322093575f477
+evidence:
+  - npm view prisma dist-tags → latest 8.0.1
+  - >-
+    npm view @prisma/client dist-tags → latest 7.10.1; @prisma/client@8.0.1 →
+    404
+  - >-
+    npm view @prisma/adapter-better-sqlite3 dist-tags → latest 7.10.1;
+    @prisma/adapter-better-sqlite3@8.0.1 → 404
