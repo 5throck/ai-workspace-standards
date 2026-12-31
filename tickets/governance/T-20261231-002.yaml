@@ -14,13 +14,37 @@ description: >-
   build/type-check), refresh its lockfile, and record a decision for the Hermes
   6.0.3 pins (upgrade or documented keep). Done when web-next type-checks and
   builds on TypeScript 7 with tests green.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-31T08:51:47.357+09:00'
 history:
   - at: '2026-12-31T08:51:47.357+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-31T16:36:33.193+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-31T16:36:33.224+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-31T16:36:33.250+09:00'
+    from: review
+    to: done
+result: >-
+  Upgraded co-newbiz web-next to TypeScript 7.1.2 in both the template and the
+  project. templates/co-newbiz/app/web-next and Projects/co-newbiz/app/web-next
+  now pin typescript ^7.1.2; tsconfig lists explicit types (bun, node, react,
+  react-dom); lockfiles refreshed; the five locale/i18n/prompt lint scripts
+  import the typescript-legacy alias (npm:typescript@5.9.3) because TS 7's
+  compiler API is worker-based and not Bun-compatible. Hermes pins at 6.0.3 are
+  a documented keep (upstream-managed vendored runtime). Project PR #1371 merged
+  (ad050936f) with typecheck:web, build, full unit/e2e/coverage/docker CI green;
+  template checks passed (52 locale/lint tests).
 error: null
 fingerprint: sha256:6133cc1c168ba64863ca9240dab9b29987b873cd0f7a64c458f4518cbbccf79b
+evidence:
+  - >-
+    Projects/co-newbiz PR #1371 merged ad050936f → typecheck-web, Unit Tests,
+    e2e, coverage, docker green
+  - templates/co-newbiz web-next tsc 7.1.2 typecheck and bun run build exit 0
+  - template locale/i18n/prompt lint tests → 52 pass, 0 fail

@@ -38,7 +38,8 @@
     "@types/react-dom": "^19.3.0",
     "axe-core": "4.14.1",
     "prisma": "^7.10.1",
-    "typescript": "^5.9.3"
+    "typescript": "^7.1.2",
+    "typescript-legacy": "npm:typescript@5.9.3"
   },
   "overrides": {
     "cross-spawn": "7.1.1",

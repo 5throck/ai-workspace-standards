@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @version 1.2.0
+// @version 1.2.1
 /**
  * migrate-positional-placeholders — deterministic batch-G codemod for the
  * positional `{pN}` placeholder rename (ADR-0230 / design
@@ -42,7 +42,7 @@ import { extname, join, relative } from "node:path";
 // TypeScript 5.9 compiler API lives under app/web-next/node_modules (the root
 // devDependency is TypeScript 7, whose classic compiler API is not exposed);
 // same path import as locale-union-lint.ts / locale-format-lint.ts.
-import ts from "../../app/web-next/node_modules/typescript/lib/typescript.js";
+import ts from "../../app/web-next/node_modules/typescript-legacy/lib/typescript.js";
 
 interface DynamicCallSite {
   file: string;

@@ -16,13 +16,26 @@ description: >-
   assessment-service tests. Done when the chain has no remaining major-version
   gaps or advisories, tests pass, and the adopted versions are recorded in the
   template manifests.
-status: backlog
+status: review
 attempts: 0
 created_at: '2026-12-30T20:25:06.765+09:00'
 history:
   - at: '2026-12-30T20:25:06.765+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-31T16:22:56.753+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-31T16:22:56.784+09:00'
+    from: waiting
+    to: review
+result: >-
+  Implementation complete in Projects/co-security PR #351: overrides entities
+  ^9.0.0 and whatwg-mimetype ^7.0.1 (happy-dom stays 21.0.4); bun audit clean
+  and 1312 tests pass locally. Merge is blocked because the private co-security
+  repo's GitHub Actions fail with the account billing wall (all jobs
+  startup_failure), and the billing-wall merge exception is suspended per
+  T-20261229-003; PR #351 stays open pending billing restoration or owner
+  re-authorization.
 error: null
 fingerprint: sha256:a38aae0e59abfa6ecb04fdd4597e1575b65a6b606cee491908a31fc8053164fd

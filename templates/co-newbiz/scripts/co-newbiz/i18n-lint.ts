@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @version 1.3.2
+// @version 1.3.3
 // v1.3.1 (2026-12-18): SCAN_FILES tracks app/web-next/proxy.ts after the Next 16
 //           middleware-to-proxy rename (was app/web-next/middleware.ts).
 /**
@@ -74,7 +74,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "
 import { join, resolve } from "node:path";
 // TypeScript 5.9 compiler API lives under app/web-next/node_modules (same
 // path import as locale-union-lint.ts / prompt-literal-lint.ts).
-import ts from "../../app/web-next/node_modules/typescript/lib/typescript.js";
+import ts from "../../app/web-next/node_modules/typescript-legacy/lib/typescript.js";
 import localeRegistry from "../../app/web-next/i18n/locales.json";
 import { escapeRegExp } from "../../app/web-next/lib/text-sanitize.ts";
 

@@ -23,7 +23,7 @@ description: >-
   template defect. Requires either a project-capable /sync path or manual
   commit/PR/merge through the sanctioned channel before the 4 canary deliveries
   can be recorded as landed.
-status: waiting
+status: done
 attempts: 0
 created_at: '2026-12-30T04:33:47+09:00'
 history:
@@ -33,12 +33,29 @@ history:
   - at: '2026-12-31T10:58:05.974+09:00'
     from: backlog
     to: waiting
+  - at: '2026-12-31T16:01:43.790+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-31T16:01:43.817+09:00'
+    from: review
+    to: done
 result: >-
-  Verified 2026-12-31: the 4 canary project working trees were restored clean to
-  origin/main during the 2026-12-30 workspace cleanup, so no uncommitted upgrade
-  deliveries remain. Each project carries its own scripts/dev-sync.ts v1.67.6
-  with a project-root CWD guard, so the runner should invoke the project-local
-  dev-sync from the project root; the runner-side invocation fix is still needed
-  for the next real wave.
+  Verified 2026-12-31: canary project trees are clean at origin/main and
+  per-project sync works through each project's own scripts/dev-sync.ts invoked
+  from the project root — used successfully on Projects/co-newbiz (PR #1371) and
+  Projects/co-security (PR #351). The 4 canary upgrade deliveries were
+  discarded/cleaned during the 2026-12-30 cleanup; the next wave can land
+  per-project deliveries with the project-local dev-sync path instead of the
+  root-only script.
 error: null
 fingerprint: sha256:090467c6c6171b5e82f99f7c9e158f00d817420680b182bf40c83091238e7832
+evidence:
+  - >-
+    git -C Projects/co-abap/co-architect/co-consult/co-deck status --porcelain →
+    empty on main
+  - >-
+    cd Projects/co-newbiz && bun scripts/dev-sync.ts ... → project PR #1371
+    created
+  - >-
+    cd Projects/co-security && bun scripts/dev-sync.ts ... → project PR #351
+    created

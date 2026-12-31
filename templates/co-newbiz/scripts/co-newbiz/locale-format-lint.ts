@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @version 1.0.0
+// @version 1.0.1
 /**
  * locale-format-lint — formatting-locale guard (ADR-0230 / design
  * 2026-12-17-locale-formatting-batch-c §3). Locale formatting must go through
@@ -40,7 +40,7 @@ import { join, relative, resolve, sep } from "node:path";
 // TypeScript 5.9 compiler API lives under app/web-next/node_modules (the root
 // devDependency is TypeScript 7, whose classic compiler API is not exposed);
 // path import follows the established intl-messageformat pattern in tests.
-import ts from "../../app/web-next/node_modules/typescript/lib/typescript.js";
+import ts from "../../app/web-next/node_modules/typescript-legacy/lib/typescript.js";
 
 const ROOT = resolve(import.meta.dirname, "..", "..");
 const WEB_ROOT = join(ROOT, "app", "web-next");
