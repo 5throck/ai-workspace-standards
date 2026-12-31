@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: T-20261231-002
+kind: manual
+title: Upgrade TypeScript 7 in co-newbiz web-next and resolve remaining major pins
+priority: normal
+not_before: '2027-01-31'
+description: >-
+  Follow-up from the 2026-12-30 safe dependency update, which left TypeScript 7
+  excluded there. Root package.json, templates/common and most templates already
+  use typescript ^7.1.2; templates/co-newbiz/app/web-next/package.json and
+  Projects/co-newbiz/app/web-next/package.json still pin ^5.9.3, and
+  services/co-workspace/docker/runtime-hermes/hermes-agent pins 6.0.3 in several
+  manifests. Migrate co-newbiz web-next to TypeScript 7 (tsconfig/next
+  build/type-check), refresh its lockfile, and record a decision for the Hermes
+  6.0.3 pins (upgrade or documented keep). Done when web-next type-checks and
+  builds on TypeScript 7 with tests green.
+status: backlog
+attempts: 0
+created_at: '2026-12-31T08:51:47.357+09:00'
+history:
+  - at: '2026-12-31T08:51:47.357+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:6133cc1c168ba64863ca9240dab9b29987b873cd0f7a64c458f4518cbbccf79b

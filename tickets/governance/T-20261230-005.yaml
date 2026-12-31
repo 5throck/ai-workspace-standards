@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: T-20261230-005
+kind: manual
+title: Resolve happy-dom transitive major chain
+priority: normal
+not_before: '2027-01-31'
+description: >-
+  Follow-up from the 2026-12-30 safe dependency update: happy-dom is a direct
+  dev dependency at ^21.0.4 in
+  templates/co-security/services/assessment-service/package.json and
+  Projects/co-security/services/assessment-service/package.json, and sits in the
+  vitest optional-peer chain across co-game/co-price templates and projects.
+  Audit the full happy-dom dependency chain (happy-dom 21, entities 7,
+  whatwg-mimetype 3, ws 8 and vitest peer range), upgrade the direct dependency
+  and any transitive majors together, refresh lockfiles, and run the
+  assessment-service tests. Done when the chain has no remaining major-version
+  gaps or advisories, tests pass, and the adopted versions are recorded in the
+  template manifests.
+status: backlog
+attempts: 0
+created_at: '2026-12-30T20:25:06.765+09:00'
+history:
+  - at: '2026-12-30T20:25:06.765+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:a38aae0e59abfa6ecb04fdd4597e1575b65a6b606cee491908a31fc8053164fd
