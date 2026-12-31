@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-30-co-workspace-file-status-and-model-precedence-design",
+  "title": "co workspace file status and model precedence design",
+  "file": "docs/designs/2026-12-30-co-workspace-file-status-and-model-precedence-design.md",
+  "status": "implemented",
+  "source": "manual",
+  "created": "2026-12-30",
+  "last_updated": "2026-12-30",
+  "review_notes": "Implemented neutral unverified generation status, current-folder discovery and refresh, distinct empty/unavailable/failure outcomes, owned retryable download feedback, and first-nonblank canonical/alias model precedence with persisted override retained. Ownership guards cover team, directory and Files-tab changes, response bodies and stale authentication. Verification: independent Bun run of artifacts reliability, model precedence and i18n suites: 80 passed, 0 failed, including Compose-shaped environment; worker reported 157 passed across 10 focused files, including six real Chromium file-status scenarios at 375 and 1280 pixels. Synthetic fixtures only; no provider credentials or production calls."
+}

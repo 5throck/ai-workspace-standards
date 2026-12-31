@@ -123,6 +123,35 @@ describe("catalogs — en source of truth, full parity for every shipped locale"
     }
   });
 
+  test("file status and download copy is present in English, Korean, Japanese and Spanish", () => {
+    const keys = [
+      "workspace.filesLoading",
+      "workspace.refreshingFiles",
+      "workspace.filesLoaded",
+      "workspace.noFilesInFolder",
+      "workspace.filesUnavailable",
+      "workspace.filesDiscoveryFailed",
+      "workspace.filesInvalidResponse",
+      "workspace.filesGenerationUnverified",
+      "workspace.refreshFiles",
+      "workspace.filesParentFolder",
+      "workspace.retry",
+      "workspace.downloadingShort",
+      "workspace.downloadPendingAria",
+      "workspace.downloadRetryAria",
+      "workspace.downloadPending",
+      "workspace.downloadFailed",
+      "workspace.downloadFailedKnown",
+    ];
+    for (const key of keys) {
+      expect(typeof CATALOGS.en[key], key).toBe("string");
+      for (const code of ["ko", "ja", "es"] as const) {
+        expect(typeof CATALOGS[code][key], `${code}:${key}`).toBe("string");
+        expect(CATALOGS[code][key], `${code}:${key}`).not.toBe(CATALOGS.en[key]);
+      }
+    }
+  });
+
   test("LOCALES list is well-formed; en is marked as the source; ja and es are shipped", () => {
     expect(LOCALES.map((l) => l.code)).toContain("en");
     expect(LOCALES.map((l) => l.code)).toContain("ko");
