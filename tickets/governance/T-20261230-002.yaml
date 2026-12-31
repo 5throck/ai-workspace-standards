@@ -1,0 +1,17 @@
+schemaVersion: 1
+id: T-20261230-002
+kind: manual
+title: >-
+  auto template release failed: working tree not clean, clean-tree guard (design
+  R12)
+priority: high
+status: backlog
+attempts: 0
+created_at: '2026-12-30T04:10:28.976+09:00'
+history:
+  - at: '2026-12-30T04:10:28.976+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:785982baf6ebc0a1c55762f602975a0d7fa834b5bfe034dced45e6db44ec76a2

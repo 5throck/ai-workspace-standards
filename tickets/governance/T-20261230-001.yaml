@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: T-20261230-001
+kind: manual
+title: >-
+  Handbook architecture-map copies drift from canonical
+  (check-handbook-archmap-drift: 16 drift results)
+priority: normal
+description: >-
+  Root battery check check-handbook-archmap-drift.ts reports 16 DRIFT results
+  across Handbooks/ asset+inline copies (en/es/ja locales,
+  multi-agent-harness-handbook) vs canonical
+  docs/architecture/workspace-architecture*.svg. Handbooks are gitignored
+  sibling clones outside the repo — no tracked-file fix possible via dev-sync
+  PR. Requires manual resync of handbook copies from canonical. Class: D
+  (Docs+Security). Detected during STEP C root review 2026-12-30.
+status: backlog
+attempts: 0
+created_at: '2026-12-30T03:40:18.608+09:00'
+history:
+  - at: '2026-12-30T03:40:18.608+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:35dd7812eefdf325d2ced2d84b6f842ad8490323bf07a3e7cdb2bc615e286d11
