@@ -6,6 +6,10 @@ All notable changes to the template variants are documented here.
 
 ## [Unreleased]
 
+## [0.38.1] - 2026-12-31
+### Changed
+- **[2026-12-31]**: auto-release 2026-12-31: 37 delivered paths (A 0 / M 37 / D 0 / R 0)
+
 ## [0.38.0] - 2026-12-28
 ### Changed
 - **[2026-12-29]**: auto-release 2026-12-29: 87 delivered paths (A 2 / M 85 / D 0 / R 0)
