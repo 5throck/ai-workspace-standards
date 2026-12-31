@@ -22,6 +22,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createArtifactsController } from "../../services/co-workspace/web/ws/artifacts.js";
+import { RequestError } from "../../services/co-workspace/web/app/request.js";
 
 const WEB = join(import.meta.dir, "..", "..", "services", "co-workspace", "web");
 
@@ -34,25 +35,50 @@ interface Pending {
   reject: (err: { status?: number; message?: string }) => void;
 }
 
-function harness(overrides: { onTabChange?: () => void } = {}) {
+function harness(overrides: { onTabChange?: () => void; fetchRaw?: (path: string) => Promise<any>; tr?: (key: string, vars?: Record<string, unknown>) => string; handleAuthError?: (err: any) => boolean } = {}) {
   const paints: Array<Record<string, unknown>> = [];
+  const announces: string[] = [];
+  const events: string[] = [];
   const pending: Pending[] = [];
   let tenant = "";
   const api = (path: string, init: { method?: string; body?: unknown } = {}): Promise<Record<string, unknown>> =>
     new Promise((resolve, reject) => {
       pending.push({ path, init, atPaint: paints.length, resolve, reject });
     });
+  const defaultFetchRaw = async () => {
+    const json = async () => ({});
+    const blob = async () => new Blob();
+    return { status: 500, ok: false, json, blob };
+  };
   const ctl = createArtifactsController({
     api,
+    fetchRaw: overrides.fetchRaw ?? defaultFetchRaw,
     currentTenantId: () => tenant,
-    tr: (key: string) => key,
-    handleAuthError: () => false,
-    paint: (view: Record<string, unknown>) => paints.push(view),
-    ...overrides,
+    tr: overrides.tr ?? ((key: string) => key),
+    handleAuthError: overrides.handleAuthError ?? (() => false),
+    paint: (view: Record<string, unknown>) => {
+      paints.push(view);
+      events.push(`paint:${String(view.kind)}`);
+    },
+    announce: (message: string) => {
+      announces.push(message);
+      events.push(`announce:${message}`);
+    },
+    onTabChange: overrides.onTabChange,
   });
   const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
   const last = (): Record<string, unknown> => paints[paints.length - 1]!;
-  return { ctl, paints, pending, settle, last, setTenant: (t: string) => (tenant = t) };
+  return { ctl, paints, announces, events, pending, settle, last, setTenant: (t: string) => (tenant = t) };
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (err: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
 }
 
 const files = (entries: Array<Record<string, unknown>>): Record<string, unknown> => ({ kind: "files", cwd: "", entries });
@@ -142,10 +168,10 @@ describe("artifacts reliability — stale errors never overwrite the live panel"
 
     h.pending[1]!.reject({ status: 500, message: "boom" });
     await h.settle();
-    expect(h.last()).toEqual({ kind: "note", text: "⚠ boom", isError: true });
+    expect(h.last()).toEqual({ kind: "files-error", cwd: "", reason: "failed", text: "workspace.filesDiscoveryFailed" });
   });
 
-  test("a stale 404 cannot paint the no-files note over a newer team's pending load", async () => {
+  test("a stale 404 cannot paint the unavailable-folder failure over a newer team's pending load", async () => {
     const h = harness();
     h.setTenant("A");
     void h.ctl.teamSelected();
@@ -154,11 +180,11 @@ describe("artifacts reliability — stale errors never overwrite the live panel"
 
     h.pending[0]!.reject({ status: 404 });
     await h.settle();
-    expect(h.paints.filter((v) => v.kind === "note")).toHaveLength(0);
+    expect(h.paints.filter((v) => v.kind === "files-error")).toHaveLength(0);
 
     h.pending[1]!.reject({ status: 404 });
     await h.settle();
-    expect(h.last()).toEqual(note("workspace.noFiles"));
+    expect(h.last()).toEqual({ kind: "files-error", cwd: "", reason: "unavailable", text: "workspace.filesUnavailable" });
   });
 
   test("a stale oversized-file (413) note is dropped; the current panel keeps its own view", async () => {
@@ -442,6 +468,621 @@ describe("artifacts reliability — navigation completions", () => {
     h.pending[1]!.resolve({ entries: [{ type: "file", name: "in-sub.txt", size: 1 }] });
     await h.settle();
     expect(h.last()).toEqual({ kind: "files", cwd: "", entries: [{ type: "dir", name: "other" }] });
+  });
+});
+
+// ── 2026-12-30 file status design: generation, discovery, download ──────────
+
+describe("artifacts status design — neutral generation status + one current-dir refresh", () => {
+  test("verified completion in Files shows the neutral status promptly and refreshes the current directory once", async () => {
+    const h = harness();
+    h.setTenant("A");
+    void h.ctl.teamSelected(); // root listing
+    h.pending[0]!.resolve({ entries: [{ type: "dir", name: "sub" }] });
+    await h.settle();
+    void h.ctl.openDir("sub"); // navigate: cwd is now sub
+    h.pending[1]!.resolve({ entries: [] });
+    await h.settle();
+    expect(h.last()).toEqual({ kind: "files", cwd: "sub", entries: [] });
+    const before = h.pending.length;
+
+    const refreshed = h.ctl.verifiedTurnCompleted("A");
+    expect(h.pending.length).toBe(before + 1); // exactly one listing request
+    expect(h.pending.at(-1)!.path).toBe("/tenants/A/files/sub"); // same directory
+    expect(h.ctl.tab()).toBe("files"); // same tab
+    // Prompt neutral status is painted before the listing settles (no manifest claim);
+    // the same-folder refresh keeps the current rows and marks loading.
+    expect(h.last()).toEqual({ kind: "files", cwd: "sub", entries: [], loading: true, generationUnverified: true });
+    h.pending.at(-1)!.resolve({ entries: [{ type: "file", name: "made.txt", size: 4 }] });
+    await refreshed;
+    await h.settle();
+    expect(h.last()).toEqual({
+      kind: "files",
+      cwd: "sub",
+      entries: [{ type: "file", name: "made.txt", size: 4 }],
+      generationUnverified: true,
+    });
+    expect(h.announces).toContain("workspace.filesLoading");
+    expect(h.announces).toContain("workspace.filesLoaded");
+  });
+
+  test("verified completion outside Files records the status without a listing request; Files later shows it", async () => {
+    const h = harness();
+    h.setTenant("A");
+    void h.ctl.teamSelected();
+    h.pending[0]!.resolve({ entries: [{ type: "file", name: "a.txt", size: 1 }] });
+    await h.settle();
+    void h.ctl.openFile("a.txt"); // tab = preview
+    h.pending[1]!.resolve({ content: "A" });
+    await h.settle();
+    expect(h.last()).toEqual({ kind: "preview", file: "a.txt", content: "A" });
+    const before = h.pending.length;
+
+    h.ctl.verifiedTurnCompleted("A");
+    expect(h.pending.length).toBe(before); // no refresh while Preview is active
+    expect(h.last()).toEqual({ kind: "preview", file: "a.txt", content: "A" }); // answer/preview untouched
+
+    void h.ctl.setTab("files");
+    expect(h.pending.at(-1)!.path).toBe("/tenants/A/files/");
+    h.pending.at(-1)!.resolve({ entries: [] });
+    await h.settle();
+    expect(h.last()).toMatchObject({ kind: "files", cwd: "", entries: [], generationUnverified: true });
+  });
+
+  test("verified completion for another tenant is ignored; team switch clears the status", async () => {
+    const h = harness();
+    h.setTenant("A");
+    void h.ctl.teamSelected();
+    h.pending[0]!.resolve({ entries: [] });
+    await h.settle();
+    const before = h.pending.length;
+    h.ctl.verifiedTurnCompleted("B");
+    expect(h.pending.length).toBe(before);
+    expect(h.last()).not.toHaveProperty("generationUnverified");
+    expect(h.last()).toEqual({ kind: "files", cwd: "", entries: [] });
+
+    void h.ctl.verifiedTurnCompleted("A");
+    h.pending.at(-1)!.resolve({ entries: [] });
+    await h.settle();
+    expect(h.last()).toMatchObject({ generationUnverified: true });
+
+    h.setTenant("B");
+    void h.ctl.teamSelected();
+    h.pending.at(-1)!.resolve({ entries: [] });
+    await h.settle();
+    expect(h.last()).toEqual({ kind: "files", cwd: "", entries: [] }); // cleared on ownership change
+  });
+});
+
+describe("artifacts status design — distinct discovery empty / failure / retry", () => {
+  test("empty 200 is a successful empty folder; 404 is a distinct failure with retry restoring the listing", async () => {
+    const h = harness();
+    h.setTenant("A");
+    void h.ctl.teamSelected();
+    h.pending[0]!.resolve({ entries: [] });
+    await h.settle();
+    expect(h.last()).toEqual({ kind: "files", cwd: "", entries: [] });
+    expect(h.announces).toEqual([]); // passive team-selected load keeps the global status quiet
+
+    void h.ctl.openDir("sub");
+    h.pending[1]!.reject({ status: 404 });
+    await h.settle();
+    expect(h.last()).toEqual({ kind: "files-error", cwd: "sub", reason: "unavailable", text: "workspace.filesUnavailable" });
+    expect(h.announces.at(-1)).toBe("⚠ workspace.filesUnavailable");
+
+    void h.ctl.refresh(); // retry keeps cwd
+    expect(h.pending.at(-1)!.path).toBe("/tenants/A/files/sub");
+    h.pending.at(-1)!.resolve({ entries: [{ type: "file", name: "ok.txt", size: 2 }] });
+    await h.settle();
+    expect(h.last()).toEqual({ kind: "files", cwd: "sub", entries: [{ type: "file", name: "ok.txt", size: 2 }] });
+  });
+
+  test("network failure and invalid response are distinct from empty; retry recovers", async () => {
+    const h = harness();
+    h.setTenant("A");
+    void h.ctl.teamSelected();
+    h.pending[0]!.reject({ message: "offline" });
+    await h.settle();
+    expect(h.last()).toEqual({ kind: "files-error", cwd: "", reason: "failed", text: "workspace.filesDiscoveryFailed" });
+
+    void h.ctl.refresh();
+    h.pending.at(-1)!.resolve({ entries: "not-an-array" });
+    await h.settle();
+    expect(h.last()).toEqual({ kind: "files-error", cwd: "", reason: "invalid", text: "workspace.filesInvalidResponse" });
+
+    void h.ctl.refresh();
+    h.pending.at(-1)!.resolve({ entries: [{ type: "file", name: "ok.txt", size: 1 }] });
+    await h.settle();
+    expect(h.last()).toEqual({ kind: "files", cwd: "", entries: [{ type: "file", name: "ok.txt", size: 1 }] });
+  });
+
+  test("directory change synchronously replaces the old folder's rows with current-folder loading", async () => {
+    const h = harness();
+    h.setTenant("A");
+    void h.ctl.teamSelected();
+    h.pending[0]!.resolve({ entries: [{ type: "dir", name: "sub" }, { type: "file", name: "old.txt", size: 9 }] });
+    await h.settle();
+    expect(h.last()).toEqual({ kind: "files", cwd: "", entries: [{ type: "dir", name: "sub" }, { type: "file", name: "old.txt", size: 9 }] });
+
+    void h.ctl.openDir("sub"); // directory change — request is delayed
+    // Before the new listing settles, old rows are gone and a truthful current-folder
+    // loading view is visible; navigating up is still represented by cwd.
+    expect(h.last()).toEqual({ kind: "files-loading", cwd: "sub" });
+    expect(JSON.stringify(h.last())).not.toContain("old.txt");
+    expect(h.pending.at(-1)!.path).toBe("/tenants/A/files/sub");
+
+    // A same-folder refresh after the folder settles keeps the rows and marks loading.
+    h.pending.at(-1)!.resolve({ entries: [{ type: "file", name: "new.txt", size: 1 }] });
+    await h.settle();
+    expect(h.last()).toEqual({ kind: "files", cwd: "sub", entries: [{ type: "file", name: "new.txt", size: 1 }] });
+    void h.ctl.refresh();
+    expect(h.last()).toEqual({ kind: "files", cwd: "sub", entries: [{ type: "file", name: "new.txt", size: 1 }], loading: true });
+    h.pending.at(-1)!.resolve({ entries: [{ type: "file", name: "new.txt", size: 1 }] });
+    await h.settle();
+    expect(h.last()).toEqual({ kind: "files", cwd: "sub", entries: [{ type: "file", name: "new.txt", size: 1 }] });
+  });
+
+  test("a delayed directory failure never resurrects the previous folder's rows", async () => {
+    const h = harness();
+    h.setTenant("A");
+    void h.ctl.teamSelected();
+    h.pending[0]!.resolve({ entries: [{ type: "file", name: "old.txt", size: 9 }, { type: "dir", name: "sub" }] });
+    await h.settle();
+    void h.ctl.openDir("sub");
+    expect(h.last()).toEqual({ kind: "files-loading", cwd: "sub" });
+    h.pending[1]!.reject({ status: 404 });
+    await h.settle();
+    expect(h.last()).toEqual({ kind: "files-error", cwd: "sub", reason: "unavailable", text: "workspace.filesUnavailable" });
+    expect(JSON.stringify(h.last())).not.toContain("old.txt");
+  });
+
+  test("invalid entries (missing name/type) are an invalid response, never rendered", async () => {
+    const h = harness();
+    h.setTenant("A");
+    void h.ctl.teamSelected();
+    h.pending[0]!.resolve({ entries: [{ type: "file" }] });
+    await h.settle();
+    expect(h.last()).toEqual({ kind: "files-error", cwd: "", reason: "invalid", text: "workspace.filesInvalidResponse" });
+  });
+});
+
+function jsonResponse(status: number, body: unknown) {
+  return { status, ok: status >= 200 && status < 300, json: async () => body };
+}
+
+describe("artifacts status design — download pending / error / retry + ownership", () => {
+  const readyListing = async (h: ReturnType<typeof harness>, tenant = "A") => {
+    h.setTenant(tenant);
+    void h.ctl.teamSelected();
+    h.pending[0]!.resolve({ entries: [{ type: "file", name: "a.txt", size: 3 }] });
+    await h.settle();
+  };
+
+  test("pending feedback, then ready announced ONLY after complete body + browser handoff", async () => {
+    const blobGate = deferred<Blob>();
+    const h = harness({
+      fetchRaw: async () => ({ status: 200, ok: true, blob: () => blobGate.promise }),
+    });
+    await readyListing(h);
+    void h.ctl.downloadFile("a.txt");
+    expect(h.last()).toEqual({
+      kind: "files",
+      cwd: "",
+      entries: [{ type: "file", name: "a.txt", size: 3 }],
+      downloads: { "a.txt": { status: "pending" } },
+    });
+    expect(h.announces.at(-1)).toBe("workspace.downloadPending");
+    expect(h.events).not.toContain("paint:download");
+    expect(h.announces).not.toContain("workspace.downloadReady");
+
+    await h.settle(); // headers settled, body still unread
+    expect(h.events).not.toContain("paint:download");
+    expect(h.announces).not.toContain("workspace.downloadReady");
+
+    const blob = new Blob(["abc"]);
+    blobGate.resolve(blob);
+    await h.settle();
+    await h.settle();
+    expect(h.paints.filter((v) => v.kind === "download")).toEqual([{ kind: "download", blob, name: "a.txt" }]);
+    const handoffIdx = h.events.indexOf("paint:download");
+    const readyIdx = h.events.indexOf("announce:workspace.downloadReady");
+    expect(handoffIdx).toBeGreaterThanOrEqual(0);
+    expect(readyIdx).toBeGreaterThan(handoffIdx);
+    expect(h.last()).toEqual({ kind: "files", cwd: "", entries: [{ type: "file", name: "a.txt", size: 3 }] });
+  });
+
+  test("request failure and response-body read failure report retryable errors preserving the listing; retry succeeds", async () => {
+    let attempt = 0;
+    const h = harness({
+      fetchRaw: async () => {
+        attempt++;
+        if (attempt === 1) return { status: 200, ok: true, blob: async () => { throw new Error("body read"); } };
+        if (attempt === 2) throw new Error("network");
+        return { status: 200, ok: true, blob: async () => new Blob(["ok"]) };
+      },
+    });
+    await readyListing(h);
+    const entries = [{ type: "file", name: "a.txt", size: 3 }];
+
+    void h.ctl.downloadFile("a.txt");
+    await h.settle();
+    await h.settle();
+    expect(h.last()).toEqual({
+      kind: "files",
+      cwd: "",
+      entries,
+      downloads: { "a.txt": { status: "error", text: "workspace.downloadFailed" } },
+    });
+    expect(h.announces.at(-1)).toBe("⚠ workspace.downloadFailed");
+    expect(h.paints.filter((v) => v.kind === "download")).toHaveLength(0);
+    expect(h.announces).not.toContain("workspace.downloadReady");
+
+    void h.ctl.downloadFile("a.txt"); // retry: request failure
+    await h.settle();
+    await h.settle();
+    expect(h.last()).toMatchObject({ kind: "files", entries, downloads: { "a.txt": { status: "error", text: "workspace.downloadFailed" } } });
+
+    void h.ctl.downloadFile("a.txt"); // retry succeeds
+    await h.settle();
+    await h.settle();
+    expect(h.paints.filter((v) => v.kind === "download")).toHaveLength(1);
+    expect(h.last()).toEqual({ kind: "files", cwd: "", entries });
+    expect(h.announces.at(-1)).toBe("workspace.downloadReady");
+  });
+
+  test("known error guidance (size cap) is preserved and the download can be retried", async () => {
+    const h = harness({
+      tr: (key, vars) => (key === "workspace.downloadFailedKnown" ? `${vars?.name}: ${vars?.error}` : key),
+      fetchRaw: async () => jsonResponse(413, { error: "file exceeds the 10 MiB download cap" }),
+    });
+    await readyListing(h);
+    void h.ctl.downloadFile("a.txt");
+    await h.settle();
+    await h.settle();
+    expect(h.last()).toEqual({
+      kind: "files",
+      cwd: "",
+      entries: [{ type: "file", name: "a.txt", size: 3 }],
+      downloads: { "a.txt": { status: "error", text: "a.txt: file exceeds the 10 MiB download cap" } },
+    });
+    expect(h.announces.at(-1)).toBe("⚠ a.txt: file exceeds the 10 MiB download cap");
+    expect(h.paints.filter((v) => v.kind === "download")).toHaveLength(0);
+  });
+
+  test("team switch while response body is pending drops the result: no repaint, announcement or download", async () => {
+    const blobGate = deferred<Blob>();
+    const h = harness({
+      fetchRaw: async () => ({ status: 200, ok: true, blob: () => blobGate.promise }),
+    });
+    await readyListing(h, "A");
+    void h.ctl.downloadFile("a.txt");
+    await h.settle();
+    h.setTenant("B");
+    void h.ctl.teamSelected();
+    h.pending.at(-1)!.resolve({ entries: [] });
+    await h.settle();
+    const paintCount = h.paints.length;
+    const announceCount = h.announces.length;
+
+    blobGate.resolve(new Blob(["stale"]));
+    await h.settle();
+    await h.settle();
+    expect(h.paints.length).toBe(paintCount);
+    expect(h.announces.length).toBe(announceCount);
+    expect(h.paints.filter((v) => v.kind === "download")).toHaveLength(0);
+    expect(h.last()).toEqual({ kind: "files", cwd: "", entries: [] });
+  });
+
+  test("A-B-A team reselect while body is pending still rejects the old download", async () => {
+    const blobGate = deferred<Blob>();
+    const h = harness({
+      fetchRaw: async () => ({ status: 200, ok: true, blob: () => blobGate.promise }),
+    });
+    await readyListing(h, "A");
+    void h.ctl.downloadFile("a.txt");
+    await h.settle();
+    h.setTenant("B");
+    void h.ctl.teamSelected();
+    h.pending.at(-1)!.resolve({ entries: [] });
+    await h.settle();
+    h.setTenant("A");
+    void h.ctl.teamSelected();
+    h.pending.at(-1)!.resolve({ entries: [] });
+    await h.settle();
+    const paintCount = h.paints.length;
+    const announceCount = h.announces.length;
+    blobGate.resolve(new Blob(["stale"]));
+    await h.settle();
+    await h.settle();
+    expect(h.paints.length).toBe(paintCount);
+    expect(h.announces.length).toBe(announceCount);
+    expect(h.paints.filter((v) => v.kind === "download")).toHaveLength(0);
+  });
+
+  test("directory change while body is pending drops the old download", async () => {
+    const blobGate = deferred<Blob>();
+    const h = harness({
+      fetchRaw: async () => ({ status: 200, ok: true, blob: () => blobGate.promise }),
+    });
+    h.setTenant("A");
+    void h.ctl.teamSelected();
+    h.pending[0]!.resolve({ entries: [{ type: "dir", name: "sub" }] });
+    await h.settle();
+    void h.ctl.openDir("sub");
+    h.pending[1]!.resolve({ entries: [{ type: "file", name: "a.txt", size: 3 }] });
+    await h.settle();
+    void h.ctl.downloadFile("sub/a.txt");
+    await h.settle();
+    void h.ctl.goUp(); // directory ownership changed
+    h.pending.at(-1)!.resolve({ entries: [{ type: "dir", name: "sub" }] });
+    await h.settle();
+    const paintCount = h.paints.length;
+    const announceCount = h.announces.length;
+    blobGate.resolve(new Blob(["stale"]));
+    await h.settle();
+    await h.settle();
+    expect(h.paints.length).toBe(paintCount);
+    expect(h.announces.length).toBe(announceCount);
+    expect(h.paints.filter((v) => v.kind === "download")).toHaveLength(0);
+    expect(h.last()).toEqual({ kind: "files", cwd: "", entries: [{ type: "dir", name: "sub" }] });
+  });
+
+  test("team switch while an error response body is being read drops the error and retry state", async () => {
+    const jsonGate = deferred<unknown>();
+    const h = harness({
+      fetchRaw: async () => ({ status: 413, ok: false, json: () => jsonGate.promise }),
+    });
+    await readyListing(h, "A");
+    void h.ctl.downloadFile("a.txt");
+    await h.settle();
+    h.setTenant("B");
+    void h.ctl.teamSelected();
+    h.pending.at(-1)!.resolve({ entries: [] });
+    await h.settle();
+    const paintCount = h.paints.length;
+    const announceCount = h.announces.length;
+    jsonGate.resolve({ error: "file exceeds the 10 MiB download cap" });
+    await h.settle();
+    await h.settle();
+    expect(h.paints.length).toBe(paintCount);
+    expect(h.announces.length).toBe(announceCount);
+    expect(h.last()).toEqual({ kind: "files", cwd: "", entries: [] });
+  });
+
+  test("team switch clears a settled download error from the current view", async () => {
+    const h = harness({ fetchRaw: async () => { throw new Error("network"); } });
+    await readyListing(h, "A");
+    void h.ctl.downloadFile("a.txt");
+    await h.settle();
+    await h.settle();
+    expect(h.last()).toMatchObject({ downloads: { "a.txt": { status: "error" } } });
+    h.setTenant("B");
+    void h.ctl.teamSelected();
+    h.pending.at(-1)!.resolve({ entries: [] });
+    await h.settle();
+    expect(h.last()).toEqual({ kind: "files", cwd: "", entries: [] });
+    expect(h.last()).not.toHaveProperty("downloads");
+  });
+});
+
+describe("artifacts status design — ownership before auth side effects", () => {
+  test("a delayed listing 401 from an old team is dropped before handleAuthError; a current 401 reaches it", async () => {
+    const authCalls: unknown[] = [];
+    const h = harness({
+      handleAuthError: (err) => {
+        authCalls.push(err);
+        return true;
+      },
+    });
+    h.setTenant("A");
+    void h.ctl.teamSelected();
+    h.setTenant("B");
+    void h.ctl.teamSelected();
+    h.pending[0]!.reject({ status: 401, authExpired: true });
+    await h.settle();
+    expect(authCalls).toHaveLength(0); // stale old-team 401 has no auth/DOM side effect
+    h.pending[1]!.reject({ status: 401, authExpired: true });
+    await h.settle();
+    expect(authCalls).toHaveLength(1);
+    expect((authCalls[0] as { status?: number }).status).toBe(401);
+  });
+
+  test("a delayed listing 401 from an old directory is dropped; the current directory 401 still acts", async () => {
+    const authCalls: unknown[] = [];
+    const h = harness({
+      handleAuthError: (err) => {
+        authCalls.push(err);
+        return true;
+      },
+    });
+    h.setTenant("A");
+    void h.ctl.teamSelected();
+    h.pending[0]!.resolve({ entries: [{ type: "dir", name: "sub" }] });
+    await h.settle();
+    void h.ctl.openDir("sub"); // req 1 (old directory)
+    void h.ctl.goUp(); // req 2 (current directory)
+    h.pending[1]!.reject({ status: 401, authExpired: true });
+    await h.settle();
+    expect(authCalls).toHaveLength(0);
+    h.pending[2]!.reject({ status: 401, authExpired: true });
+    await h.settle();
+    expect(authCalls).toHaveLength(1);
+  });
+
+  test("a delayed download 401 from an old team or directory is dropped before auth; current 401 passes a RequestError", async () => {
+    const authCalls: unknown[] = [];
+    let responseGate = deferred<unknown>();
+    const h = harness({
+      handleAuthError: (err) => {
+        authCalls.push(err);
+        return true;
+      },
+      fetchRaw: async () => responseGate.promise,
+    });
+    h.setTenant("A");
+    void h.ctl.teamSelected();
+    h.pending[0]!.resolve({ entries: [{ type: "file", name: "a.txt", size: 1 }, { type: "dir", name: "sub" }] });
+    await h.settle();
+
+    // Stale old-team 401 (team switch while headers pending).
+    void h.ctl.downloadFile("a.txt");
+    h.setTenant("B");
+    void h.ctl.teamSelected();
+    h.pending.at(-1)!.resolve({ entries: [] });
+    await h.settle();
+    const paintsBefore = h.paints.length;
+    const announcesBefore = h.announces.length;
+    responseGate.resolve({ status: 401, ok: false });
+    await h.settle();
+    await h.settle();
+    expect(authCalls).toHaveLength(0);
+    expect(h.paints.length).toBe(paintsBefore);
+    expect(h.announces.length).toBe(announcesBefore);
+
+    // Current 401 (same team): recognized RequestError reaches handleAuthError.
+    responseGate = deferred<unknown>();
+    h.setTenant("C");
+    void h.ctl.teamSelected();
+    h.pending.at(-1)!.resolve({ entries: [{ type: "file", name: "c.txt", size: 1 }] });
+    await h.settle();
+    void h.ctl.downloadFile("c.txt");
+    await h.settle();
+    responseGate.resolve({ status: 401, ok: false });
+    await h.settle();
+    await h.settle();
+    expect(authCalls).toHaveLength(1);
+    expect(authCalls[0]).toBeInstanceOf(RequestError);
+    expect((authCalls[0] as RequestError).status).toBe(401);
+    expect((authCalls[0] as RequestError).authExpired).toBe(true);
+  });
+
+  test("stale directory download 401 is dropped before auth side effects", async () => {
+    const authCalls: unknown[] = [];
+    const responseGate = deferred<unknown>();
+    const h = harness({
+      handleAuthError: (err) => {
+        authCalls.push(err);
+        return true;
+      },
+      fetchRaw: async () => responseGate.promise,
+    });
+    h.setTenant("A");
+    void h.ctl.teamSelected();
+    h.pending[0]!.resolve({ entries: [{ type: "dir", name: "sub" }] });
+    await h.settle();
+    void h.ctl.openDir("sub");
+    h.pending[1]!.resolve({ entries: [{ type: "file", name: "a.txt", size: 1 }] });
+    await h.settle();
+    void h.ctl.downloadFile("sub/a.txt");
+    await h.settle();
+    void h.ctl.goUp();
+    h.pending.at(-1)!.resolve({ entries: [{ type: "dir", name: "sub" }] });
+    await h.settle();
+    const paintsBefore = h.paints.length;
+    responseGate.resolve({ status: 401, ok: false });
+    await h.settle();
+    await h.settle();
+    expect(authCalls).toHaveLength(0);
+    expect(h.paints.length).toBe(paintsBefore);
+  });
+});
+
+describe("artifacts status design — synchronous Files departure on tab change", () => {
+  const filesReady = async (h: ReturnType<typeof harness>) => {
+    h.setTenant("A");
+    void h.ctl.teamSelected();
+    h.pending[0]!.resolve({ entries: [{ type: "file", name: "a.txt", size: 1 }] });
+    await h.settle();
+    expect(h.last()).toEqual({ kind: "files", cwd: "", entries: [{ type: "file", name: "a.txt", size: 1 }] });
+  };
+
+  test("setTab away from Files synchronously clears rows and generation status while History loads", async () => {
+    const h = harness();
+    await filesReady(h);
+    const p = h.ctl.verifiedTurnCompleted("A");
+    h.pending.at(-1)!.resolve({ entries: [{ type: "file", name: "a.txt", size: 1 }] });
+    await p;
+    await h.settle();
+    expect(h.last()).toMatchObject({ kind: "files", generationUnverified: true });
+
+    void h.ctl.setTab("history"); // history response is pending
+    expect(h.last()).toEqual({ kind: "clear" }); // no Files rows/live status remain
+    expect(h.pending.at(-1)!.path).toBe("/tenants/A/history/query");
+    h.pending.at(-1)!.resolve({ results: [], nextBeforeSeq: null });
+    await h.settle();
+    expect(h.last()).toMatchObject({ kind: "history", status: "empty" });
+    expect(JSON.stringify(h.last())).not.toContain("generationUnverified");
+  });
+
+  test("openFile synchronously clears Files before the delayed Preview response", async () => {
+    const h = harness();
+    await filesReady(h);
+    void h.ctl.openFile("a.txt");
+    expect(h.last()).toEqual({ kind: "clear" });
+    expect(JSON.stringify(h.last())).not.toContain("a.txt");
+    expect(h.pending.at(-1)!.path).toBe("/tenants/A/file/a.txt");
+    h.pending.at(-1)!.resolve({ content: "A" });
+    await h.settle();
+    expect(h.last()).toEqual({ kind: "preview", file: "a.txt", content: "A" });
+  });
+
+  test("presentTurn synchronously clears Files before the delayed History page", async () => {
+    const h = harness();
+    await filesReady(h);
+    const p = h.ctl.presentTurn(3);
+    expect(h.last()).toEqual({ kind: "clear" });
+    expect(h.pending.at(-1)!.init?.body).toEqual({ query: "", beforeSeq: 4, pageSize: 20 });
+    h.pending.at(-1)!.resolve({ results: [], nextBeforeSeq: null });
+    await p;
+    await h.settle();
+    expect(h.last()).toMatchObject({ kind: "history", status: "empty" });
+  });
+
+  test("tab A-B-A invalidates a pending download from the departed Files view; the new download settles alone", async () => {
+    const gates: Array<ReturnType<typeof deferred<any>>> = [];
+    const h = harness({
+      fetchRaw: () => {
+        const d = deferred<any>();
+        gates.push(d);
+        return d.promise;
+      },
+    });
+    await filesReady(h);
+    void h.ctl.downloadFile("a.txt"); // old pending download (gate 0)
+    expect(gates).toHaveLength(1);
+    void h.ctl.setTab("history");
+    h.pending.at(-1)!.resolve({ results: [], nextBeforeSeq: null });
+    await h.settle();
+    void h.ctl.setTab("files");
+    h.pending.at(-1)!.resolve({ entries: [{ type: "file", name: "a.txt", size: 1 }] });
+    await h.settle();
+    void h.ctl.downloadFile("a.txt"); // new pending download after re-entry (gate 1)
+    expect(gates).toHaveLength(2);
+
+    // The departed view's response resolves late: dropped before handoff/announce/paint.
+    gates[0]!.resolve({ status: 200, ok: true, blob: async () => new Blob(["old"]) });
+    await h.settle();
+    await h.settle();
+    expect(h.paints.filter((v) => v.kind === "download")).toHaveLength(0);
+    expect(h.announces).not.toContain("workspace.downloadReady");
+
+    gates[1]!.resolve({ status: 200, ok: true, blob: async () => new Blob(["new"]) });
+    await h.settle();
+    await h.settle();
+    const downloads = h.paints.filter((v) => v.kind === "download");
+    expect(downloads).toHaveLength(1);
+    expect(downloads[0]).toMatchObject({ kind: "download", name: "a.txt" });
+    expect(h.announces.at(-1)).toBe("workspace.downloadReady");
+  });
+
+  test("a pending Files response cannot repaint after leaving Files", async () => {
+    const h = harness();
+    h.setTenant("A");
+    void h.ctl.teamSelected();
+    void h.ctl.setTab("history"); // leaves Files while the first listing was pending
+    h.pending[0]!.resolve({ entries: [{ type: "file", name: "late.txt", size: 1 }] });
+    await h.settle();
+    expect(JSON.stringify(h.paints)).not.toContain("late.txt");
   });
 });
 
