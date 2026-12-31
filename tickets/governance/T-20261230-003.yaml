@@ -2,28 +2,52 @@ schemaVersion: 1
 id: T-20261230-003
 kind: manual
 title: >-
-  co-security skipped in STEP I (unified-2026-12-30): Trail MCP preflight refuses
-  upgrade due to uncommitted trail config in the project working tree
+  co-security skipped in STEP I (unified-2026-12-30): Trail MCP preflight
+  refuses upgrade due to uncommitted trail config in the project working tree
 priority: high
 description: >-
-  co-security's dry-run (upgrade-project --dry-run --prune-removed) exited 1 at the
-  Trail MCP preflight: `.mcp.json` is uncommitted-deleted and `.claude/settings.json`
-  is modified in Projects/co-security (pre-existing uncommitted project state, not a
-  template defect). The preflight refuses before stash or delivery in both dry-run
-  and apply mode, and apply mode additionally refuses a dirty tree. Per the STEP I
-  resolve rule (never pass --disposition, never force past a surfaced problem) and
-  without touching the operator's uncommitted files, co-security is SKIPPED tonight
-  for STEP I. Its dry-run is blocked, so it does not enter the real-run canary.
-  Resolution requires the operator to commit, stash, or restore the uncommitted
-  trail-config files in Projects/co-security, then re-run the dry-run and, if clean,
-  admit co-security to a later real-run wave.
-status: backlog
+  co-security's dry-run (upgrade-project --dry-run --prune-removed) exited 1 at
+  the Trail MCP preflight: `.mcp.json` is uncommitted-deleted and
+  `.claude/settings.json` is modified in Projects/co-security (pre-existing
+  uncommitted project state, not a template defect). The preflight refuses
+  before stash or delivery in both dry-run and apply mode, and apply mode
+  additionally refuses a dirty tree. Per the STEP I resolve rule (never pass
+  --disposition, never force past a surfaced problem) and without touching the
+  operator's uncommitted files, co-security is SKIPPED tonight for STEP I. Its
+  dry-run is blocked, so it does not enter the real-run canary. Resolution
+  requires the operator to commit, stash, or restore the uncommitted
+  trail-config files in Projects/co-security, then re-run the dry-run and, if
+  clean, admit co-security to a later real-run wave.
+status: done
 attempts: 0
 created_at: '2026-12-30T04:33:47+09:00'
 history:
   - at: '2026-12-30T04:33:47+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-31T10:27:07.207+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-31T10:27:07.238+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-31T10:27:07.265+09:00'
+    from: review
+    to: done
+result: >-
+  Resolved the reported Trail MCP preflight blocker: Projects/co-security was
+  restored to clean origin/main, dropping the uncommitted .mcp.json deletion and
+  .claude/settings.json modification. A fresh dry-run passes variant readiness,
+  hub consumption, script-version and Trail preflight checks. Remaining dry-run
+  refusal is a different, later-wave condition: PROJECT_KEEP_STALE for
+  decisions/gates.yaml under template 0.38.0 (exact-path keep-review required
+  before co-security is admitted).
 error: null
 fingerprint: sha256:420b1aa5296768f7addcc517a0287130382480812c10ab951d109fd874132ae1
+evidence:
+  - >-
+    git -C Projects/co-security status --porcelain → empty (clean main at
+    0ef7ed3)
+  - >-
+    bun scripts/upgrade-project.ts Projects/co-security --dry-run
+    --prune-removed → passes Trail preflight; stops at stale keep-review

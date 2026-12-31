@@ -13,13 +13,29 @@ description: >-
   sibling clones outside the repo — no tracked-file fix possible via dev-sync
   PR. Requires manual resync of handbook copies from canonical. Class: D
   (Docs+Security). Detected during STEP C root review 2026-12-30.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-30T03:40:18.608+09:00'
 history:
   - at: '2026-12-30T03:40:18.608+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-31T10:26:19.133+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-31T10:26:19.165+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-31T10:26:19.193+09:00'
+    from: review
+    to: done
+result: >-
+  Resynced both Handbooks local clones from canonical
+  docs/architecture/workspace-architecture*.svg: 8 asset SVG copies replaced
+  byte-for-byte and 8 inline appendix SVG bodies updated while keeping each
+  page's root <svg> attributes. check-handbook-archmap-drift now reports 16
+  pass, 0 drift, 0 skip.
 error: null
 fingerprint: sha256:35dd7812eefdf325d2ced2d84b6f842ad8490323bf07a3e7cdb2bc615e286d11
+evidence:
+  - bun scripts/check-handbook-archmap-drift.ts → 16 pass, 0 drift, 0 skip

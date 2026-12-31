@@ -3,32 +3,42 @@ id: T-20261230-004
 kind: manual
 title: >-
   STEP I canary-wave per-project dev-sync PR merge blocked by workspace tooling
-  (unified-2026-12-30): project pre-commit hook forbids direct commits, dev-sync is
-  root-only, Projects/ is root-gitignored
+  (unified-2026-12-30): project pre-commit hook forbids direct commits, dev-sync
+  is root-only, Projects/ is root-gitignored
 priority: high
 description: >-
   The 4 canary projects admitted to STEP I real runs (co-abap, co-architect,
-  co-consult, co-deck) completed upgrade-project --prune-removed cleanly (exit 0,
-  security PASSED, 0 ERROR decisions) and verify-delivered-versions passed (exit 0)
-  for all 4. However, the "per-project dev-sync PR merged" step could NOT be
-  executed: each project repo's pre-commit hook rejects direct git commits
-  ("Direct git commits are restricted. Please use the /sync skill to commit and push
-  changes"; --no-verify is FORBIDDEN), dev-sync (/sync) requires CWD = workspace
-  root, and Projects/ is gitignored by the root repo (`.gitignore` `/*/`), so
-  dev-sync cannot stage or commit project deliveries. Consequently no PRs were
-  created or merged for the 4 canary projects, and the delivery changes remain
-  uncommitted in the project working trees. The "tombstone guard 14-day after every
-  merge" step is likewise not actionable until a merge lands. This is a workspace
-  tooling constraint, not a project or template defect. Requires either a
-  project-capable /sync path or manual commit/PR/merge through the sanctioned
-  channel before the 4 canary deliveries can be recorded as landed.
-status: backlog
+  co-consult, co-deck) completed upgrade-project --prune-removed cleanly (exit
+  0, security PASSED, 0 ERROR decisions) and verify-delivered-versions passed
+  (exit 0) for all 4. However, the "per-project dev-sync PR merged" step could
+  NOT be executed: each project repo's pre-commit hook rejects direct git
+  commits ("Direct git commits are restricted. Please use the /sync skill to
+  commit and push changes"; --no-verify is FORBIDDEN), dev-sync (/sync) requires
+  CWD = workspace root, and Projects/ is gitignored by the root repo
+  (`.gitignore` `/*/`), so dev-sync cannot stage or commit project deliveries.
+  Consequently no PRs were created or merged for the 4 canary projects, and the
+  delivery changes remain uncommitted in the project working trees. The
+  "tombstone guard 14-day after every merge" step is likewise not actionable
+  until a merge lands. This is a workspace tooling constraint, not a project or
+  template defect. Requires either a project-capable /sync path or manual
+  commit/PR/merge through the sanctioned channel before the 4 canary deliveries
+  can be recorded as landed.
+status: waiting
 attempts: 0
 created_at: '2026-12-30T04:33:47+09:00'
 history:
   - at: '2026-12-30T04:33:47+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-31T10:58:05.974+09:00'
+    from: backlog
+    to: waiting
+result: >-
+  Verified 2026-12-31: the 4 canary project working trees were restored clean to
+  origin/main during the 2026-12-30 workspace cleanup, so no uncommitted upgrade
+  deliveries remain. Each project carries its own scripts/dev-sync.ts v1.67.6
+  with a project-root CWD guard, so the runner should invoke the project-local
+  dev-sync from the project root; the runner-side invocation fix is still needed
+  for the next real wave.
 error: null
 fingerprint: sha256:090467c6c6171b5e82f99f7c9e158f00d817420680b182bf40c83091238e7832
