@@ -1,0 +1,17 @@
+schemaVersion: 1
+id: T-20270101-003
+kind: manual
+title: >-
+  auto template release: working tree is not clean — --release requires a clean
+  tree (design R12)
+priority: high
+status: backlog
+attempts: 0
+created_at: '2027-01-01T03:24:24.431+09:00'
+history:
+  - at: '2027-01-01T03:24:24.431+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:def43e737b673befc95fd87ad9bea7ab9c55456943dcb37dec1610b3422c8989
